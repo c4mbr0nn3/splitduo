@@ -31,6 +31,7 @@
       >
         <template #actions>
           <UButton
+            v-if="canWrite"
             icon="i-lucide-arrow-right-left"
             size="sm"
             :to="`/groups/${groupId}/settle/confirm`"
@@ -63,7 +64,10 @@
             :subtitle="$t('settle.allSettledSubtitle')"
             icon-class="size-16 text-success mx-auto"
           >
-            <template #action>
+            <template
+              v-if="canWrite"
+              #action
+            >
               <UButton
                 :to="`/groups/${groupId}/settle/confirm`"
                 color="primary"
@@ -118,6 +122,7 @@
             </div>
             <span class="font-semibold text-highlighted sd-tabular shrink-0">{{ formatCurrency(s.amount) }}</span>
             <UButton
+              v-if="canWrite"
               icon="i-lucide-trash-2"
               color="error"
               variant="ghost"
@@ -154,6 +159,7 @@ const { balanceSummary, fetchBalanceSummary, isAliasMode, group, fetchGroup } = 
 const { aliases, fetchAliases } = useAliases()
 const { settlements, fetchSettlements, deleteSettlement } = useSettlements(groupId)
 const modal = useModal()
+const { canWrite } = useGroupAccess(groupId)
 
 const isLoading = ref(true)
 const loadError = ref(false)

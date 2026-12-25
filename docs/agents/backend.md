@@ -63,7 +63,9 @@ The first admin-endpoint integration test scaffolding lives in `Tests.Integratio
 
 Base classes: `AuditableEntity` (int Id, Guid Guid, long CreatedAt, long UpdatedAt — Unix seconds) → `AuditableAndSoftDeletableEntity` (+ long? DeletedAt).
 
-Soft-deletable: User, Group, Expense, Settlement, Alias. Others: GroupMember, ExpenseSplit, ExpenseAliasSplit, RefreshToken, TwoFactorToken, Notification, InvitationToken, Import, AiCallLog.
+Soft-deletable (`ISoftDeletableEntity`, `deleted_at`): User, Group, GroupMember, Expense, Alias, RecurringExpenseTemplate, RecurringExpenseInstance. Others: ExpenseSplit, ExpenseAliasSplit, RefreshToken, TwoFactorToken, Notification, InvitationToken, Import, AiCallLog. Global EF query filters hide soft-deleted rows for every implementation except `User` and `Alias` — both have history that outlives the soft delete (a deleted user's still-active groups; a soft-deleted alias' historical `ExpenseAliasSplit` rows). Every read path filters both explicitly where it must.
+
+**Group lifecycle**: `Active → Archived → Deleted`. Archive is `groups.archived_at` (Unix seconds), not a delete — archived groups stay readable by id, are read-only (`Group.IsWritable()`), and can be unarchived or (later) deleted. `ArchiveGroupAsync`/`UnarchiveGroupAsync` are group-Admin-only and idempotent. No query filter hides archived groups: the two places that must leave them out (group list with `status=active`, user stats) say so with an explicit `ArchivedAt == null`. Archiving invalidates pending invitations and stops recurring generation and queued imports; all three share `IsWritable()`. Unarchiving skips the recurring periods missed while archived: each active template's `ResumeFrom` moves to its first occurrence strictly after today (never backwards), so nothing is generated for the unarchive day itself. Unarchive only moves `ResumeFrom`, so a period that was due before archiving but never generated is skipped too; paused templates are untouched and keep their own backfill/skip choice on resume.
 
 Key conventions:
 - Tokens (refresh, 2FA, invitation, email change) stored as SHA256 hash, never plaintext
@@ -154,6 +156,7 @@ Email-change notifications: `EmailChangeVerification` goes to the new address wi
 - **Use `INotificationService.EnqueueAsync()`** for emails — never call `SmtpService` directly
 - **Timestamps are Unix `long`** — use `DateTimeOffset.UtcNow.ToUnixTimeSeconds()`
 - **Soft-delete, don't hard-delete** — entities inheriting AuditableAndSoftDeletableEntity are soft-deleted by the interceptor; never manually set DeletedAt
+- **Query filters hide soft-deleted rows** — `AppDbContext.OnModelCreating` registers `DeletedAt == null` for every `ISoftDeletableEntity` by reflection, so new entities inherit it. `IgnoreQueryFilters()` is not used in production code; if you genuinely need a deleted row, add it with a comment explaining why, and prefer excluding the entity from the filter set when the whole history must stay readable
 - **Hash tokens before storage** — use HashUtils.Sha256() for refresh, 2FA, invitation tokens; never store raw tokens
 - **AI features are optional** — guard with AiOptions.IsEnabled; receipt scanning silently unavailable if AI not configured
 - **Quartz jobs are in-memory** — job state lost on restart; design jobs to be idempotent

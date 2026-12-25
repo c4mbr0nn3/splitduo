@@ -29,6 +29,7 @@ const group = (overrides: Partial<Group> = {}): Group => ({
   netBalance: 0,
   useAliases: false,
   aliasSetupFinalized: false,
+  status: 'active',
   ...overrides,
 })
 
@@ -74,6 +75,53 @@ describe('useGroups', () => {
 
       expect(notificationsMock.showError).toHaveBeenCalledWith('toasts.groups.loadFailed')
       expect(groups.isLoading.value).toBe(false)
+    })
+  })
+
+  describe('fetchGroups out-of-order responses', () => {
+    const deferred = () => {
+      let resolve!: (value: unknown) => void
+      let reject!: (reason: unknown) => void
+      const promise = new Promise((res, rej) => {
+        resolve = res
+        reject = rej
+      })
+      return { promise, resolve, reject }
+    }
+
+    it('keeps the newest list and stays loading until the newest request settles', async () => {
+      const older = deferred()
+      const newer = deferred()
+      apiMock.get.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise)
+      const groups = useGroups()
+      const first = groups.fetchGroups()
+      const second = groups.fetchGroups({ status: 'archived' })
+
+      older.resolve({ success: true, data: [group()] })
+      await first
+      expect(groups.groups.value).toEqual([])
+      expect(groups.isLoading.value).toBe(true)
+
+      newer.resolve({ success: true, data: [group({ id: 'group-2' })] })
+      await second
+      expect(groups.groups.value).toEqual([group({ id: 'group-2' })])
+      expect(groups.isLoading.value).toBe(false)
+    })
+
+    it('ignores the failure of a superseded request that arrives last', async () => {
+      const older = deferred()
+      apiMock.get
+        .mockReturnValueOnce(older.promise)
+        .mockResolvedValueOnce({ success: true, data: [group({ id: 'group-2' })] })
+      const groups = useGroups()
+      const first = groups.fetchGroups()
+      await groups.fetchGroups({ status: 'archived' })
+
+      older.reject(new Error('Network down'))
+      await first
+
+      expect(notificationsMock.showError).not.toHaveBeenCalled()
+      expect(groups.groups.value).toEqual([group({ id: 'group-2' })])
     })
   })
 
@@ -285,6 +333,66 @@ describe('useGroups', () => {
       await expect(groups.changeMemberRole('group-1', 'user-2', 'Admin')).rejects.toThrow('Role failed')
 
       expect(notificationsMock.showError).toHaveBeenCalledWith('toasts.groups.memberRoleUpdateFailed')
+    })
+  })
+
+  describe('archiveGroup', () => {
+    it('calls the archive endpoint and replaces the group in the list', async () => {
+      const archived = group({ status: 'archived', archivedAt: 123 })
+      apiMock.get.mockResolvedValueOnce({ success: true, data: [group()] })
+      apiMock.post.mockResolvedValue({ success: true, data: archived })
+      const groups = useGroups()
+      await groups.fetchGroups()
+
+      const result = await groups.archiveGroup('group-1')
+
+      expect(apiMock.post).toHaveBeenCalledWith('/groups/group-1/archive', {})
+      expect(groups.groups.value).toEqual([archived])
+      expect(result).toEqual(archived)
+      expect(notificationsMock.showSuccess).toHaveBeenCalledWith('toasts.groups.archived')
+      expect(groups.isLoading.value).toBe(false)
+    })
+
+    it('shows an error toast and re-throws when archiving fails', async () => {
+      apiMock.post.mockRejectedValue(new Error('Archive failed'))
+      const groups = useGroups()
+
+      await expect(groups.archiveGroup('group-1')).rejects.toThrow('Archive failed')
+
+      expect(notificationsMock.showError).toHaveBeenCalledWith('toasts.groups.archiveFailed')
+      expect(groups.isLoading.value).toBe(false)
+    })
+  })
+
+  describe('unarchiveGroup', () => {
+    it('calls the unarchive endpoint and restores the active status', async () => {
+      apiMock.post.mockResolvedValue({ success: true, data: group() })
+      const groups = useGroups()
+
+      await groups.unarchiveGroup('group-1')
+
+      expect(apiMock.post).toHaveBeenCalledWith('/groups/group-1/unarchive', {})
+      expect(notificationsMock.showSuccess).toHaveBeenCalledWith('toasts.groups.unarchived')
+    })
+
+    it('shows an error toast and re-throws when unarchiving fails', async () => {
+      apiMock.post.mockRejectedValue(new Error('Unarchive failed'))
+      const groups = useGroups()
+
+      await expect(groups.unarchiveGroup('group-1')).rejects.toThrow('Unarchive failed')
+
+      expect(notificationsMock.showError).toHaveBeenCalledWith('toasts.groups.unarchiveFailed')
+    })
+  })
+
+  describe('fetchGroups status filter', () => {
+    it('passes the status filter through to the api', async () => {
+      apiMock.get.mockResolvedValue({ success: true, data: [] })
+      const groups = useGroups()
+
+      await groups.fetchGroups({ status: 'archived' })
+
+      expect(apiMock.get).toHaveBeenCalledWith('/groups', { status: 'archived' })
     })
   })
 })

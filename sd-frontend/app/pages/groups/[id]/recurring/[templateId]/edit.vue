@@ -22,17 +22,21 @@
       </template>
     </UiEmptyState>
 
-    <RecurringExpenseForm
+    <GroupsReadOnlyGate
       v-else
-      v-model="formData"
-      :title="$t('recurring.editTemplate')"
-      :submit-label="$t('recurring.updateTemplate')"
       :group-id="groupId"
-      :loading="isUpdating"
-      :orphaned-splits="orphanedSplits"
-      @submit="onSubmit"
-      @cancel="goBack"
-    />
+    >
+      <RecurringExpenseForm
+        v-model="formData"
+        :title="$t('recurring.editTemplate')"
+        :submit-label="$t('recurring.updateTemplate')"
+        :group-id="groupId"
+        :loading="isUpdating"
+        :orphaned-splits="orphanedSplits"
+        @submit="onSubmit"
+        @cancel="goBack"
+      />
+    </GroupsReadOnlyGate>
   </div>
 </template>
 
@@ -46,7 +50,7 @@ const groupId = String(route.params.id)
 const templateId = String(route.params.templateId)
 
 const { fetchTemplate, currentTemplate, updateTemplate } = useRecurringExpenses(groupId)
-const { fetchGroupMembers } = useGroups()
+const { fetchGroup, fetchGroupMembers } = useGroups()
 
 const pageLoading = ref(true)
 const loadError = ref(false)
@@ -64,6 +68,7 @@ const loadTemplate = async (): Promise<void> => {
     const [members] = await Promise.all([
       fetchGroupMembers(groupId),
       fetchTemplate(templateId),
+      fetchGroup(groupId),
     ])
     groupMembers.value = members ?? []
   }

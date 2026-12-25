@@ -22,20 +22,24 @@
       </template>
     </UiEmptyState>
 
-    <ExpensesExpenseForm
+    <GroupsReadOnlyGate
       v-else
-      v-model="expenseFormData"
-      :title="$t('expenses.addNew')"
-      :submit-label="$t('expenses.addExpense')"
-      :pre-selected-group-id="preSelectedGroupId"
-      :loading="isCreating"
-      show-add-more
-      @submit="onSubmit"
-      @add-more="onAddMore"
-      @cancel="goBack"
-      @add-attachment="onAddAttachment"
-      @remove-attachment="onRemoveAttachment"
-    />
+      :group-id="preSelectedGroupId"
+    >
+      <ExpensesExpenseForm
+        v-model="expenseFormData"
+        :title="$t('expenses.addNew')"
+        :submit-label="$t('expenses.addExpense')"
+        :pre-selected-group-id="preSelectedGroupId"
+        :loading="isCreating"
+        show-add-more
+        @submit="onSubmit"
+        @add-more="onAddMore"
+        @cancel="goBack"
+        @add-attachment="onAddAttachment"
+        @remove-attachment="onRemoveAttachment"
+      />
+    </GroupsReadOnlyGate>
   </div>
 </template>
 

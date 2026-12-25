@@ -405,7 +405,9 @@ public class ExpenseAttachmentsTests : IntegrationTest
         var ct = TestContext.Current.CancellationToken;
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var expense = await db.Expenses.SingleAsync(e => e.Guid == Guid.Parse(expenseGuid), ct);
+        // The expense was soft-deleted above; the global query filter hides it, so opt out
+        // for this DB-state assertion that deliberately looks at the deleted row.
+        var expense = await db.Expenses.IgnoreQueryFilters().SingleAsync(e => e.Guid == Guid.Parse(expenseGuid), ct);
         return expense.Id;
     }
 }

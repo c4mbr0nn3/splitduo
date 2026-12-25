@@ -1,3 +1,4 @@
+import { useRememberGroupStatus } from '~/composables/resources/useGroupAccess'
 import type { Group, GroupMember, CreateGroupRequest, UpdateGroupRequest, AddGroupMemberRequest } from '~/types/domain'
 
 export default function useGroups() {
@@ -9,21 +10,32 @@ export default function useGroups() {
   const currentGroup = ref<Group | null>(null)
   const isLoading = ref(false)
 
+  const rememberStatus = useRememberGroupStatus()
+
+  let latestListRequest = 0
+
   // Get user's groups
   const fetchGroups = async (params: Record<string, unknown> = {}) => {
+    // Callers switch filters faster than responses arrive; only the newest
+    // request may touch the list, the loading flag or raise a toast.
+    const request = ++latestListRequest
+    const isSuperseded = () => request !== latestListRequest
+
     isLoading.value = true
     try {
       const response = await api.get<Group[]>('/groups', params)
-      if (response.success && response.data) {
+      if (!isSuperseded() && response.success && response.data) {
         groups.value = response.data
+        response.data.forEach(rememberStatus)
       }
     }
     catch (error: unknown) {
+      if (isSuperseded()) return
       showError(t('toasts.groups.loadFailed'))
       throw error
     }
     finally {
-      isLoading.value = false
+      if (!isSuperseded()) isLoading.value = false
     }
   }
 
@@ -34,6 +46,7 @@ export default function useGroups() {
       const response = await api.post<Group>('/groups', groupData)
       if (response.success && response.data) {
         groups.value.push(response.data)
+        rememberStatus(response.data)
         showSuccess(t('toasts.groups.created'))
         return response.data
       }
@@ -54,6 +67,7 @@ export default function useGroups() {
       const response = await api.get<Group>(`/groups/${groupId}`)
       if (response.success && response.data) {
         currentGroup.value = response.data
+        rememberStatus(response.data)
         return response.data
       }
     }
@@ -114,6 +128,58 @@ export default function useGroups() {
     }
     finally {
       isLoading.value = false
+    }
+  }
+
+  // Archive group (reversible; the group becomes read-only)
+  const archiveGroup = async (groupId: string) => {
+    isLoading.value = true
+    try {
+      const response = await api.post<Group>(`/groups/${groupId}/archive`, {})
+      if (response.success && response.data) {
+        replaceGroup(response.data)
+        showSuccess(t('toasts.groups.archived'))
+        return response.data
+      }
+    }
+    catch (error: unknown) {
+      showError(t('toasts.groups.archiveFailed'))
+      throw error
+    }
+    finally {
+      isLoading.value = false
+    }
+  }
+
+  // Unarchive group
+  const unarchiveGroup = async (groupId: string) => {
+    isLoading.value = true
+    try {
+      const response = await api.post<Group>(`/groups/${groupId}/unarchive`, {})
+      if (response.success && response.data) {
+        replaceGroup(response.data)
+        showSuccess(t('toasts.groups.unarchived'))
+        return response.data
+      }
+    }
+    catch (error: unknown) {
+      showError(t('toasts.groups.unarchiveFailed'))
+      throw error
+    }
+    finally {
+      isLoading.value = false
+    }
+  }
+
+  // Keep the list entry and the detail ref in sync with a server response
+  const replaceGroup = (updated: Group) => {
+    rememberStatus(updated)
+    const index = groups.value.findIndex(g => g.id === updated.id)
+    if (index !== -1) {
+      groups.value[index] = updated
+    }
+    if (currentGroup.value?.id === updated.id) {
+      currentGroup.value = updated
     }
   }
 
@@ -182,6 +248,8 @@ export default function useGroups() {
     fetchGroup,
     updateGroup,
     deleteGroup,
+    archiveGroup,
+    unarchiveGroup,
     fetchGroupMembers,
     addGroupMember,
     removeGroupMember,

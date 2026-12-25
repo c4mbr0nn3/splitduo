@@ -46,11 +46,13 @@
         />
       </UTooltip>
       <USwitch
+        v-if="!readOnly"
         :model-value="template.isActive"
         :aria-label="$t('recurring.activeLabel')"
         @update:model-value="value => emit('toggle', value)"
       />
       <UiButtonDropdown
+        v-if="!readOnly"
         icon-only
         dropdown-icon="i-lucide-ellipsis-vertical"
         size="md"
@@ -69,6 +71,7 @@ import type { RecurringExpenseTemplate } from '~/types/domain'
 
 const props = defineProps<{
   template: DeepReadonly<RecurringExpenseTemplate>
+  readOnly?: boolean
 }>()
 
 const emit = defineEmits<{

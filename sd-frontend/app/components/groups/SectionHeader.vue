@@ -11,8 +11,11 @@
           :group="group"
           :is-exporting="isExporting"
           :is-deleting="isDeletingGroup"
+          :is-archiving="isArchiving"
           @export="onExport"
           @delete="confirmDeleteGroup"
+          @archive="onArchive"
+          @unarchive="onUnarchive"
         />
       </div>
     </div>
@@ -74,15 +77,19 @@ interface Props {
   group?: Group | null
   aliasCount?: number | null
   isExporting?: boolean
+  isArchiving?: boolean
 }
 const props = withDefaults(defineProps<Props>(), {
   group: null,
   aliasCount: null,
   isExporting: false,
+  isArchiving: false,
 })
 
 const emit = defineEmits<{
   export: []
+  archive: []
+  unarchive: []
 }>()
 
 const { deleteGroup: deleteGroupAPI } = useGroups()
@@ -92,6 +99,16 @@ const isDeletingGroup = ref(false)
 
 const onExport = () => {
   emit('export')
+}
+
+// Archive/unarchive are owned by the parent detail page: it shows the
+// confirmation and calls the composable, so this component only re-emits.
+const onArchive = () => {
+  emit('archive')
+}
+
+const onUnarchive = () => {
+  emit('unarchive')
 }
 
 const confirmDeleteGroup = async () => {

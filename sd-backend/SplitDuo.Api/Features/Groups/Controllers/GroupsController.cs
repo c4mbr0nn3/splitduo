@@ -24,13 +24,14 @@ public class GroupsController(
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponseDto<List<GroupDto>>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<ApiResponseDto<List<GroupDto>>>> GetUserGroups([FromQuery] int? limit = null)
+    public async Task<ActionResult<ApiResponseDto<List<GroupDto>>>> GetUserGroups(
+        [FromQuery] int? limit = null, [FromQuery] string? status = null)
     {
         var currentUserId = GetCurrentUserId();
         if (currentUserId == null)
             return HandleResult(NotAuthenticated<List<GroupDto>>());
 
-        var result = await groupsService.GetUserGroupsAsync(currentUserId.Value, limit);
+        var result = await groupsService.GetUserGroupsAsync(currentUserId.Value, limit, status);
         return HandleResult(result, "User groups retrieved successfully");
     }
 
@@ -117,6 +118,52 @@ public class GroupsController(
         }
 
         return HandleResult(result, "Group deleted successfully");
+    }
+
+    [HttpPost("{groupId}/archive")]
+    [ProducesResponseType(typeof(ApiResponseDto<GroupDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponseDto<GroupDto>>> ArchiveGroup(string groupId)
+    {
+        var currentUserId = GetCurrentUserId();
+        if (currentUserId == null)
+            return HandleResult(NotAuthenticated<GroupDto>());
+
+        var result = await groupsService.ArchiveGroupAsync(groupId, currentUserId.Value);
+
+        if (result.IsSuccess)
+        {
+            await unitOfWork.SaveChangesAsync();
+            await cacheInvalidator.InvalidateGroupAsync(groupId);
+        }
+
+        return HandleResult(result, "Group archived successfully");
+    }
+
+    [HttpPost("{groupId}/unarchive")]
+    [ProducesResponseType(typeof(ApiResponseDto<GroupDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponseDto<GroupDto>>> UnarchiveGroup(string groupId)
+    {
+        var currentUserId = GetCurrentUserId();
+        if (currentUserId == null)
+            return HandleResult(NotAuthenticated<GroupDto>());
+
+        var result = await groupsService.UnarchiveGroupAsync(groupId, currentUserId.Value);
+
+        if (result.IsSuccess)
+        {
+            await unitOfWork.SaveChangesAsync();
+            await cacheInvalidator.InvalidateGroupAsync(groupId);
+        }
+
+        return HandleResult(result, "Group unarchived successfully");
     }
 
     [HttpGet("{groupId}/stats")]

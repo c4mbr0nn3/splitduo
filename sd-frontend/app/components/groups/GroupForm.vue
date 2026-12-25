@@ -100,13 +100,14 @@ const form = ref<GroupFormData>({
   useAliases: false,
 })
 
+// Immediate: a page that shows a spinner while loading mounts this form with the data already there
 watch(() => props.initialData, (newData) => {
   form.value = {
     name: newData?.name ?? '',
     description: newData?.description ?? '',
     useAliases: newData?.useAliases ?? false,
   }
-}, { deep: true })
+}, { deep: true, immediate: true })
 
 function onSubmit() {
   emit('submit', { ...form.value })

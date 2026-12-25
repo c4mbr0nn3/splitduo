@@ -4,6 +4,7 @@ using SplitDuo.Api.Features.Aliases.Services;
 using SplitDuo.Api.Features.Common.Dto;
 using SplitDuo.Api.Features.Groups.Dto;
 using SplitDuo.Core.Common;
+using SplitDuo.Core.Domain;
 using SplitDuo.Core.Domain.Email;
 using SplitDuo.Core.Domain.Entities;
 using SplitDuo.Core.Domain.Enums;
@@ -11,16 +12,19 @@ using SplitDuo.Core.Dto.Imports;
 using SplitDuo.Core.Localization;
 using SplitDuo.Core.Persistence;
 using SplitDuo.Core.Services;
+using SplitDuo.Core.Services.Recurring;
 
 namespace SplitDuo.Api.Features.Groups.Services;
 
 public interface IGroupsService
 {
-    Task<Result<List<GroupDto>>> GetUserGroupsAsync(Guid currentUserId, int? limit = null);
+    Task<Result<List<GroupDto>>> GetUserGroupsAsync(Guid currentUserId, int? limit = null, string? status = null);
     Task<Result<GroupDto>> CreateGroupAsync(Guid currentUserId, CreateGroupRequestDto request);
     Task<Result<GroupDto>> GetGroupAsync(string groupId, Guid currentUserId);
     Task<Result<GroupDto>> UpdateGroupAsync(string groupId, Guid currentUserId, UpdateGroupRequestDto request);
     Task<Result> DeleteGroupAsync(string groupId, Guid currentUserId);
+    Task<Result<GroupDto>> ArchiveGroupAsync(string groupId, Guid currentUserId);
+    Task<Result<GroupDto>> UnarchiveGroupAsync(string groupId, Guid currentUserId);
     Task<Result<List<GroupMemberDto>>> GetGroupMembersAsync(string groupId, Guid currentUserId);
 
     Task<Result<GroupMemberDto>> AddGroupMemberAsync(string groupId, Guid currentUserId,
@@ -47,8 +51,14 @@ public class GroupsService(
     TimeProvider timeProvider,
     IStringLocalizer<GroupsService> loc) : IGroupsService
 {
-    public async Task<Result<List<GroupDto>>> GetUserGroupsAsync(Guid currentUserId, int? limit = null)
+    public async Task<Result<List<GroupDto>>> GetUserGroupsAsync(Guid currentUserId, int? limit = null,
+        string? status = null)
     {
+        var parsedStatus = GroupListStatus.Active;
+        if (!string.IsNullOrWhiteSpace(status)
+            && (!Enum.TryParse(status, ignoreCase: true, out parsedStatus) || !Enum.IsDefined(parsedStatus)))
+            return Result<List<GroupDto>>.BadRequest(loc["InvalidGroupStatus"]);
+
         var user = await unitOfWork.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Guid == currentUserId && u.DeletedAt == null);
@@ -56,9 +66,15 @@ public class GroupsService(
         if (user == null)
             return Result<List<GroupDto>>.Unauthorized(loc["UserNotFound"]);
 
-        var allGroups = await unitOfWork.GroupMembers
+        IQueryable<GroupMember> membershipQuery = unitOfWork.GroupMembers
             .AsNoTracking()
-            .Where(gm => gm.UserId == user.Id && gm.DeletedAt == null)
+            .Where(gm => gm.UserId == user.Id && gm.DeletedAt == null);
+
+        membershipQuery = parsedStatus == GroupListStatus.Archived
+            ? membershipQuery.Where(gm => gm.Group.ArchivedAt != null)
+            : membershipQuery.Where(gm => gm.Group.ArchivedAt == null);
+
+        var allGroups = await membershipQuery
             .Include(gm => gm.Group)
             .ThenInclude(g => g.CreatedByUser)
             .Where(gm => gm.Group.DeletedAt == null)
@@ -195,20 +211,9 @@ public class GroupsService(
                              - splitByGroup.GetValueOrDefault(ug.Group.Id, 0m);
             }
 
-            return new GroupDto
-            {
-                Id = ug.Group.Guid.ToString(),
-                OriginalId = ug.Group.Id,
-                Name = ug.Group.Name,
-                Description = ug.Group.Description,
-                CreatedByUserId = ug.Group.CreatedByUser?.Guid.ToString() ?? "",
-                MemberCount = ug.MemberCount,
-                CreatedAt = ug.Group.CreatedAt,
-                UpdatedAt = ug.Group.UpdatedAt,
-                UseAliases = ug.Group.UseAliases,
-                AliasSetupFinalized = ug.Group.AliasSetupFinalized,
-                NetBalance = netBalance
-            };
+            var groupDto = MapGroup(ug.Group, ug.MemberCount);
+            groupDto.NetBalance = netBalance;
+            return groupDto;
         }).ToList();
 
         return Result<List<GroupDto>>.Success(groupDtos);
@@ -227,6 +232,7 @@ public class GroupsService(
             Name = request.Name,
             Description = request.Description,
             CreatedBy = user.Id,
+            CreatedByUser = user,
             UseAliases = request.UseAliases,
         };
 
@@ -258,21 +264,7 @@ public class GroupsService(
 
         unitOfWork.Groups.Add(group);
 
-        var groupDto = new GroupDto
-        {
-            Id = group.Guid.ToString(),
-            OriginalId = group.Id,
-            Name = group.Name,
-            Description = group.Description,
-            CreatedByUserId = user.Guid.ToString(),
-            MemberCount = group.GroupMembers.Count,
-            CreatedAt = group.CreatedAt,
-            UpdatedAt = group.UpdatedAt,
-            UseAliases = group.UseAliases,
-            AliasSetupFinalized = group.AliasSetupFinalized
-        };
-
-        return Result<GroupDto>.Success(groupDto);
+        return Result<GroupDto>.Success(MapGroup(group, group.GroupMembers.Count));
     }
 
     public async Task<Result<GroupDto>> GetGroupAsync(string groupId, Guid currentUserId)
@@ -303,21 +295,7 @@ public class GroupsService(
         var memberCount = await unitOfWork.GroupMembers
             .CountAsync(gm => gm.GroupId == group.Id && gm.DeletedAt == null);
 
-        var groupDto = new GroupDto
-        {
-            Id = group.Guid.ToString(),
-            OriginalId = group.Id,
-            Name = group.Name,
-            Description = group.Description,
-            CreatedByUserId = group.CreatedByUser?.Guid.ToString() ?? "",
-            MemberCount = memberCount,
-            CreatedAt = group.CreatedAt,
-            UpdatedAt = group.UpdatedAt,
-            UseAliases = group.UseAliases,
-            AliasSetupFinalized = group.AliasSetupFinalized
-        };
-
-        return Result<GroupDto>.Success(groupDto);
+        return Result<GroupDto>.Success(MapGroup(group, memberCount));
     }
 
     public async Task<Result<GroupDto>> UpdateGroupAsync(string groupId, Guid currentUserId,
@@ -349,6 +327,9 @@ public class GroupsService(
         if (groupMember.Role != GroupRole.Admin)
             return Result<GroupDto>.Forbidden(loc["OnlyAdminsCanUpdateGroup"]);
 
+        if (!group.IsWritable())
+            return Result<GroupDto>.Forbidden(loc["GroupArchived"]);
+
         // Update group properties
         // UseAliases is immutable — the DTO (UpdateGroupRequestDto) intentionally has no
         // UseAliases field, so JSON deserialization drops any client-supplied value.
@@ -361,21 +342,7 @@ public class GroupsService(
         var memberCount = await unitOfWork.GroupMembers
             .CountAsync(gm => gm.GroupId == group.Id && gm.DeletedAt == null);
 
-        var groupDto = new GroupDto
-        {
-            Id = group.Guid.ToString(),
-            OriginalId = group.Id,
-            Name = group.Name,
-            Description = group.Description,
-            CreatedByUserId = group.CreatedByUser?.Guid.ToString() ?? "",
-            MemberCount = memberCount,
-            CreatedAt = group.CreatedAt,
-            UpdatedAt = group.UpdatedAt,
-            UseAliases = group.UseAliases,
-            AliasSetupFinalized = group.AliasSetupFinalized
-        };
-
-        return Result<GroupDto>.Success(groupDto);
+        return Result<GroupDto>.Success(MapGroup(group, memberCount));
     }
 
     public async Task<Result> DeleteGroupAsync(string groupId, Guid currentUserId)
@@ -432,6 +399,116 @@ public class GroupsService(
 
         return Result.Success();
     }
+
+    public async Task<Result<GroupDto>> ArchiveGroupAsync(string groupId, Guid currentUserId)
+    {
+        var loaded = await LoadGroupForAdminAsync(groupId, currentUserId, loc["OnlyAdminsCanArchiveGroup"]);
+        if (loaded.IsFailure) return loaded.MapTo<GroupDto>();
+
+        var (group, memberCount) = loaded.Value!;
+
+        // Idempotent: re-archiving must not move the timestamp.
+        group.ArchivedAt ??= timeProvider.GetUtcNow().ToUnixTimeSeconds();
+
+        return Result<GroupDto>.Success(MapGroup(group, memberCount));
+    }
+
+    public async Task<Result<GroupDto>> UnarchiveGroupAsync(string groupId, Guid currentUserId)
+    {
+        var loaded = await LoadGroupForAdminAsync(groupId, currentUserId, loc["OnlyAdminsCanArchiveGroup"]);
+        if (loaded.IsFailure) return loaded.MapTo<GroupDto>();
+
+        var (group, memberCount) = loaded.Value!;
+
+        // Unarchiving an active group must not touch its templates: moving their watermark
+        // would drop periods that are simply due.
+        if (group.ArchivedAt != null)
+        {
+            await SkipRecurringPeriodsMissedWhileArchivedAsync(group);
+            group.ArchivedAt = null;
+        }
+
+        return Result<GroupDto>.Success(MapGroup(group, memberCount));
+    }
+
+    /// <summary>
+    /// Moves each active template's watermark past today, so the job does not backfill the time
+    /// the group spent archived. The watermark cannot express a gap, so the rare period that was
+    /// due before archiving but never generated is skipped too: recording such periods here
+    /// also resurrected templates that had already ended. Paused templates are left for their
+    /// owner's own resume choice.
+    /// </summary>
+    private async Task SkipRecurringPeriodsMissedWhileArchivedAsync(Group group)
+    {
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+
+        var templates = await unitOfWork.RecurringExpenseTemplates
+            // A template anchored in the future has missed nothing.
+            .Where(t => t.GroupId == group.Id && t.IsActive && t.DeletedAt == null && t.AnchorDate <= today)
+            .ToListAsync();
+
+        foreach (var template in templates)
+        {
+            var skipBoundary = RecurringSchedule.ComputeSkipBoundary(template, today);
+            // Never move backwards: an earlier skip may already reach further ahead.
+            if (template.ResumeFrom is null || template.ResumeFrom < skipBoundary)
+                template.ResumeFrom = skipBoundary;
+        }
+    }
+
+    /// <summary>
+    /// Shared guard for archive/unarchive: resolves the caller, the group and their admin
+    /// membership. Failures are mapped by the caller; the tuple carries what the DTO needs.
+    /// </summary>
+    private async Task<Result<(Group Group, int MemberCount)>> LoadGroupForAdminAsync(
+        string groupId, Guid currentUserId, string adminOnlyMessage)
+    {
+        if (!Guid.TryParse(groupId, out var groupGuid))
+            return Result<(Group, int)>.BadRequest(loc["InvalidGroupIdFormat"]);
+
+        var user = await unitOfWork.Users
+            .FirstOrDefaultAsync(u => u.Guid == currentUserId && u.DeletedAt == null);
+
+        if (user == null)
+            return Result<(Group, int)>.Unauthorized(loc["UserNotFound"]);
+
+        var group = await unitOfWork.Groups
+            .Include(g => g.CreatedByUser)
+            .FirstOrDefaultAsync(g => g.Guid == groupGuid && g.DeletedAt == null);
+
+        if (group == null)
+            return Result<(Group, int)>.NotFound(loc["GroupNotFound"]);
+
+        var groupMember = await unitOfWork.GroupMembers
+            .FirstOrDefaultAsync(gm => gm.GroupId == group.Id && gm.UserId == user.Id && gm.DeletedAt == null);
+
+        if (groupMember == null)
+            return Result<(Group, int)>.Forbidden(loc["AccessNotAllowed"]);
+
+        if (groupMember.Role != GroupRole.Admin)
+            return Result<(Group, int)>.Forbidden(adminOnlyMessage);
+
+        var memberCount = await unitOfWork.GroupMembers
+            .CountAsync(gm => gm.GroupId == group.Id && gm.DeletedAt == null);
+
+        return Result<(Group, int)>.Success((group, memberCount));
+    }
+
+    private static GroupDto MapGroup(Group group, int memberCount) => new()
+    {
+        Id = group.Guid.ToString(),
+        OriginalId = group.Id,
+        Name = group.Name,
+        Description = group.Description,
+        CreatedByUserId = group.CreatedByUser?.Guid.ToString() ?? "",
+        MemberCount = memberCount,
+        CreatedAt = group.CreatedAt,
+        UpdatedAt = group.UpdatedAt,
+        UseAliases = group.UseAliases,
+        AliasSetupFinalized = group.AliasSetupFinalized,
+        Status = group.Status.ToString().ToLowerInvariant(),
+        ArchivedAt = group.ArchivedAt
+    };
 
     public async Task<Result<List<GroupMemberDto>>> GetGroupMembersAsync(string groupId, Guid currentUserId)
     {
@@ -516,6 +593,9 @@ public class GroupsService(
 
         if (currentUserMembership.Role != GroupRole.Admin)
             return Result<GroupMemberDto>.Forbidden(loc["OnlyAdminsCanAddMembers"]);
+
+        if (!group.IsWritable())
+            return Result<GroupMemberDto>.Forbidden(loc["GroupArchived"]);
 
         // Find user to be added
         var normalizedEmail = EmailNormalizer.Normalize(request.UserEmail);
@@ -631,6 +711,9 @@ public class GroupsService(
         if (!canRemove)
             return Result.Forbidden(loc["RemoveMemberNotAllowed"]);
 
+        if (!group.IsWritable())
+            return Result.Forbidden(loc["GroupArchived"]);
+
         // Don't allow removing the only admin
         if (membershipToRemove.Role == GroupRole.Admin)
         {
@@ -716,6 +799,9 @@ public class GroupsService(
 
         if (callerMember.Role != GroupRole.Admin)
             return Result<GroupMemberDto>.Forbidden(loc["OnlyAdminsCanChangeRoles"]);
+
+        if (!group.IsWritable())
+            return Result<GroupMemberDto>.Forbidden(loc["GroupArchived"]);
 
         // Find target user
         var targetUser = await unitOfWork.Users

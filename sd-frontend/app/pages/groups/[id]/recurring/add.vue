@@ -21,16 +21,20 @@
     </template>
   </UiEmptyState>
 
-  <RecurringExpenseForm
+  <GroupsReadOnlyGate
     v-else
-    v-model="formData"
-    :title="$t('recurring.addNew')"
-    :submit-label="$t('recurring.createTemplate')"
     :group-id="groupId"
-    :loading="isCreating"
-    @submit="onSubmit"
-    @cancel="goBack"
-  />
+  >
+    <RecurringExpenseForm
+      v-model="formData"
+      :title="$t('recurring.addNew')"
+      :submit-label="$t('recurring.createTemplate')"
+      :group-id="groupId"
+      :loading="isCreating"
+      @submit="onSubmit"
+      @cancel="goBack"
+    />
+  </GroupsReadOnlyGate>
 </template>
 
 <script setup lang="ts">

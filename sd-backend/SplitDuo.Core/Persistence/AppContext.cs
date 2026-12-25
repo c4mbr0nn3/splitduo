@@ -1,5 +1,7 @@
+using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using SplitDuo.Core.Domain.Entities;
+using SplitDuo.Core.Domain.Interfaces;
 
 namespace SplitDuo.Core.Persistence;
 
@@ -54,6 +56,41 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             // Default admin view filters on time only (no success), so it needs its own ordered index.
             e.HasIndex(x => new { x.RequestedAt, x.Id }).IsDescending(true, true);
         });
+
+        ApplySoftDeleteQueryFilters(modelBuilder);
+    }
+
+    /// <summary>
+    /// Hides soft-deleted rows everywhere instead of relying on ~60 hand-written
+    /// <c>&amp;&amp; x.DeletedAt == null</c> predicates. Registered by reflection so a new
+    /// soft-deletable entity inherits the filter without anyone remembering to add it.
+    /// </summary>
+    private static void ApplySoftDeleteQueryFilters(ModelBuilder modelBuilder)
+    {
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            if (!typeof(ISoftDeletableEntity).IsAssignableFrom(entityType.ClrType)) continue;
+
+            // Two entities are deliberately excluded, both because their history outlives their
+            // soft delete and every read path already filters them explicitly:
+            //  - User: deleting a user does not cascade to their groups or expenses, so a filter
+            //    would inner-join away the history of still-active groups.
+            //  - Alias: member removal soft-deletes an empty alias while ExpenseAliasSplit rows
+            //    keep pointing at it (EXT-003). A filter would drop those historical splits from
+            //    expense detail, recurring DTOs and CSV export, contradicting the balance summary.
+            if (entityType.ClrType == typeof(User) || entityType.ClrType == typeof(Alias)) continue;
+
+            typeof(AppDbContext)
+                .GetMethod(nameof(SetSoftDeleteFilter), BindingFlags.NonPublic | BindingFlags.Static)!
+                .MakeGenericMethod(entityType.ClrType)
+                .Invoke(null, [modelBuilder]);
+        }
+    }
+
+    private static void SetSoftDeleteFilter<TEntity>(ModelBuilder modelBuilder)
+        where TEntity : class, ISoftDeletableEntity
+    {
+        modelBuilder.Entity<TEntity>().HasQueryFilter(e => e.DeletedAt == null);
     }
 
     public DbSet<Expense> Expenses { get; set; }

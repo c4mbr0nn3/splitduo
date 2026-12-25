@@ -31,6 +31,7 @@
       >
         <template #actions>
           <UButton
+            v-if="canWrite"
             icon="i-lucide-plus"
             size="sm"
             :to="`/groups/${groupId}/recurring/add`"
@@ -49,6 +50,7 @@
           <RecurringApprovalQueueSection
             v-if="pendingInstances.length > 0"
             :pending-instances="pendingInstances"
+            :read-only="!canWrite"
             :is-approving="approvingInstanceId"
             :is-rejecting="rejectingInstanceId"
             @approve="openApproveDialog"
@@ -74,6 +76,7 @@
               >
                 <RecurringTemplateCard
                   :template="template"
+                  :read-only="!canWrite"
                   @toggle="value => onToggle(template, value)"
                   @edit="goToEdit(template)"
                   @delete="confirmDeleteTemplate(template)"
@@ -86,7 +89,10 @@
               :title="$t('recurring.noTemplates')"
               :subtitle="$t('recurring.noTemplatesSubtitle')"
             >
-              <template #action>
+              <template
+                v-if="canWrite"
+                #action
+              >
                 <UButton
                   :to="`/groups/${groupId}/recurring/add`"
                   color="primary"
@@ -144,6 +150,7 @@ const {
 } = useRecurringExpenses(groupId)
 
 const { fetchGroup, currentGroup } = useGroups()
+const { canWrite } = useGroupAccess(groupId)
 
 const pageLoading = ref(true)
 const loadError = ref(false)

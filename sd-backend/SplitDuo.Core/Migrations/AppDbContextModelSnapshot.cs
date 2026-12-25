@@ -18,7 +18,7 @@ namespace SplitDuo.Core.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -400,6 +400,10 @@ namespace SplitDuo.Core.Migrations
                     b.Property<bool>("AliasSetupFinalized")
                         .HasColumnType("boolean")
                         .HasColumnName("alias_setup_finalized");
+
+                    b.Property<long?>("ArchivedAt")
+                        .HasColumnType("bigint")
+                        .HasColumnName("archived_at");
 
                     b.Property<long>("CreatedAt")
                         .HasColumnType("bigint")

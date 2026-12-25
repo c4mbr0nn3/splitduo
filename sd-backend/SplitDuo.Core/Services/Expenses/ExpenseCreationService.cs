@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SplitDuo.Core.Common;
+using SplitDuo.Core.Domain;
 using SplitDuo.Core.Domain.Entities;
 using SplitDuo.Core.Domain.Enums;
 using SplitDuo.Core.Persistence;
@@ -45,6 +46,12 @@ public class ExpenseCreationService(
         List<ExpenseSplitInput>? splits, List<ExpenseAliasSplitInput>? aliasSplits,
         int? recurringExpenseTemplateId = null)
     {
+        // Single choke point for every expense write (manual, recurring, job-generated).
+        // Imports build Expense rows directly, so ImportsController and ImportProcessingJob
+        // carry their own archive guard.
+        if (!group.IsWritable())
+            return Result<Expense>.Forbidden(loc["GroupArchived"]);
+
         // Branch on alias mode vs individual mode
         if (group.UseAliases)
         {

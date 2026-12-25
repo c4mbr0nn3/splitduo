@@ -22,4 +22,5 @@
   <data name="UserNotFoundInSplit" xml:space="preserve"><value>Utente non trovato nella suddivisione: {0}</value></data>
   <data name="UserNotMemberInSplit" xml:space="preserve"><value>L'utente {0} {1} non è membro di questo gruppo</value></data>
   <data name="PayerMissingAlias" xml:space="preserve"><value>Il pagatore deve essere assegnato a un sottogruppo prima di creare spese in questo gruppo.</value></data>
+  <data name="GroupArchived" xml:space="preserve"><value>Questo gruppo è archiviato. Disarchivialo per modificarlo.</value></data>
 </root>

@@ -3,6 +3,7 @@
     ref="inputDate"
     :model-value="calendarValue"
     :size="size"
+    :disabled="disabled"
     class="w-full"
     @update:model-value="calendarValue = ($event as typeof calendarValue)"
   >
@@ -13,6 +14,7 @@
           color="neutral"
           variant="ghost"
           size="xs"
+          :disabled="disabled"
         />
         <template #content>
           <UCalendar
@@ -30,6 +32,7 @@ import { parseDate } from '@internationalized/date'
 
 interface Props {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  disabled?: boolean
 }
 withDefaults(defineProps<Props>(), {
   size: 'md',

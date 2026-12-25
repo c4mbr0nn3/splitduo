@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using SplitDuo.Api.Features.Common.Controllers;
 using SplitDuo.Api.Features.Common.Dto;
 using SplitDuo.Api.Features.Groups.Services;
@@ -20,7 +21,8 @@ public class ImportsController(
     IUnitOfWork unitOfWork,
     IGroupsService groupsService,
     IImportServiceFactory importServiceFactory,
-    IImportValidatorService validatorService) : BaseApiController
+    IImportValidatorService validatorService,
+    IStringLocalizer<ImportsController> loc) : BaseApiController
 {
     [HttpGet]
     [ProducesResponseType(typeof(PaginatedResponseDto<ImportStatusDto>), StatusCodes.Status200OK)]
@@ -68,6 +70,9 @@ public class ImportsController(
         var groupResult = await groupsService.GetGroupAsync(groupId, user.Guid);
         if (groupResult.IsFailure) return HandleResult(groupResult.MapTo<ImportStatusDto>());
         var group = groupResult.Value;
+
+        if (group!.ArchivedAt is not null)
+            return HandleResult(Result<ImportStatusDto>.Forbidden(loc["GroupArchived"]));
 
         IImportsService importsService;
         try
@@ -128,6 +133,9 @@ public class ImportsController(
 
         var groupResult = await groupsService.GetGroupAsync(groupId, user.Guid);
         if (groupResult.IsFailure) return HandleResult(groupResult.MapTo<ImportStatusDto>());
+
+        if (groupResult.Value!.ArchivedAt is not null)
+            return HandleResult(Result<ImportStatusDto>.Forbidden(loc["GroupArchived"]));
 
         IImportsService importsService;
         try

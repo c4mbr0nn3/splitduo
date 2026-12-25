@@ -6,10 +6,11 @@
         {{ $t('settle.yourSettlements') }}
       </h2>
       <div class="space-y-2">
-        <NuxtLink
+        <component
+          :is="suggestionTag"
           v-for="item in yourSuggestions"
           :key="item.key"
-          :to="item.link"
+          v-bind="linkProps(item.link)"
           class="block"
         >
           <UCard
@@ -48,7 +49,7 @@
               </p>
             </div>
           </UCard>
-        </NuxtLink>
+        </component>
       </div>
     </div>
 
@@ -58,10 +59,11 @@
         {{ $t('settle.otherSettlements') }}
       </h2>
       <div class="space-y-2">
-        <NuxtLink
+        <component
+          :is="suggestionTag"
           v-for="item in otherSuggestions"
           :key="item.key"
-          :to="item.link"
+          v-bind="linkProps(item.link)"
           class="block"
         >
           <UCard
@@ -90,7 +92,7 @@
               </p>
             </div>
           </UCard>
-        </NuxtLink>
+        </component>
       </div>
     </div>
   </div>
@@ -115,6 +117,12 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const { t } = useI18n()
+const { isReadOnly } = useGroupAccess(() => props.groupId)
+
+// A suggestion links to recording the settlement; an archived group only shows it.
+const NuxtLink = resolveComponent('NuxtLink')
+const suggestionTag = computed(() => isReadOnly.value ? 'div' : NuxtLink)
+const linkProps = (to: string) => isReadOnly.value ? {} : { to }
 
 interface NormalizedSuggestion {
   key: string

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SplitDuo.Api.Features.ExpenseAttachments.Dto;
 using SplitDuo.Core.Common;
+using SplitDuo.Core.Domain;
 using SplitDuo.Core.Domain.Entities;
 using SplitDuo.Core.Domain.Enums;
 using SplitDuo.Core.Persistence;
@@ -51,6 +52,9 @@ public class ExpenseAttachmentsService(
 
         if (!isMember)
             return Result<ExpenseAttachmentDto>.Forbidden(loc["AccessNotAllowed"]);
+
+        if (!group.IsWritable())
+            return Result<ExpenseAttachmentDto>.Forbidden(loc["GroupArchived"]);
 
         var expense = await unitOfWork.Expenses
             .FirstOrDefaultAsync(e => e.Guid == expenseGuid && e.GroupId == group.Id && e.DeletedAt == null);
@@ -243,6 +247,9 @@ public class ExpenseAttachmentsService(
 
         if (!isMember)
             return Result.Forbidden(loc["AccessNotAllowed"]);
+
+        if (!group.IsWritable())
+            return Result.Forbidden(loc["GroupArchived"]);
 
         var expense = await unitOfWork.Expenses
             .FirstOrDefaultAsync(e => e.Guid == expenseGuid && e.GroupId == group.Id && e.DeletedAt == null);

@@ -16,5 +16,11 @@ public class GroupDto
     public bool UseAliases { get; set; }
     public bool AliasSetupFinalized { get; set; }
 
+    /// <summary>"active" or "archived". Deleted groups never reach a DTO.</summary>
+    public string Status { get; set; } = "active";
+
+    /// <summary>Unix seconds when the group was archived; null while active.</summary>
+    public long? ArchivedAt { get; set; }
+
     [JsonIgnore] public int OriginalId { get; set; }
 }

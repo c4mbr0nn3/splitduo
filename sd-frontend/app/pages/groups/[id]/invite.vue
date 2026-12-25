@@ -14,11 +14,15 @@
         :text="$t('groups.loadingGroupDetails')"
       />
 
-      <GroupsInviteUsersForm
+      <GroupsReadOnlyGate
         v-else-if="group"
         :group-id="groupId"
-        @success="onSuccess"
-      />
+      >
+        <GroupsInviteUsersForm
+          :group-id="groupId"
+          @success="onSuccess"
+        />
+      </GroupsReadOnlyGate>
     </UCard>
   </div>
 </template>

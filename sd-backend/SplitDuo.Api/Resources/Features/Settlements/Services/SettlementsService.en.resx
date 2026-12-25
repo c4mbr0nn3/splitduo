@@ -26,4 +26,5 @@
   <data name="InvalidSettlementDateFormat" xml:space="preserve"><value>Invalid settlement date format</value></data>
   <data name="SettlementNotFound" xml:space="preserve"><value>Settlement not found</value></data>
   <data name="SettlementDefaultTitle" xml:space="preserve"><value>Settlement</value></data>
+  <data name="GroupArchived" xml:space="preserve"><value>This group is archived. Unarchive it to make changes.</value></data>
 </root>

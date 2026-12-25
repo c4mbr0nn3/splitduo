@@ -5,7 +5,7 @@
     :ui="{ body: isSettlement ? 'p-3 sm:p-3.5' : 'p-4 sm:p-5' }"
   >
     <component
-      :is="isSettlement ? 'div' : resolveComponent('NuxtLink')"
+      :is="isSettlement ? 'div' : NuxtLink"
       v-bind="isSettlement ? {} : { to: `/groups/${expense.groupId}/expenses/${expense.id}/edit` }"
       class="block"
     >
@@ -36,7 +36,10 @@
             <span class="text-lg font-semibold sd-tabular text-highlighted">
               {{ formatCurrency(expense.amount) }}
             </span>
-            <span @click.stop>
+            <span
+              v-if="canWrite"
+              @click.stop
+            >
               <UiButtonDropdown
                 icon-only
                 dropdown-icon="i-lucide-ellipsis-vertical"
@@ -141,7 +144,7 @@
       </template>
     </component>
     <div
-      v-if="!isSettlement"
+      v-if="!isSettlement && canWrite"
       class="flex items-center justify-end -mt-2"
     >
       <span @click.stop>
@@ -162,6 +165,9 @@
 
 <script setup lang="ts">
 import type { DeepReadonly } from 'vue'
+// Imported because Nuxt resolves component names at build time, and it does not
+// rewrite a resolveComponent() call made inside a template expression.
+import { NuxtLink } from '#components'
 import type { Alias, Expense, User } from '~/types/domain'
 
 const { t } = useI18n()
@@ -179,6 +185,7 @@ const props = withDefaults(defineProps<Props>(), {
 const { getCategoryName } = useCategories()
 const { getPaymentModeName } = usePaymentModes()
 const modal = useModal()
+const { canWrite } = useGroupAccess(() => props.expense.groupId)
 const { deleteExpense: deleteExpenseApi } = useExpenses(props.expense.groupId)
 
 const isDeletingExpense = ref(false)

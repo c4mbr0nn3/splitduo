@@ -38,6 +38,7 @@
           </div>
         </button>
         <UButton
+          v-if="!readOnly"
           icon="i-lucide-x"
           size="xs"
           color="error"
@@ -67,6 +68,7 @@ import type { ExpenseAttachment } from '~/types/domain'
 interface Props {
   groupId: string
   expenseId: string
+  readOnly?: boolean
   /**
    * Optional shared useExpenseAttachments instance. When provided, the
    * component uses its reactive state and methods so uploads performed by the

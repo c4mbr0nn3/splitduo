@@ -503,8 +503,13 @@ public class RecurringExpensesTests : IntegrationTest
         // Simulate the crash between the instance commit and the expense commit:
         // AutoPublished instance with ExpenseId == null already in the DB.
         await SeedOrphanAutoPublishedInstanceAsync(template.Id, DateOnly.FromDateTime(DateTime.UtcNow));
+        var statsUrl = $"/api/v1/groups/{group.Id}/stats";
+        var cachedStats = await client.GetStringAsync(statsUrl, TestContext.Current.CancellationToken);
 
         await RunGenerationJobAsync();
+
+        // Reconciling must evict the group's cached stats.
+        Assert.NotEqual(cachedStats, await client.GetStringAsync(statsUrl, TestContext.Current.CancellationToken));
 
         // The orphan was REUSED (no duplicates) and completed.
         var (expenses, instances) = await CountRecurringRowsAsync();

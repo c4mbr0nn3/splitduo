@@ -47,4 +47,5 @@
   <data name="InvalidDayOfMonth" xml:space="preserve"><value>La modalità mensile richiede un giorno del mese compreso tra 1 e 31.</value></data>
   <data name="InvalidInterval" xml:space="preserve"><value>Le modalità a intervalli richiedono un intervallo di almeno 1.</value></data>
   <data name="UnknownRecurrenceMode" xml:space="preserve"><value>Modalità di ricorrenza sconosciuta.</value></data>
+  <data name="GroupArchived" xml:space="preserve"><value>Questo gruppo è archiviato. Disarchivialo per modificarlo.</value></data>
 </root>

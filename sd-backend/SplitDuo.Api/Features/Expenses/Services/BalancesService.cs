@@ -39,7 +39,8 @@ public class BalancesService(
         var userMemberships = await unitOfWork.GroupMembers
             .AsNoTracking()
             .Where(gm => gm.UserId == user.Id && gm.DeletedAt == null)
-            .Join(unitOfWork.Groups.AsNoTracking().Where(g => g.DeletedAt == null),
+            // Dashboard totals are about active work: archived groups do not count.
+            .Join(unitOfWork.Groups.AsNoTracking().Where(g => g.DeletedAt == null && g.ArchivedAt == null),
                 gm => gm.GroupId, g => g.Id,
                 (gm, g) => new { gm.GroupId, g.UseAliases, gm.AliasId })
             .ToListAsync();

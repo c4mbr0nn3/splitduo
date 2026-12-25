@@ -47,4 +47,5 @@
   <data name="InvalidDayOfMonth" xml:space="preserve"><value>Monthly mode requires a day of month between 1 and 31.</value></data>
   <data name="InvalidInterval" xml:space="preserve"><value>Interval-based modes require an interval of at least 1.</value></data>
   <data name="UnknownRecurrenceMode" xml:space="preserve"><value>Unknown recurrence mode.</value></data>
+  <data name="GroupArchived" xml:space="preserve"><value>This group is archived. Unarchive it to make changes.</value></data>
 </root>

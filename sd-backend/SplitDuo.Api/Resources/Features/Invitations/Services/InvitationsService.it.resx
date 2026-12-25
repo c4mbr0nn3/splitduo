@@ -24,4 +24,5 @@
   <data name="InvitationAlreadyAccepted" xml:space="preserve"><value>Questo invito è già stato accettato.</value></data>
   <data name="InvitationExpired" xml:space="preserve"><value>Questo link di invito è scaduto.</value></data>
   <data name="AccountAlreadyExists" xml:space="preserve"><value>Un account con questa email esiste già. Effettua il login.</value></data>
+  <data name="GroupArchived" xml:space="preserve"><value>Questo gruppo è archiviato. Disarchivialo per modificarlo.</value></data>
 </root>

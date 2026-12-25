@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Quartz;
 using SplitDuo.Core.Caching;
+using SplitDuo.Core.Domain;
 using SplitDuo.Core.Domain.Entities;
 using SplitDuo.Core.Domain.Enums;
 using SplitDuo.Core.Factories;
@@ -38,12 +39,20 @@ public class ImportProcessingJob(
         logger.LogInformation("Starting import processing for Import: {ImportGuid}", importGuid);
 
         var import = await unitOfWork.Imports
-            .Include(i => i.Group)
             .FirstOrDefaultAsync(i => i.Guid == guid);
 
         if (import == null)
         {
             logger.LogError("Import not found: {ImportGuid}", importGuid);
+            return;
+        }
+
+        // Load the group separately: the required-navigation include would hide an import whose
+        // group was deleted, and the job would silently no-op instead of failing the import.
+        var group = await unitOfWork.Groups.FirstOrDefaultAsync(g => g.Id == import.GroupId);
+        if (group == null || !group.IsWritable())
+        {
+            await HandleImportFailure(import, "Group is archived or deleted");
             return;
         }
 
@@ -65,7 +74,7 @@ public class ImportProcessingJob(
             return;
         }
 
-        await ProcessImportAsync(import, importType);
+        await ProcessImportAsync(import, importType, group);
     }
 
     private async Task HandleImportFailure(Import import, string errorMessage)
@@ -93,7 +102,7 @@ public class ImportProcessingJob(
         }
     }
 
-    private async Task ProcessImportAsync(Import import, ImportType importType)
+    private async Task ProcessImportAsync(Import import, ImportType importType, Group group)
     {
         var startTime = timeProvider.GetUtcNow();
         import.StartedAt = startTime.ToUnixTimeSeconds();
@@ -127,10 +136,7 @@ public class ImportProcessingJob(
                     result.Value);
 
                 // Invalidate cache for the group whose expenses changed
-                if (import.Group != null)
-                {
-                    await cacheInvalidator.InvalidateGroupAsync(import.Group.Guid.ToString());
-                }
+                await cacheInvalidator.InvalidateGroupAsync(group.Guid.ToString());
             }
             else
             {
