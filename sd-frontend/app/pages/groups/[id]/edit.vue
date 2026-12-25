@@ -1,13 +1,22 @@
 <template>
-  <GroupsGroupForm
-    :title="$t('groups.editTitle')"
-    :submit-label="$t('groups.editSubmit')"
-    :initial-data="initialData"
-    :loading="isLoading"
-    disabled-aliases
-    @submit="onSubmit"
-    @cancel="onCancel"
+  <UiLoadingSpinner
+    v-if="isLoading && !currentGroup"
+    :text="$t('groups.loadingGroupDetails')"
   />
+  <GroupsReadOnlyGate
+    v-else
+    :group-id="groupId"
+  >
+    <GroupsGroupForm
+      :title="$t('groups.editTitle')"
+      :submit-label="$t('groups.editSubmit')"
+      :initial-data="initialData"
+      :loading="isLoading"
+      disabled-aliases
+      @submit="onSubmit"
+      @cancel="onCancel"
+    />
+  </GroupsReadOnlyGate>
 </template>
 
 <script setup lang="ts">

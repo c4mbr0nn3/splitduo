@@ -48,6 +48,7 @@ const group = (overrides: Partial<Group> = {}): Group => ({
   netBalance: 0,
   useAliases: false,
   aliasSetupFinalized: false,
+  status: 'active',
   ...overrides,
 })
 

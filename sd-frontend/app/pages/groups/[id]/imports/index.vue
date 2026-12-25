@@ -15,6 +15,7 @@
             {{ $t('imports.imports') }}
           </h3>
           <UButton
+            v-if="canWrite"
             :label="$t('imports.addImport')"
             icon="i-lucide-upload"
             size="sm"
@@ -84,7 +85,10 @@
                     icon="i-lucide-settings"
                     class="mt-4"
                   >
-                    <template #actions>
+                    <template
+                      v-if="canWrite"
+                      #actions
+                    >
                       <UButton
                         :label="$t('imports.configure')"
                         color="warning"
@@ -133,6 +137,7 @@ const route = useRoute()
 const groupId = String(route.params.id)
 
 const { currentGroup, fetchGroup } = useGroups()
+const { canWrite } = useGroupAccess(groupId)
 const { imports, fetchImports, pagination, isLoading } = useImportExport(groupId)
 
 const group = computed(() => currentGroup.value)

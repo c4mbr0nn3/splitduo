@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Hosting;
 using SplitDuo.Tests.Integration.Support;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -20,6 +21,7 @@ using SplitDuo.Core.Persistence;
 using SplitDuo.Core.Persistence.Interceptors;
 using SplitDuo.Core.Services;
 using System.Threading.RateLimiting;
+using DotNet.Testcontainers.Builders;
 using Testcontainers.PostgreSql;
 
 namespace SplitDuo.Tests.Integration;
@@ -30,6 +32,10 @@ public class SplitDuoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         .WithDatabase("splitduo_test")
         .WithUsername("test")
         .WithPassword("test")
+        // Wait on the host-side TCP port instead of exec'ing `pg_isready`. Exec-based readiness
+        // checks fail under rootless Podman when the container's oom_score_adj is clamped
+        // (crun 1.31 regression), and a host-side wait is engine-agnostic.
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilExternalTcpPortIsAvailable(5432))
         .Build();
 
     private Respawner _respawner = null!;
@@ -92,6 +98,8 @@ public class SplitDuoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 options.AddInterceptors(
                     sp.GetRequiredService<SoftDeleteSaveChangesInterceptor>(),
                     sp.GetRequiredService<AuditSaveChangesInterceptor>());
+                options.ConfigureWarnings(w =>
+                    w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
             });
 
             // Override DatabaseOptions so any service reading it directly sees the container
@@ -171,8 +179,32 @@ public class SplitDuoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         });
     }
 
+    private async Task WaitForPostgresAsync()
+    {
+        var deadline = DateTime.UtcNow.AddMinutes(2);
+        while (true)
+        {
+            try
+            {
+                await using var conn = new NpgsqlConnection(_dbContainer.GetConnectionString());
+                await conn.OpenAsync();
+                await conn.CloseAsync();
+                return;
+            }
+            catch (Exception) when (DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(500);
+            }
+        }
+    }
+
     public async ValueTask InitializeAsync()
     {
+        // The mapped port accepts connections while the image's temporary initdb server is
+        // still running, so wait for a real PostgreSQL handshake before the host builds
+        // (Program.cs runs MigrateAsync on startup).
+        await WaitForPostgresAsync();
+
         // Apply real EF migrations (Program.cs also runs MigrateAsync, but it runs against
         // the overridden AppDbContext — same container — so this is idempotent)
         using (var scope = Services.CreateScope())

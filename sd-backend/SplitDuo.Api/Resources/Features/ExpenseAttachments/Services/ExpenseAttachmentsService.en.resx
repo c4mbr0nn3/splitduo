@@ -23,4 +23,5 @@
   <data name="DuplicateAttachment" xml:space="preserve"><value>This file has already been attached to this expense</value></data>
   <data name="AttachmentLimitReached" xml:space="preserve"><value>Maximum of 5 attachments per expense reached</value></data>
   <data name="CannotAttachToSettlement" xml:space="preserve"><value>Attachments cannot be added to settlements</value></data>
+  <data name="GroupArchived" xml:space="preserve"><value>This group is archived. Unarchive it to make changes.</value></data>
 </root>

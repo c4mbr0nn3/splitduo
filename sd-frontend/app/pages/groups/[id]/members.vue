@@ -35,14 +35,14 @@
           />
           <div class="flex items-center gap-2 shrink-0">
             <UButton
-              v-if="isGroupAdmin"
+              v-if="canManage"
               to="invite"
               icon="i-lucide-user-plus"
               :label="$t('groups.invite')"
               class="hidden sm:inline-flex"
             />
             <UButton
-              v-if="isGroupAdmin && group?.useAliases"
+              v-if="canManage && group?.useAliases"
               icon="i-lucide-plus"
               :label="$t('groups.createAlias')"
               variant="outline"
@@ -64,7 +64,7 @@
         :members="members"
         :aliases="aliases"
         :group="group"
-        :is-group-admin="isGroupAdmin"
+        :is-group-admin="canManage"
         :current-user-id="user?.id"
         :group-id="groupId"
         :alias-loading="aliasLoading"
@@ -82,11 +82,11 @@
         @refresh="loadGroupMembers"
       />
 
-      <template #footer>
-        <div
-          v-if="isGroupAdmin"
-          class="flex flex-col gap-2"
-        >
+      <template
+        v-if="canManage"
+        #footer
+      >
+        <div class="flex flex-col gap-2">
           <UButton
             v-if="group?.useAliases"
             icon="i-lucide-plus"
@@ -253,6 +253,10 @@ const isFinalizing = ref(false)
 const isGroupAdmin = computed(() => {
   return members.value.some(m => m.id === user.value?.id && m.role === 'admin')
 })
+
+const { canWrite } = useGroupAccess(groupId)
+// Admin controls are all writes, so an archived group offers none of them.
+const canManage = computed(() => isGroupAdmin.value && canWrite.value)
 
 const activeComponent = computed(() => {
   return group.value?.useAliases ? AliasMembersList : NormalMembersList

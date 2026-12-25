@@ -40,4 +40,5 @@
   <data name="PayerMissingAlias" xml:space="preserve"><value>Il pagatore deve essere assegnato a un sottogruppo prima di creare spese in questo gruppo.</value></data>
   <data name="CannotUseSettlementCategory" xml:space="preserve"><value>La categoria Regolamento è riservata ai regolamenti e non può essere utilizzata per le spese</value></data>
   <data name="CannotUpdateSettlement" xml:space="preserve"><value>I regolamenti non possono essere modificati; elimina e ricrea il regolamento</value></data>
+  <data name="GroupArchived" xml:space="preserve"><value>Questo gruppo è archiviato. Disarchivialo per modificarlo.</value></data>
 </root>

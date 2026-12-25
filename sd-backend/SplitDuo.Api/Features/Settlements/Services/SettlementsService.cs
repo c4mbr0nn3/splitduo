@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using SplitDuo.Api.Features.Common.Dto;
 using SplitDuo.Api.Features.Settlements.Dto;
 using SplitDuo.Core.Common;
+using SplitDuo.Core.Domain;
 using SplitDuo.Core.Domain.Entities;
 using SplitDuo.Core.Domain.Enums;
 using SplitDuo.Core.Persistence;
@@ -134,6 +135,9 @@ public class SettlementsService(
 
         if (!isMember)
             return Result<SettlementDto>.Forbidden(loc["AccessNotAllowed"]);
+
+        if (!group.IsWritable())
+            return Result<SettlementDto>.Forbidden(loc["GroupArchived"]);
 
         // Resolve the from (debtor) user
         if (!Guid.TryParse(request.FromUserId, out var fromUserGuid))
@@ -361,6 +365,9 @@ public class SettlementsService(
 
         if (!isMember)
             return Result.Forbidden(loc["AccessNotAllowed"]);
+
+        if (!group.IsWritable())
+            return Result.Forbidden(loc["GroupArchived"]);
 
         var settlement = await unitOfWork.Expenses
             .FirstOrDefaultAsync(e => e.Guid == settlementGuid && e.GroupId == group.Id && e.DeletedAt == null && e.ExpenseTypeId == (int)ExpenseType.Settlement);

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using SplitDuo.Api.Features.Common.Dto;
 using SplitDuo.Api.Features.Expenses.Dto;
 using SplitDuo.Core.Common;
+using SplitDuo.Core.Domain;
 using SplitDuo.Core.Domain.Entities;
 using SplitDuo.Core.Domain.Enums;
 using SplitDuo.Core.Persistence;
@@ -403,6 +404,9 @@ public class ExpensesService(
         if (!isMember)
             return Result<ExpenseDto>.Forbidden(loc["AccessNotAllowed"]);
 
+        if (!group.IsWritable())
+            return Result<ExpenseDto>.Forbidden(loc["GroupArchived"]);
+
         var expense = await unitOfWork.Expenses
             .Include(e => e.PaidByUser)
             .Include(e => e.Group)
@@ -689,6 +693,9 @@ public class ExpensesService(
 
         if (!isMember)
             return Result.Forbidden(loc["AccessNotAllowed"]);
+
+        if (!group.IsWritable())
+            return Result.Forbidden(loc["GroupArchived"]);
 
         var expense = await unitOfWork.Expenses
             .FirstOrDefaultAsync(e => e.Guid == expenseGuid && e.GroupId == group.Id && e.DeletedAt == null);

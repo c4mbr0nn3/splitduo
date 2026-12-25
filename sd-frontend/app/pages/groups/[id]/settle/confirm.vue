@@ -22,33 +22,35 @@
       </template>
     </UiEmptyState>
 
-    <div
+    <GroupsReadOnlyGate
       v-else
-      class="w-full max-w-2xl"
+      :group-id="groupId"
     >
-      <UiCardHeader
-        :title="$t('settle.confirmTitle')"
-        :subtitle="$t('settle.confirmSubtitle')"
-        :back-to="`/groups/${groupId}/settle`"
-        class="mb-6"
-      />
-      <UCard
-        class="sd-surface w-full"
-        :ui="{ body: 'p-4 sm:p-6' }"
-      >
-        <GroupsSettlementForm
-          :group-id="groupId"
-          :is-alias-mode="isAliasMode"
-          :members="members"
-          :aliases="aliases"
-          :current-user-id="currentUserId"
-          :prefill="prefill"
-          :loading="isSubmitting"
-          @submit="onSubmit"
-          @cancel="onCancel"
+      <div class="w-full max-w-2xl">
+        <UiCardHeader
+          :title="$t('settle.confirmTitle')"
+          :subtitle="$t('settle.confirmSubtitle')"
+          :back-to="`/groups/${groupId}/settle`"
+          class="mb-6"
         />
-      </UCard>
-    </div>
+        <UCard
+          class="sd-surface w-full"
+          :ui="{ body: 'p-4 sm:p-6' }"
+        >
+          <GroupsSettlementForm
+            :group-id="groupId"
+            :is-alias-mode="isAliasMode"
+            :members="members"
+            :aliases="aliases"
+            :current-user-id="currentUserId"
+            :prefill="prefill"
+            :loading="isSubmitting"
+            @submit="onSubmit"
+            @cancel="onCancel"
+          />
+        </UCard>
+      </div>
+    </GroupsReadOnlyGate>
   </div>
 </template>
 

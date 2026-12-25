@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -59,6 +60,10 @@ public static class ApiProgramExtensions
                     sp.GetRequiredService<SoftDeleteSaveChangesInterceptor>(),
                     sp.GetRequiredService<AuditSaveChangesInterceptor>()
                 );
+                // Query filters on a principal with unfiltered required dependents are intentional
+                // (hiding a soft-deleted group's invitations, imports, splits and attachments).
+                options.ConfigureWarnings(w =>
+                    w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
             });
 
             builder.AddAuthentication();

@@ -8,6 +8,7 @@ using SplitDuo.Api.Features.Groups.Dto;
 using SplitDuo.Api.Features.Invitations.Dto;
 using SplitDuo.Api.Features.Users.Validation;
 using SplitDuo.Core.Common;
+using SplitDuo.Core.Domain;
 using SplitDuo.Core.Domain.Email;
 using SplitDuo.Core.Domain.Entities;
 using SplitDuo.Core.Domain.Enums;
@@ -74,6 +75,9 @@ public class InvitationsService(
 
         if (currentUserMembership.Role != GroupRole.Admin)
             return Result<SendInvitationResponseDto>.Forbidden(loc["OnlyAdminsCanInvite"]);
+
+        if (!group.IsWritable())
+            return Result<SendInvitationResponseDto>.Forbidden(loc["GroupArchived"]);
 
         var email = EmailNormalizer.Normalize(request.Email);
 
@@ -275,6 +279,7 @@ public class InvitationsService(
             .Include(it => it.InvitedByUser)
             .Where(it =>
                 it.GroupId == group.Id &&
+                it.Group.ArchivedAt == null &&
                 it.AcceptedAt == null &&
                 it.RevokedAt == null &&
                 it.ExpiresAt > now)
@@ -336,6 +341,9 @@ public class InvitationsService(
 
         if (currentUserMembership.Role != GroupRole.Admin)
             return Result<InvitationDto>.Forbidden(loc["OnlyAdminsCanResend"]);
+
+        if (!group.IsWritable())
+            return Result<InvitationDto>.Forbidden(loc["GroupArchived"]);
 
         var oldInvitation = await unitOfWork.InvitationTokens
             .FirstOrDefaultAsync(it =>
@@ -420,6 +428,9 @@ public class InvitationsService(
         if (currentUserMembership.Role != GroupRole.Admin)
             return Result.Forbidden(loc["OnlyAdminsCanRevoke"]);
 
+        if (!group.IsWritable())
+            return Result.Forbidden(loc["GroupArchived"]);
+
         var invitation = await unitOfWork.InvitationTokens
             .FirstOrDefaultAsync(it =>
                 it.Guid == invitationGuid &&
@@ -460,6 +471,10 @@ public class InvitationsService(
             return Result<ValidateInvitationResponseDto>.BadRequest(
                 loc["InvitationExpired"]);
 
+        if (invitation.Group.ArchivedAt != null)
+            return Result<ValidateInvitationResponseDto>.BadRequest(
+                loc["InvitationInvalidOrExpired"]);
+
         return Result<ValidateInvitationResponseDto>.Success(new ValidateInvitationResponseDto
         {
             Email = invitation.Email,
@@ -474,6 +489,7 @@ public class InvitationsService(
         var now = timeProvider.GetUtcNow().ToUnixTimeSeconds();
 
         var invitation = await unitOfWork.InvitationTokens
+            .Include(it => it.Group)
             .FirstOrDefaultAsync(it => it.TokenHash == hashedToken);
 
         if (invitation == null)
@@ -487,6 +503,10 @@ public class InvitationsService(
 
         if (invitation.ExpiresAt < now)
             return Result.BadRequest(loc["InvitationExpired"]);
+
+        // Same generic failure as every other invalid-token path: never reveal why.
+        if (invitation.Group.ArchivedAt != null)
+            return Result.BadRequest(loc["InvitationInvalidOrExpired"]);
 
         // Check if email already has an account
         var existingUser = await unitOfWork.Users
@@ -519,6 +539,7 @@ public class InvitationsService(
             pendingInvitations = await unitOfWork.InvitationTokens
                 .Where(it =>
                     it.Email == invitation.Email &&
+                    it.Group.ArchivedAt == null &&
                     it.AcceptedAt == null &&
                     it.RevokedAt == null &&
                     it.ExpiresAt > now)

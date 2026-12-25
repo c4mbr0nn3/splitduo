@@ -159,6 +159,7 @@ MCP servers are available for up-to-date Nuxt and Nuxt UI docs:
 - **Extract into components** when a template chunk has clear responsibility or would be repeated — don't leave everything inline in a single large template
 - **Don't add scoped styles** — use Tailwind utility classes
 - **Match existing patterns** — resource composables return `readonly()` state, catch errors internally, use `useNotifications`
+- **Archived groups are read-only** — gate every group write control with `canWrite` from `useGroupAccess(groupId)`, and wrap group write pages in `<GroupsReadOnlyGate :group-id="groupId">`. Load the group through `useGroups`/`useBalances` first: both flags stay false until its status is known.
 - **Use `useApi()`** for all API calls — never call `$fetch` directly
 - **Use `useModal()`** for confirmation dialogs — don't create ad-hoc modals
 - **Mobile first** — design for small screens, enhance with responsive prefixes. Never desktop-first.

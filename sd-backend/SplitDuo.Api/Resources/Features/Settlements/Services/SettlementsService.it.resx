@@ -26,4 +26,5 @@
   <data name="InvalidSettlementDateFormat" xml:space="preserve"><value>Formatto data del regolamento non valido</value></data>
   <data name="SettlementNotFound" xml:space="preserve"><value>Regolamento non trovato</value></data>
   <data name="SettlementDefaultTitle" xml:space="preserve"><value>Regolamento</value></data>
+  <data name="GroupArchived" xml:space="preserve"><value>Questo gruppo è archiviato. Disarchivialo per modificarlo.</value></data>
 </root>

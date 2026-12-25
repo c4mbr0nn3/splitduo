@@ -4,6 +4,7 @@ using SplitDuo.Api.Features.Common.Dto;
 using SplitDuo.Api.Features.Expenses.Dto;
 using SplitDuo.Api.Features.RecurringExpenses.Dto;
 using SplitDuo.Core.Common;
+using SplitDuo.Core.Domain;
 using SplitDuo.Core.Domain.Entities;
 using SplitDuo.Core.Domain.Enums;
 using SplitDuo.Core.Persistence;
@@ -174,6 +175,9 @@ public class RecurringExpensesService(
             return memberResult.MapTo<RecurringExpenseTemplateDto>();
         var (group, currentUser, _) = memberResult.Value!;
 
+        if (!group.IsWritable())
+            return Result<RecurringExpenseTemplateDto>.Forbidden(loc["GroupArchived"]);
+
         var paidByUser = await unitOfWork.Users
             .FirstOrDefaultAsync(u => u.Guid == paidByUserGuid && u.DeletedAt == null);
 
@@ -296,6 +300,9 @@ public class RecurringExpensesService(
             return memberResult.MapTo<RecurringExpenseTemplateDto>();
         var (group, currentUser, membership) = memberResult.Value!;
 
+        if (!group.IsWritable())
+            return Result<RecurringExpenseTemplateDto>.Forbidden(loc["GroupArchived"]);
+
         var template = await unitOfWork.RecurringExpenseTemplates
             .Include(t => t.Group)
             .Include(t => t.Owner)
@@ -407,6 +414,9 @@ public class RecurringExpensesService(
             return memberResult.ToResult();
         var (group, currentUser, membership) = memberResult.Value!;
 
+        if (!group.IsWritable())
+            return Result.Forbidden(loc["GroupArchived"]);
+
         var template = await unitOfWork.RecurringExpenseTemplates
             .FirstOrDefaultAsync(t => t.Guid == templateGuid && t.GroupId == group.Id && t.DeletedAt == null);
 
@@ -437,6 +447,9 @@ public class RecurringExpensesService(
             return memberResult.MapTo<RecurringExpenseTemplateDto>();
         var (group, currentUser, membership) = memberResult.Value!;
 
+        if (!group.IsWritable())
+            return Result<RecurringExpenseTemplateDto>.Forbidden(loc["GroupArchived"]);
+
         var template = await unitOfWork.RecurringExpenseTemplates
             .Include(t => t.Group)
             .Include(t => t.Owner)
@@ -461,7 +474,7 @@ public class RecurringExpensesService(
             template.PausedReason = null;
             // Back-compat default (spec D3/D2): resume-via-toggle applies SKIP semantics —
             // missed periods are permanently excluded. The explicit choice lives on /resume.
-            template.ResumeFrom = ComputeSkipBoundary(template);
+            template.ResumeFrom = RecurringSchedule.ComputeSkipBoundary(template, UtcToday());
         }
 
         var pendingCount = await unitOfWork.RecurringExpenseInstances
@@ -489,6 +502,9 @@ public class RecurringExpensesService(
             return memberResult.MapTo<RecurringExpenseTemplateDto>();
         var (group, currentUser, membership) = memberResult.Value!;
 
+        if (!group.IsWritable())
+            return Result<RecurringExpenseTemplateDto>.Forbidden(loc["GroupArchived"]);
+
         var template = await unitOfWork.RecurringExpenseTemplates
             .Include(t => t.Group)
             .Include(t => t.Owner)
@@ -513,7 +529,7 @@ public class RecurringExpensesService(
             // Skip: permanently exclude everything up to (but not including) the first
             // occurrence strictly after today. Backfill: leave ResumeFrom unchanged so
             // the job's window covers [AnchorDate, today] and backfills the gap.
-            template.ResumeFrom = ComputeSkipBoundary(template);
+            template.ResumeFrom = RecurringSchedule.ComputeSkipBoundary(template, UtcToday());
         }
 
         var pendingCount = await unitOfWork.RecurringExpenseInstances
@@ -524,27 +540,7 @@ public class RecurringExpensesService(
         return Result<RecurringExpenseTemplateDto>.Success(await MapTemplate(template, pendingCount));
     }
 
-    /// <summary>
-    /// The first occurrence strictly after today (fake clock), or today+1 when the
-    /// schedule has no future occurrence. Shared by ResumeAsync (skip) and
-    /// ToggleActiveAsync (back-compat default) so the boundary is computed one way.
-    /// </summary>
-    private DateOnly ComputeSkipBoundary(RecurringExpenseTemplate template)
-    {
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        var spec = new RecurrenceEvaluator.RecurrenceSpec(
-            (RecurrenceMode)template.RecurrenceModeId, template.Weekdays,
-            template.DayOfMonth, template.Interval, template.AnchorDate, template.EndDate);
-
-        var windowEnd = template.EndDate.HasValue && template.EndDate.Value < today.AddYears(10)
-            ? template.EndDate.Value
-            : today.AddYears(10);
-
-        return RecurrenceEvaluator.GetOccurrences(spec, today.AddDays(1), windowEnd)
-                   .Cast<DateOnly?>()
-                   .FirstOrDefault()
-               ?? today.AddDays(1);
-    }
+    private DateOnly UtcToday() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
     public async Task<Result<PaginatedResponseDto<RecurringExpenseInstanceDto>>> GetInstancesAsync(
         string groupId, string? templateId, string? status, int page, int limit, Guid currentUserId)
@@ -674,6 +670,9 @@ public class RecurringExpensesService(
             return memberResult.MapTo<ExpenseDto>();
         var (group, currentUser, membership) = memberResult.Value!;
 
+        if (!group.IsWritable())
+            return Result<ExpenseDto>.Forbidden(loc["GroupArchived"]);
+
         var instance = await unitOfWork.RecurringExpenseInstances
             .Include(i => i.Template)
             .Include(i => i.Expense)
@@ -798,6 +797,9 @@ public class RecurringExpensesService(
         if (memberResult.IsFailure)
             return memberResult.ToResult();
         var (group, currentUser, membership) = memberResult.Value!;
+
+        if (!group.IsWritable())
+            return Result.Forbidden(loc["GroupArchived"]);
 
         var instance = await unitOfWork.RecurringExpenseInstances
             .Include(i => i.Template)

@@ -93,7 +93,7 @@ const mockMembers = [
   { userId: 'u2', user: { firstName: 'Bob', lastName: 'B' }, role: 'member', joinedAt: '', groupId: 'g1' },
 ]
 
-const mockGroup = { id: 'g1', name: 'Test Group', createdByUserId: 'u1', memberCount: 2, createdAt: '', updatedAt: '', netBalance: 0, useAliases: false, aliasSetupFinalized: false }
+const mockGroup = { id: 'g1', name: 'Test Group', createdByUserId: 'u1', memberCount: 2, createdAt: '', updatedAt: '', netBalance: 0, useAliases: false, aliasSetupFinalized: false, status: 'active' }
 
 function makeModel(overrides: Partial<RecurringFormModel> = {}): RecurringFormModel {
   return {

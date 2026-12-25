@@ -26,9 +26,18 @@
       v-else
       class="w-full max-w-2xl space-y-4"
     >
+      <!-- Archived groups keep this page as the expense's details view -->
+      <UAlert
+        v-if="isReadOnly"
+        color="neutral"
+        variant="soft"
+        icon="i-lucide-archive"
+        :title="$t('groups.readOnlyBanner')"
+      />
       <ExpensesExpenseForm
         v-model="expenseFormData"
-        :title="$t('expenses.editExpense')"
+        :title="pageTitle"
+        :read-only="isReadOnly"
         :submit-label="$t('expenses.updateExpense')"
         :pre-selected-group-id="groupId"
         :expense-id="expenseId"
@@ -53,6 +62,7 @@
           :group-id="groupId"
           :expense-id="expenseId"
           :instance="attachments"
+          :read-only="isReadOnly"
         />
       </UCard>
     </div>
@@ -86,6 +96,7 @@ interface SplitItem {
 
 interface AliasSplitItem {
   aliasId: string
+  aliasName?: string
   included: boolean
   splitAmount: number | null
   splitPercentage?: number | null
@@ -97,7 +108,9 @@ const groupId = String(route.params.id)
 const expenseId = route.params.expenseId ? String(route.params.expenseId) : undefined
 
 const { currentExpense, fetchExpense, updateExpense } = useExpenses(groupId)
-const { fetchGroupMembers } = useGroups()
+const { fetchGroup, fetchGroupMembers } = useGroups()
+const { isReadOnly } = useGroupAccess(groupId)
+const pageTitle = computed(() => isReadOnly.value ? t('expenses.viewExpense') : t('expenses.editExpense'))
 
 // Create the attachments composable at setup scope so Nuxt context (useApi,
 // useI18n, useNotifications) is available — calling it inside an async event
@@ -168,11 +181,12 @@ const mapSplits = (splits: { userId?: string, splitAmount?: number | string }[] 
   })
 }
 
-const mapAliasSplits = (aliasSplits: { aliasId?: string, splitAmount?: number | string }[] | null | undefined): AliasSplitItem[] => {
+const mapAliasSplits = (aliasSplits: { aliasId?: string, aliasName?: string, splitAmount?: number | string }[] | null | undefined): AliasSplitItem[] => {
   if (!Array.isArray(aliasSplits)) return []
   return aliasSplits.map((s) => {
     return {
       aliasId: s.aliasId ?? '',
+      aliasName: s.aliasName,
       included: true,
       splitAmount: s.splitAmount != null ? Number(s.splitAmount) : null,
       splitPercentage: null,
@@ -222,6 +236,7 @@ const loadExpense = async () => {
       const [members] = await Promise.all([
         fetchGroupMembers(groupId),
         fetchExpense(expenseId),
+        fetchGroup(groupId),
       ])
       groupMembers.value = members ?? []
     }
@@ -243,7 +258,7 @@ onMounted(async () => {
 })
 
 useHead({
-  title: computed(() => `${t('expenses.editExpense')} - ${currentExpense.value?.title || ''}`),
+  title: computed(() => `${pageTitle.value} - ${currentExpense.value?.title || ''}`),
 })
 
 definePageMeta({

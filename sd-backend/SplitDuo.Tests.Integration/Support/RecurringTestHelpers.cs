@@ -28,7 +28,8 @@ public static class RecurringTestHelpers
         object splits,
         DateOnly anchor,
         bool requiresApproval = false,
-        int recurrenceMode = (int)RecurrenceMode.Weekly)
+        int recurrenceMode = (int)RecurrenceMode.Weekly,
+        DateOnly? endDate = null)
     {
         return new
         {
@@ -42,6 +43,7 @@ public static class RecurringTestHelpers
             dayOfMonth = (int?)null,
             interval = (int?)null,
             anchorDate = anchor.ToString("yyyy-MM-dd"),
+            endDate = endDate?.ToString("yyyy-MM-dd"),
             requiresApproval,
             splits,
         };
@@ -54,12 +56,13 @@ public static class RecurringTestHelpers
         object splits,
         DateOnly anchor,
         bool requiresApproval = false,
-        int recurrenceMode = (int)RecurrenceMode.Weekly)
+        int recurrenceMode = (int)RecurrenceMode.Weekly,
+        DateOnly? endDate = null)
     {
         var ct = TestContext.Current.CancellationToken;
         var response = await client.PostAsJsonAsync(
             $"/api/v1/groups/{groupId}/recurring-expenses",
-            TemplatePayload(paidByUserId, splits, anchor, requiresApproval, recurrenceMode), ct);
+            TemplatePayload(paidByUserId, splits, anchor, requiresApproval, recurrenceMode, endDate), ct);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<ApiResponseDto<RecurringExpenseTemplateDto>>(ct);
         return body!.Data!;

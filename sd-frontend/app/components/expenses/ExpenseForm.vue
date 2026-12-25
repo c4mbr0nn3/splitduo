@@ -6,6 +6,7 @@
           <UiCardHeader :title="title" />
           <div class="flex items-center gap-1">
             <UButton
+              v-if="!readOnly"
               icon="i-lucide-image-plus"
               :label="$t('expenses.attachments.add')"
               size="sm"
@@ -36,425 +37,431 @@
         class="space-y-4"
         @submit="onSubmit"
       >
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <UFormField
-            v-if="!preSelectedGroupId"
-            class="sm:col-span-2"
-            :label="$t('expenses.group')"
-            name="groupId"
-            required
-          >
-            <USelect
-              v-model="model.groupId"
-              :items="groupOptions"
-              :placeholder="$t('expenses.selectGroup')"
-              size="lg"
-              :loading="isLoadingGroups"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            :label="$t('expenses.expenseTitle')"
-            name="title"
-            required
-          >
-            <UInput
-              v-model="model.title"
-              :placeholder="$t('expenses.enterTitle')"
-              size="lg"
-              class="w-full"
-              maxlength="255"
-            />
-          </UFormField>
-          <UFormField
-            :label="$t('expenses.amount')"
-            name="amount"
-            required
-          >
-            <UInput
-              :model-value="displayValue('amount', model.amount)"
-              type="text"
-              inputmode="decimal"
-              :placeholder="$t('expenses.enterAmount')"
-              size="lg"
-              class="w-full"
-              @focus="onAmountFocus('amount', model.amount)"
-              @update:model-value="v => onAmountInput('amount', v, 'amount')"
-              @blur="onAmountBlur"
-            />
-          </UFormField>
-          <UFormField
-            class="sm:col-span-2"
-            :label="$t('expenses.description')"
-            name="description"
-          >
-            <UTextarea
-              v-model="model.description"
-              :placeholder="$t('expenses.enterDescription')"
-              size="lg"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            :label="$t('expenses.whoPaid')"
-            name="paidByUserId"
-            required
-          >
-            <USelect
-              v-model="model.paidByUserId"
-              :items="memberOptions"
-              :placeholder="$t('expenses.selectWhoPaid')"
-              size="lg"
-              :disabled="!model.groupId"
-              :loading="isLoadingMembers"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            :label="$t('expenses.date')"
-            name="expenseDate"
-            required
-          >
-            <UiInputDate
-              v-model="model.expenseDate"
-              size="lg"
-            />
-          </UFormField>
-          <UFormField
-            :label="$t('expenses.category')"
-            name="categoryId"
-            required
-          >
-            <USelect
-              v-model="model.categoryId"
-              :items="categoryOptions"
-              :placeholder="$t('expenses.selectCategory')"
-              size="lg"
-              :loading="isLoadingCategories"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            :label="$t('expenses.paymentMethod')"
-            name="paymentModeId"
-            required
-          >
-            <USelect
-              v-model="model.paymentModeId"
-              :items="paymentModeOptions"
-              :placeholder="$t('expenses.selectPaymentMethod')"
-              size="lg"
-              :loading="isLoadingPaymentModes"
-              class="w-full"
-            />
-          </UFormField>
-        </div>
-
-        <!-- Alias setup not finalized notice -->
-        <UCard
-          v-if="isAliasMode && !aliasSetupFinalized"
-          variant="soft"
-          color="warning"
-          class="mb-2"
-          :ui="{ body: 'p-3' }"
+        <fieldset
+          :disabled="readOnly"
+          class="space-y-4 min-w-0"
         >
-          <div class="flex items-start gap-3">
-            <UIcon
-              name="i-lucide-alert-triangle"
-              class="size-5 text-warning shrink-0 mt-0.5"
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <UFormField
+              v-if="!preSelectedGroupId"
+              class="sm:col-span-2"
+              :label="$t('expenses.group')"
+              name="groupId"
+              required
+            >
+              <USelect
+                v-model="model.groupId"
+                :items="groupOptions"
+                :placeholder="$t('expenses.selectGroup')"
+                size="lg"
+                :loading="isLoadingGroups"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              :label="$t('expenses.expenseTitle')"
+              name="title"
+              required
+            >
+              <UInput
+                v-model="model.title"
+                :placeholder="$t('expenses.enterTitle')"
+                size="lg"
+                class="w-full"
+                maxlength="255"
+              />
+            </UFormField>
+            <UFormField
+              :label="$t('expenses.amount')"
+              name="amount"
+              required
+            >
+              <UInput
+                :model-value="displayValue('amount', model.amount)"
+                type="text"
+                inputmode="decimal"
+                :placeholder="$t('expenses.enterAmount')"
+                size="lg"
+                class="w-full"
+                @focus="onAmountFocus('amount', model.amount)"
+                @update:model-value="v => onAmountInput('amount', v, 'amount')"
+                @blur="onAmountBlur"
+              />
+            </UFormField>
+            <UFormField
+              class="sm:col-span-2"
+              :label="$t('expenses.description')"
+              name="description"
+            >
+              <UTextarea
+                v-model="model.description"
+                :placeholder="$t('expenses.enterDescription')"
+                size="lg"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              :label="$t('expenses.whoPaid')"
+              name="paidByUserId"
+              required
+            >
+              <USelect
+                v-model="model.paidByUserId"
+                :items="memberOptions"
+                :placeholder="$t('expenses.selectWhoPaid')"
+                size="lg"
+                :disabled="!model.groupId"
+                :loading="isLoadingMembers"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              :label="$t('expenses.date')"
+              name="expenseDate"
+              required
+            >
+              <UiInputDate
+                v-model="model.expenseDate"
+                size="lg"
+                :disabled="readOnly"
+              />
+            </UFormField>
+            <UFormField
+              :label="$t('expenses.category')"
+              name="categoryId"
+              required
+            >
+              <USelect
+                v-model="model.categoryId"
+                :items="categoryOptions"
+                :placeholder="$t('expenses.selectCategory')"
+                size="lg"
+                :loading="isLoadingCategories"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              :label="$t('expenses.paymentMethod')"
+              name="paymentModeId"
+              required
+            >
+              <USelect
+                v-model="model.paymentModeId"
+                :items="paymentModeOptions"
+                :placeholder="$t('expenses.selectPaymentMethod')"
+                size="lg"
+                :loading="isLoadingPaymentModes"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+
+          <!-- Alias setup not finalized notice -->
+          <UCard
+            v-if="isAliasMode && !aliasSetupFinalized"
+            variant="soft"
+            color="warning"
+            class="mb-2"
+            :ui="{ body: 'p-3' }"
+          >
+            <div class="flex items-start gap-3">
+              <UIcon
+                name="i-lucide-alert-triangle"
+                class="size-5 text-warning shrink-0 mt-0.5"
+              />
+              <div>
+                <p class="text-sm font-semibold text-highlighted">
+                  {{ $t('groups.aliasSetupNotFinalized') }}
+                </p>
+                <UButton
+                  :to="`/groups/${effectiveGroupId}/aliases`"
+                  variant="link"
+                  color="warning"
+                  size="xs"
+                  class="p-0 h-auto mt-1"
+                >
+                  {{ $t('groups.finalizeAliases') }}
+                </UButton>
+              </div>
+            </div>
+          </UCard>
+
+          <!-- Split Section -->
+          <div class="space-y-2">
+            <URadioGroup
+              :model-value="splitMode"
+              :items="modeOptions"
+              variant="list"
+              orientation="horizontal"
+              size="md"
+              class="w-full mb-3"
+              :aria-label="$t('expenses.splitMode')"
+              @update:model-value="(v) => onModeChange(v as SplitMode)"
             />
-            <div>
-              <p class="text-sm font-semibold text-highlighted">
-                {{ $t('groups.aliasSetupNotFinalized') }}
+            <div class="flex items-center justify-between mb-3">
+              <p class="text-sm font-medium text-muted">
+                {{ isAliasMode ? $t('expenses.splitBetweenAliases') : $t('expenses.splitBetween') }}
               </p>
               <UButton
-                :to="`/groups/${effectiveGroupId}/aliases`"
-                variant="link"
-                color="warning"
-                size="xs"
-                class="p-0 h-auto mt-1"
-              >
-                {{ $t('groups.finalizeAliases') }}
-              </UButton>
-            </div>
-          </div>
-        </UCard>
-
-        <!-- Split Section -->
-        <div class="space-y-2">
-          <URadioGroup
-            :model-value="splitMode"
-            :items="modeOptions"
-            variant="list"
-            orientation="horizontal"
-            size="md"
-            class="w-full mb-3"
-            :aria-label="$t('expenses.splitMode')"
-            @update:model-value="(v) => onModeChange(v as SplitMode)"
-          />
-          <div class="flex items-center justify-between mb-3">
-            <p class="text-sm font-medium text-muted">
-              {{ isAliasMode ? $t('expenses.splitBetweenAliases') : $t('expenses.splitBetween') }}
-            </p>
-            <UButton
-              :label="$t('expenses.splitEqually')"
-              icon="i-lucide-equal"
-              variant="ghost"
-              color="primary"
-              size="sm"
-              :disabled="includedSplits.length < 2 || amountMillis === 0"
-              @click="splitEqually"
-            />
-          </div>
-          <div class="space-y-0">
-            <template v-if="isAliasMode">
-              <div
-                v-for="alias in aliases"
-                :key="alias.id"
-                class="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2 border-b border-[var(--sd-surface-border)] last:border-0"
-              >
-                <button
-                  type="button"
-                  class="flex items-center gap-2 min-w-0 text-left"
-                  @click="handleAliasSplitToggle(alias.id, !splitByAlias(alias.id).included)"
-                >
-                  <UAvatar
-                    icon="i-lucide-users"
-                    size="sm"
-                    :class="splitByAlias(alias.id).included ? 'ring-2 ring-primary bg-primary/10 text-primary' : 'bg-muted/10 text-muted opacity-60'"
-                    :alt="alias.name"
-                  />
-                  <span class="min-w-0">
-                    <span
-                      class="text-sm truncate block"
-                      :class="splitByAlias(alias.id).included ? 'text-highlighted' : 'text-muted'"
-                    >
-                      {{ alias.name }}
-                    </span>
-                    <UBadge
-                      v-if="alias.isSingleton"
-                      variant="soft"
-                      color="secondary"
-                      :label="$t('members.singleton')"
-                      size="xs"
-                      class="mt-0.5"
-                    />
-                  </span>
-                </button>
-                <!-- Percentage mode -->
-                <template v-if="splitMode === 'percentage'">
-                  <span class="text-xs text-muted min-w-[3rem] text-right sd-tabular">
-                    {{ formatCurrency(percentageAmountFor(alias.id), { fullPrecision: true }) }}
-                  </span>
-                  <UInput
-                    :model-value="displayValue('pct-' + alias.id, splitByAlias(alias.id).splitPercentage)"
-                    type="text"
-                    inputmode="decimal"
-                    size="sm"
-                    class="w-20 text-right sd-tabular"
-                    placeholder="%"
-                    :disabled="!splitByAlias(alias.id).included || amountMillis === 0 || isSingleIncluded"
-                    :aria-label="`${alias.name} ${$t('expenses.splitByPercentage')}`"
-                    @focus="onAmountFocus('pct-' + alias.id, splitByAlias(alias.id).splitPercentage)"
-                    @update:model-value="v => onPercentageInput(splitByAlias(alias.id), v)"
-                    @blur="onPercentageBlur(splitByAlias(alias.id))"
-                  />
-                  <span
-                    v-if="splitByAlias(alias.id).included && (splitByAlias(alias.id).splitPercentage ?? 0) > 0 && percentageAmountFor(alias.id) === 0"
-                    class="text-xs text-warning"
-                  >
-                    {{ $t('expenses.shareTooSmall') }}
-                  </span>
-                </template>
-                <!-- Amounts mode -->
-                <template v-else>
-                  <span class="text-xs text-muted min-w-[2.5rem] text-right">
-                    {{ model.amount && (splitByAlias(alias.id).splitAmount ?? 0) > 0 ? `${getAliasSplitPercentage(alias.id)}%` : '' }}
-                  </span>
-                  <UInput
-                    :model-value="displayValue('alias-' + alias.id, splitByAlias(alias.id).splitAmount)"
-                    type="text"
-                    inputmode="decimal"
-                    size="sm"
-                    class="w-24 text-right sd-tabular"
-                    :disabled="!splitByAlias(alias.id).included"
-                    @focus="onAmountFocus('alias-' + alias.id, splitByAlias(alias.id).splitAmount)"
-                    @update:model-value="v => onAmountInput('alias-' + alias.id, v, 'splitAmount', splitByAlias(alias.id), () => trackAlias(alias.id))"
-                    @blur="onAmountBlur"
-                  />
-                </template>
-              </div>
-            </template>
-            <template v-else>
-              <div
-                v-for="member in groupMembers"
-                :key="member.userId"
-                class="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2 border-b border-[var(--sd-surface-border)] last:border-0"
-              >
-                <button
-                  type="button"
-                  class="flex items-center gap-2 min-w-0 text-left"
-                  @click="handleSplitToggle(member.userId, !splitByUser(member.userId).included)"
-                >
-                  <UserAvatar
-                    :user="member.user as UserBasicInfo"
-                    size="sm"
-                    :class="splitByUser(member.userId).included ? 'ring-2 ring-primary bg-primary/10 text-primary' : 'bg-muted/10 text-muted opacity-60'"
-                  />
-                  <span
-                    class="text-sm truncate"
-                    :class="splitByUser(member.userId).included ? 'text-highlighted' : 'text-muted'"
-                  >
-                    {{ member.user.firstName }} {{ member.user.lastName }}
-                  </span>
-                </button>
-                <!-- Percentage mode -->
-                <template v-if="splitMode === 'percentage'">
-                  <span class="text-xs text-muted min-w-[3rem] text-right sd-tabular">
-                    {{ formatCurrency(percentageAmountFor(member.userId), { fullPrecision: true }) }}
-                  </span>
-                  <UInput
-                    :model-value="displayValue('pct-' + member.userId, splitByUser(member.userId).splitPercentage)"
-                    type="text"
-                    inputmode="decimal"
-                    size="sm"
-                    class="w-20 text-right sd-tabular"
-                    placeholder="%"
-                    :disabled="!splitByUser(member.userId).included || amountMillis === 0 || isSingleIncluded"
-                    :aria-label="`${member.user.firstName} ${member.user.lastName} ${$t('expenses.splitByPercentage')}`"
-                    @focus="onAmountFocus('pct-' + member.userId, splitByUser(member.userId).splitPercentage)"
-                    @update:model-value="v => onPercentageInput(splitByUser(member.userId), v)"
-                    @blur="onPercentageBlur(splitByUser(member.userId))"
-                  />
-                  <span
-                    v-if="splitByUser(member.userId).included && (splitByUser(member.userId).splitPercentage ?? 0) > 0 && percentageAmountFor(member.userId) === 0"
-                    class="text-xs text-warning"
-                  >
-                    {{ $t('expenses.shareTooSmall') }}
-                  </span>
-                </template>
-                <!-- Amounts mode -->
-                <template v-else>
-                  <span class="text-xs text-muted min-w-[2.5rem] text-right">
-                    {{ model.amount && (splitByUser(member.userId).splitAmount ?? 0) > 0 ? `${getSplitPercentage(member.userId)}%` : '' }}
-                  </span>
-                  <UInput
-                    :model-value="displayValue('split-' + member.userId, splitByUser(member.userId).splitAmount)"
-                    type="text"
-                    inputmode="decimal"
-                    size="sm"
-                    class="w-24 text-right sd-tabular"
-                    :disabled="!splitByUser(member.userId).included"
-                    @focus="onAmountFocus('split-' + member.userId, splitByUser(member.userId).splitAmount)"
-                    @update:model-value="v => onAmountInput('split-' + member.userId, v, 'splitAmount', splitByUser(member.userId), () => trackUser(member.userId))"
-                    @blur="onAmountBlur"
-                  />
-                </template>
-              </div>
-              <!-- Orphaned splits: saved splits for members who have since left
-                   the group. Display-only — never written into model.value.splits. -->
-              <div
-                v-for="orphan in orphanedSplits"
-                :key="'orphan-' + orphan.userId"
-                class="grid grid-cols-[1fr_auto] items-center gap-3 py-2 border-b border-[var(--sd-surface-border)] last:border-0 opacity-70"
-              >
-                <div class="flex items-center gap-2 min-w-0">
-                  <UAvatar
-                    size="sm"
-                    :alt="$t('recurring.unknownMember')"
-                    :class="'bg-muted/10 text-muted opacity-60'"
-                  />
-                  <span class="min-w-0">
-                    <span class="text-sm truncate block text-muted">
-                      {{ $t('recurring.unknownMember') }}
-                    </span>
-                    <UBadge
-                      variant="soft"
-                      color="warning"
-                      size="xs"
-                      :label="$t('recurring.leftGroup')"
-                      class="mt-0.5"
-                    />
-                  </span>
-                </div>
-                <UInput
-                  :model-value="displayValue('orphan-' + orphan.userId, orphan.splitAmount)"
-                  type="text"
-                  inputmode="decimal"
-                  size="sm"
-                  class="w-24 text-right sd-tabular"
-                  disabled
-                />
-              </div>
-            </template>
-          </div>
-          <!-- Allocation feedback (percentage mode only) -->
-          <div
-            v-if="splitMode === 'percentage' && amountMillis > 0"
-            class="space-y-2 pt-2"
-          >
-            <div class="flex items-center justify-between">
-              <span class="text-xs text-muted">{{ $t('expenses.splitAllocation') }}</span>
-              <UBadge
-                :color="badgeColor"
-                variant="soft"
-                size="xs"
-                :label="badgeLabel"
+                :label="$t('expenses.splitEqually')"
+                icon="i-lucide-equal"
+                variant="ghost"
+                color="primary"
+                size="sm"
+                :disabled="includedSplits.length < 2 || amountMillis === 0"
+                @click="splitEqually"
               />
             </div>
-            <UProgress
-              :model-value="percentageSum"
-              :max="100"
-              size="sm"
-              :color="progressColor"
-            />
-            <p
-              class="text-xs text-muted sr-only"
-              aria-live="polite"
+            <div class="space-y-0">
+              <template v-if="isAliasMode">
+                <div
+                  v-for="alias in aliasRows"
+                  :key="alias.id"
+                  class="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2 border-b border-[var(--sd-surface-border)] last:border-0"
+                >
+                  <button
+                    type="button"
+                    class="flex items-center gap-2 min-w-0 text-left"
+                    @click="handleAliasSplitToggle(alias.id, !splitByAlias(alias.id).included)"
+                  >
+                    <UAvatar
+                      icon="i-lucide-users"
+                      size="sm"
+                      :class="splitByAlias(alias.id).included ? 'ring-2 ring-primary bg-primary/10 text-primary' : 'bg-muted/10 text-muted opacity-60'"
+                      :alt="alias.name"
+                    />
+                    <span class="min-w-0">
+                      <span
+                        class="text-sm truncate block"
+                        :class="splitByAlias(alias.id).included ? 'text-highlighted' : 'text-muted'"
+                      >
+                        {{ alias.name }}
+                      </span>
+                      <UBadge
+                        v-if="alias.isSingleton"
+                        variant="soft"
+                        color="secondary"
+                        :label="$t('members.singleton')"
+                        size="xs"
+                        class="mt-0.5"
+                      />
+                    </span>
+                  </button>
+                  <!-- Percentage mode -->
+                  <template v-if="splitMode === 'percentage'">
+                    <span class="text-xs text-muted min-w-[3rem] text-right sd-tabular">
+                      {{ formatCurrency(percentageAmountFor(alias.id), { fullPrecision: true }) }}
+                    </span>
+                    <UInput
+                      :model-value="displayValue('pct-' + alias.id, splitByAlias(alias.id).splitPercentage)"
+                      type="text"
+                      inputmode="decimal"
+                      size="sm"
+                      class="w-20 text-right sd-tabular"
+                      placeholder="%"
+                      :disabled="!splitByAlias(alias.id).included || amountMillis === 0 || isSingleIncluded"
+                      :aria-label="`${alias.name} ${$t('expenses.splitByPercentage')}`"
+                      @focus="onAmountFocus('pct-' + alias.id, splitByAlias(alias.id).splitPercentage)"
+                      @update:model-value="v => onPercentageInput(splitByAlias(alias.id), v)"
+                      @blur="onPercentageBlur(splitByAlias(alias.id))"
+                    />
+                    <span
+                      v-if="splitByAlias(alias.id).included && (splitByAlias(alias.id).splitPercentage ?? 0) > 0 && percentageAmountFor(alias.id) === 0"
+                      class="text-xs text-warning"
+                    >
+                      {{ $t('expenses.shareTooSmall') }}
+                    </span>
+                  </template>
+                  <!-- Amounts mode -->
+                  <template v-else>
+                    <span class="text-xs text-muted min-w-[2.5rem] text-right">
+                      {{ model.amount && (splitByAlias(alias.id).splitAmount ?? 0) > 0 ? `${getAliasSplitPercentage(alias.id)}%` : '' }}
+                    </span>
+                    <UInput
+                      :model-value="displayValue('alias-' + alias.id, splitByAlias(alias.id).splitAmount)"
+                      type="text"
+                      inputmode="decimal"
+                      size="sm"
+                      class="w-24 text-right sd-tabular"
+                      :disabled="!splitByAlias(alias.id).included"
+                      @focus="onAmountFocus('alias-' + alias.id, splitByAlias(alias.id).splitAmount)"
+                      @update:model-value="v => onAmountInput('alias-' + alias.id, v, 'splitAmount', splitByAlias(alias.id), () => trackAlias(alias.id))"
+                      @blur="onAmountBlur"
+                    />
+                  </template>
+                </div>
+              </template>
+              <template v-else>
+                <div
+                  v-for="member in groupMembers"
+                  :key="member.userId"
+                  class="grid grid-cols-[1fr_auto_auto] items-center gap-3 py-2 border-b border-[var(--sd-surface-border)] last:border-0"
+                >
+                  <button
+                    type="button"
+                    class="flex items-center gap-2 min-w-0 text-left"
+                    @click="handleSplitToggle(member.userId, !splitByUser(member.userId).included)"
+                  >
+                    <UserAvatar
+                      :user="member.user as UserBasicInfo"
+                      size="sm"
+                      :class="splitByUser(member.userId).included ? 'ring-2 ring-primary bg-primary/10 text-primary' : 'bg-muted/10 text-muted opacity-60'"
+                    />
+                    <span
+                      class="text-sm truncate"
+                      :class="splitByUser(member.userId).included ? 'text-highlighted' : 'text-muted'"
+                    >
+                      {{ member.user.firstName }} {{ member.user.lastName }}
+                    </span>
+                  </button>
+                  <!-- Percentage mode -->
+                  <template v-if="splitMode === 'percentage'">
+                    <span class="text-xs text-muted min-w-[3rem] text-right sd-tabular">
+                      {{ formatCurrency(percentageAmountFor(member.userId), { fullPrecision: true }) }}
+                    </span>
+                    <UInput
+                      :model-value="displayValue('pct-' + member.userId, splitByUser(member.userId).splitPercentage)"
+                      type="text"
+                      inputmode="decimal"
+                      size="sm"
+                      class="w-20 text-right sd-tabular"
+                      placeholder="%"
+                      :disabled="!splitByUser(member.userId).included || amountMillis === 0 || isSingleIncluded"
+                      :aria-label="`${member.user.firstName} ${member.user.lastName} ${$t('expenses.splitByPercentage')}`"
+                      @focus="onAmountFocus('pct-' + member.userId, splitByUser(member.userId).splitPercentage)"
+                      @update:model-value="v => onPercentageInput(splitByUser(member.userId), v)"
+                      @blur="onPercentageBlur(splitByUser(member.userId))"
+                    />
+                    <span
+                      v-if="splitByUser(member.userId).included && (splitByUser(member.userId).splitPercentage ?? 0) > 0 && percentageAmountFor(member.userId) === 0"
+                      class="text-xs text-warning"
+                    >
+                      {{ $t('expenses.shareTooSmall') }}
+                    </span>
+                  </template>
+                  <!-- Amounts mode -->
+                  <template v-else>
+                    <span class="text-xs text-muted min-w-[2.5rem] text-right">
+                      {{ model.amount && (splitByUser(member.userId).splitAmount ?? 0) > 0 ? `${getSplitPercentage(member.userId)}%` : '' }}
+                    </span>
+                    <UInput
+                      :model-value="displayValue('split-' + member.userId, splitByUser(member.userId).splitAmount)"
+                      type="text"
+                      inputmode="decimal"
+                      size="sm"
+                      class="w-24 text-right sd-tabular"
+                      :disabled="!splitByUser(member.userId).included"
+                      @focus="onAmountFocus('split-' + member.userId, splitByUser(member.userId).splitAmount)"
+                      @update:model-value="v => onAmountInput('split-' + member.userId, v, 'splitAmount', splitByUser(member.userId), () => trackUser(member.userId))"
+                      @blur="onAmountBlur"
+                    />
+                  </template>
+                </div>
+                <!-- Orphaned splits: saved splits for members who have since left
+                     the group. Display-only — never written into model.value.splits. -->
+                <div
+                  v-for="orphan in orphanedSplits"
+                  :key="'orphan-' + orphan.userId"
+                  class="grid grid-cols-[1fr_auto] items-center gap-3 py-2 border-b border-[var(--sd-surface-border)] last:border-0 opacity-70"
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <UAvatar
+                      size="sm"
+                      :alt="$t('recurring.unknownMember')"
+                      :class="'bg-muted/10 text-muted opacity-60'"
+                    />
+                    <span class="min-w-0">
+                      <span class="text-sm truncate block text-muted">
+                        {{ $t('recurring.unknownMember') }}
+                      </span>
+                      <UBadge
+                        variant="soft"
+                        color="warning"
+                        size="xs"
+                        :label="$t('recurring.leftGroup')"
+                        class="mt-0.5"
+                      />
+                    </span>
+                  </div>
+                  <UInput
+                    :model-value="displayValue('orphan-' + orphan.userId, orphan.splitAmount)"
+                    type="text"
+                    inputmode="decimal"
+                    size="sm"
+                    class="w-24 text-right sd-tabular"
+                    disabled
+                  />
+                </div>
+              </template>
+            </div>
+            <!-- Allocation feedback (percentage mode only) -->
+            <div
+              v-if="splitMode === 'percentage' && amountMillis > 0"
+              class="space-y-2 pt-2"
             >
-              {{ badgeLabel }}
-            </p>
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-muted">{{ $t('expenses.splitAllocation') }}</span>
+                <UBadge
+                  :color="badgeColor"
+                  variant="soft"
+                  size="xs"
+                  :label="badgeLabel"
+                />
+              </div>
+              <UProgress
+                :model-value="percentageSum"
+                :max="100"
+                size="sm"
+                :color="progressColor"
+              />
+              <p
+                class="text-xs text-muted sr-only"
+                aria-live="polite"
+              >
+                {{ badgeLabel }}
+              </p>
+            </div>
+            <div class="text-xs space-y-1">
+              <div
+                v-if="model.amount"
+                class="flex justify-between items-center"
+              >
+                <span class="text-toned">{{ $t('expenses.expenseTotal') }}</span>
+                <span class="font-medium">{{ formatCurrency(parseFloat(model.amount), { fullPrecision: true }) }}</span>
+              </div>
+              <div
+                v-if="splitTotal > 0"
+                class="flex justify-between items-center"
+              >
+                <span class="text-toned">{{ $t('expenses.splitTotal') }}</span>
+                <span class="font-medium">{{ formatCurrency(splitTotal, { fullPrecision: true }) }}</span>
+              </div>
+              <div
+                v-if="model.amount && remainingMillis !== 0"
+                class="flex justify-between items-center font-semibold"
+                :class="{
+                  'text-error': remainingMillis < 0,
+                  'text-warning': remainingMillis > 0,
+                }"
+              >
+                <span>{{ remainingMillis > 0 ? $t('expenses.remaining') : $t('expenses.overBy') }}</span>
+                <span>{{ formatCurrency(Math.abs(remainingAmount), { fullPrecision: true }) }}</span>
+              </div>
+              <div
+                v-if="model.amount && remainingMillis === 0"
+                class="flex justify-between items-center text-success font-semibold"
+              >
+                <span>{{ $t('expenses.splitsBalanced') }}</span>
+              </div>
+              <div
+                v-if="!readOnly && orphanedTotalMillis > 0"
+                class="text-warning"
+              >
+                {{ $t('recurring.orphanedSplitsRedistributed', { amount: formatCurrency(fromMillis(orphanedTotalMillis), { fullPrecision: true }) }) }}
+              </div>
+            </div>
           </div>
-          <div class="text-xs space-y-1">
-            <div
-              v-if="model.amount"
-              class="flex justify-between items-center"
-            >
-              <span class="text-toned">{{ $t('expenses.expenseTotal') }}</span>
-              <span class="font-medium">{{ formatCurrency(parseFloat(model.amount), { fullPrecision: true }) }}</span>
-            </div>
-            <div
-              v-if="splitTotal > 0"
-              class="flex justify-between items-center"
-            >
-              <span class="text-toned">{{ $t('expenses.splitTotal') }}</span>
-              <span class="font-medium">{{ formatCurrency(splitTotal, { fullPrecision: true }) }}</span>
-            </div>
-            <div
-              v-if="model.amount && remainingMillis !== 0"
-              class="flex justify-between items-center font-semibold"
-              :class="{
-                'text-error': remainingMillis < 0,
-                'text-warning': remainingMillis > 0,
-              }"
-            >
-              <span>{{ remainingMillis > 0 ? $t('expenses.remaining') : $t('expenses.overBy') }}</span>
-              <span>{{ formatCurrency(Math.abs(remainingAmount), { fullPrecision: true }) }}</span>
-            </div>
-            <div
-              v-if="model.amount && remainingMillis === 0"
-              class="flex justify-between items-center text-success font-semibold"
-            >
-              <span>{{ $t('expenses.splitsBalanced') }}</span>
-            </div>
-            <div
-              v-if="orphanedTotalMillis > 0"
-              class="text-warning"
-            >
-              {{ $t('recurring.orphanedSplitsRedistributed', { amount: formatCurrency(fromMillis(orphanedTotalMillis), { fullPrecision: true }) }) }}
-            </div>
-          </div>
-        </div>
+        </fieldset>
 
         <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mt-6">
           <UButton
@@ -464,7 +471,10 @@
             class="grow sm:grow-0"
             @click="goBack"
           />
-          <UFieldGroup size="lg">
+          <UFieldGroup
+            v-if="!readOnly"
+            size="lg"
+          >
             <UTooltip
               :text="splitMode === 'percentage' && !isPercentageBalanced ? $t('expenses.saveDisabledTooltip') : undefined"
               :disabled="splitMode !== 'percentage' || isPercentageBalanced"
@@ -543,6 +553,7 @@ const props = withDefaults(defineProps<{
   title: string
   submitLabel: string
   loading?: boolean
+  readOnly?: boolean
   preSelectedGroupId?: string | null
   showAddMore?: boolean
   expenseId?: string | null
@@ -563,6 +574,8 @@ interface ExpenseFormSplit {
 
 interface ExpenseFormAliasSplit {
   aliasId: string
+  // Names the row when the alias itself is gone (read-only view only)
+  aliasName?: string
   included: boolean
   splitAmount: number | null
   splitPercentage?: number | null
@@ -911,6 +924,16 @@ const groupOptions = computed<SelectOption[]>(() => {
     value: g.id,
     label: g.name,
   }))
+})
+
+// Saved splits of since-deleted aliases only get a row when nothing can be re-saved
+const aliasRows = computed(() => {
+  if (!props.readOnly) return aliases.value
+  const listed = new Set(aliases.value.map(a => a.id))
+  const departed = (model.value.aliasSplits ?? [])
+    .filter(s => s.aliasName && !listed.has(s.aliasId))
+    .map(s => ({ id: s.aliasId, name: s.aliasName!, isSingleton: false }))
+  return [...aliases.value, ...departed]
 })
 
 const memberOptions = computed<SelectOption[]>(() => {
@@ -1294,6 +1317,9 @@ const validate = (): ValidationError[] => {
 // then either initialize to an equal split (when stuck at zero) or rescale
 // proportionally (when the amount changed).
 const updateSplits = (): void => {
+  // A read-only view shows what was saved: re-syncing would drop departed members'
+  // splits and rescale the others.
+  if (props.readOnly) return
   if (isAliasMode.value) {
     updateAliasSplits()
     return

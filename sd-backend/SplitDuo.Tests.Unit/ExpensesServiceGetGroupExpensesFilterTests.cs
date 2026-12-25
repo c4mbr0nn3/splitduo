@@ -117,6 +117,12 @@ public class ExpensesServiceGetGroupExpensesFilterTests
             PaidBy = 1, PaidByAliasId = 4,
             ExpenseDate = new DateOnly(2026, 1, 3), CategoryId = 1, PaymentModeId = 1
         });
+        // Historical split pointing at the soft-deleted alias: member removal soft-deletes
+        // the alias but must not erase the split (EXT-003).
+        context.ExpenseAliasSplits.Add(new ExpenseAliasSplit
+        {
+            Id = 1, ExpenseId = 3, AliasId = 4, SplitAmount = 20m
+        });
 
         context.SaveChanges();
 
@@ -284,5 +290,25 @@ public class ExpensesServiceGetGroupExpensesFilterTests
 
         Assert.True(result.IsFailure);
         Assert.Equal(HttpStatusCode.BadRequest, result.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetGroupExpenses_HistoricalAliasSplitOnSoftDeletedAlias_IsStillReturned()
+    {
+        using var connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+        await using var context = CreateContext(connection);
+        var seeded = Seed(context);
+
+        var service = CreateService(context);
+        var user1Guid = context.Users.First(u => u.Id == 1).Guid;
+
+        var result = await service.GetGroupExpensesAsync(
+            seeded.GroupGuid.ToString(), user1Guid, 1, 20, new ExpenseFilterOptions());
+
+        Assert.True(result.IsSuccess);
+        var expense = Assert.Single(result.Value!.Data, e => e.Title == "Paid by deleted alias");
+        var aliasSplit = Assert.Single(expense.AliasSplits!);
+        Assert.Equal(20m, aliasSplit.SplitAmount);
     }
 }

@@ -36,7 +36,10 @@
             {{ formatDateString(instance.periodDate) }} · {{ formatCurrency(instance.amount) }}
           </p>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div
+          v-if="!readOnly"
+          class="flex items-center gap-2 shrink-0"
+        >
           <UButton
             icon="i-lucide-check"
             size="sm"
@@ -67,6 +70,7 @@ defineProps<{
   pendingInstances: DeepReadonly<RecurringExpenseInstance[]>
   isApproving?: string | null
   isRejecting?: string | null
+  readOnly?: boolean
 }>()
 
 const emit = defineEmits<{

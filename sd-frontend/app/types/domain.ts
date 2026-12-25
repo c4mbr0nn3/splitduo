@@ -73,7 +73,7 @@ export type UserStats = Omit<WithRequired<components['schemas']['UserStatsDto'],
   alias: ModeBalance
 }
 
-export type Group = WithRequired<components['schemas']['GroupDto'], 'id' | 'name' | 'createdByUserId' | 'memberCount' | 'createdAt' | 'updatedAt' | 'netBalance' | 'useAliases' | 'aliasSetupFinalized'>
+export type Group = WithRequired<components['schemas']['GroupDto'], 'id' | 'name' | 'createdByUserId' | 'memberCount' | 'createdAt' | 'updatedAt' | 'netBalance' | 'useAliases' | 'aliasSetupFinalized' | 'status'>
 export type GroupMember = WithRequired<components['schemas']['GroupMemberDto'], 'groupId' | 'userId' | 'user' | 'role' | 'joinedAt'>
 export type GroupStats = WithRequired<components['schemas']['GroupStatsDto'], 'expenseCount' | 'totalAmount' | 'balances' | 'categoryBreakdown' | 'monthlyBreakdown'>
 export type CategoryStat = WithRequired<components['schemas']['CategoryStatDto'], 'categoryId' | 'categoryName' | 'amount' | 'count'>

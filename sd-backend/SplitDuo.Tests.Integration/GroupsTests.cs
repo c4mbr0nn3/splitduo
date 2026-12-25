@@ -35,6 +35,8 @@ public class GroupsTests : IntegrationTest
         Assert.Equal(1, body.Data.MemberCount);
         Assert.False(body.Data.UseAliases);
         Assert.False(body.Data.AliasSetupFinalized);
+        Assert.Equal("active", body.Data.Status);
+        Assert.Null(body.Data.ArchivedAt);
         Assert.Equal(0m, body.Data.NetBalance);
         Assert.NotEmpty(body.Data.CreatedByUserId);
         Assert.True(Guid.TryParse(body.Data.Id, out _));

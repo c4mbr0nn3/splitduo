@@ -43,10 +43,11 @@
             variant="outline"
             @click="mobileFiltersOpen = !mobileFiltersOpen"
           />
-          <template v-if="isAiEnabled">
+          <template v-if="canWrite && isAiEnabled">
             <UiScanReceiptButton :group-id="groupId" />
           </template>
           <UButton
+            v-if="canWrite"
             icon="i-lucide-plus"
             size="sm"
             @click="addExpense"
@@ -127,6 +128,7 @@ const props = defineProps<Props>()
 const route = useRoute()
 const router = useRouter()
 const { user } = useAuth()
+const { canWrite } = useGroupAccess(() => props.groupId)
 const { expenses: rawExpenses, fetchExpenses, pagination: expensePagination } = useExpenses(props.groupId)
 const expenses = computed(() => rawExpenses.value as unknown as Expense[])
 const { balanceSummary, fetchBalanceSummary, groupStats, fetchGroupStats, isAliasMode, fetchGroup } = useBalances(props.groupId)

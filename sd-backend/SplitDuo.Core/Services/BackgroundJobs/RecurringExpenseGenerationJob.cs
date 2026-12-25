@@ -54,7 +54,8 @@ public sealed class RecurringExpenseGenerationJob(
                         && t.DeletedAt == null
                         && t.AnchorDate <= today
                         && (t.EndDate == null || t.EndDate >= today)
-                        && t.Group.DeletedAt == null)
+                        && t.Group.DeletedAt == null
+                        && t.Group.ArchivedAt == null)
             .ToListAsync();
 
         foreach (var template in templates)
@@ -238,6 +239,8 @@ public sealed class RecurringExpenseGenerationJob(
             instance.Expense = createdExpense;
             instance.Status = RecurringExpenseInstanceStatus.AutoPublished;
             await unitOfWork.SaveChangesAsync();
+            // Also covers reconciled orphans, whose group no other step marks as changed.
+            touchedGroups.Add(template.Group);
             logger.LogInformation(
                 "RecurringExpenseGenerationJob: created expense {ExpenseId} for template {TemplateId} period {Period}",
                 createdExpense.Id, template.Id, instance.PeriodDate);
@@ -310,7 +313,8 @@ public sealed class RecurringExpenseGenerationJob(
                         && i.StatusId == (int)RecurringExpenseInstanceStatus.AutoPublished
                         && i.DeletedAt == null
                         && i.Template.DeletedAt == null
-                        && i.Template.IsActive)
+                        && i.Template.IsActive
+                        && i.Template.Group.ArchivedAt == null)
             .ToListAsync();
 
         foreach (var instance in orphans)

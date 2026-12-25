@@ -22,4 +22,5 @@
   <data name="OnlyAdminsCanFinalizeAliasSetup" xml:space="preserve"><value>Solo gli amministratori del gruppo possono finalizzare la configurazione degli alias</value></data>
   <data name="AliasSetupAlreadyFinalized" xml:space="preserve"><value>La configurazione degli alias è già stata finalizzata</value></data>
   <data name="MultiPersonAliasRequired" xml:space="preserve"><value>È richiesto almeno un alias multi-persona prima di finalizzare</value></data>
+  <data name="GroupArchived" xml:space="preserve"><value>Questo gruppo è archiviato. Disarchivialo per modificarlo.</value></data>
 </root>

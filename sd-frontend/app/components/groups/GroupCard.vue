@@ -30,13 +30,32 @@
             variant="ghost"
             color="neutral"
             :items="dropdownItems"
-            :disabled="isDeleting"
+            :disabled="isDeleting || isArchiving"
           />
         </span>
       </div>
 
       <!-- Status badges -->
       <div class="flex flex-wrap items-center gap-2 mt-3">
+        <UBadge
+          v-if="isArchived"
+          variant="soft"
+          color="neutral"
+          icon="i-lucide-archive"
+          size="sm"
+          :label="$t('groups.archivedBadge')"
+        />
+
+        <!-- The unsettled badge reflects the current user's net position, not a group-wide settlement check -->
+        <UBadge
+          v-if="isArchived && netBalance !== 0"
+          variant="soft"
+          color="warning"
+          icon="i-lucide-alert-triangle"
+          size="sm"
+          :label="$t('groups.unsettledWarning')"
+        />
+
         <UBadge
           v-if="group.memberCount"
           variant="soft"
@@ -93,13 +112,17 @@ const { t } = useI18n()
 interface Props {
   group: Group
   isDeleting?: boolean
+  isArchiving?: boolean
 }
 const props = withDefaults(defineProps<Props>(), {
   isDeleting: false,
+  isArchiving: false,
 })
 
 const emit = defineEmits<{
   delete: [group: Group]
+  archive: [group: Group]
+  unarchive: [group: Group]
 }>()
 
 const navigateToEdit = () => {
@@ -110,35 +133,72 @@ const handleDelete = () => {
   emit('delete', props.group)
 }
 
-const dropdownItems = computed(() => [
-  {
-    label: t('groups.edit'),
-    icon: 'i-lucide-edit-2',
-    color: 'info',
-    onSelect: navigateToEdit,
-  },
-  {
-    type: 'separator',
-  },
-  {
-    label: t('groups.delete'),
-    icon: 'i-lucide-trash-2',
-    color: 'error',
-    onSelect: handleDelete,
-  },
-])
+const handleArchive = () => {
+  emit('archive', props.group)
+}
+
+const handleUnarchive = () => {
+  emit('unarchive', props.group)
+}
+
+const isArchived = computed(() => props.group.status === 'archived')
+
+const netBalance = computed(() => Number(props.group.netBalance))
+
+// Archived groups only offer Unarchive + Delete (edit is meaningless while
+// read-only); active groups keep Edit/Archive/Delete.
+const dropdownItems = computed(() => {
+  if (isArchived.value) {
+    return [
+      {
+        label: t('groups.unarchive'),
+        icon: 'i-lucide-archive-restore',
+        onSelect: handleUnarchive,
+      },
+      {
+        type: 'separator',
+      },
+      {
+        label: t('groups.delete'),
+        icon: 'i-lucide-trash-2',
+        color: 'error',
+        onSelect: handleDelete,
+      },
+    ]
+  }
+  return [
+    {
+      label: t('groups.edit'),
+      icon: 'i-lucide-edit-2',
+      color: 'info',
+      onSelect: navigateToEdit,
+    },
+    {
+      label: t('groups.archive'),
+      icon: 'i-lucide-archive',
+      onSelect: handleArchive,
+    },
+    {
+      type: 'separator',
+    },
+    {
+      label: t('groups.delete'),
+      icon: 'i-lucide-trash-2',
+      color: 'error',
+      onSelect: handleDelete,
+    },
+  ]
+})
 
 const balanceColor = computed(() => {
-  const netBalance = Number(props.group.netBalance)
-  if (netBalance > 0) return 'success'
-  if (netBalance < 0) return 'error'
+  if (netBalance.value > 0) return 'success'
+  if (netBalance.value < 0) return 'error'
   return 'neutral'
 })
 
 const balanceLabel = computed(() => {
-  const balance = Number(props.group.netBalance)
-  if (balance > 0) return t('groups.owed', { amount: formatCurrency(balance) })
-  if (balance < 0) return t('groups.owes', { amount: formatCurrency(Math.abs(balance)) })
+  if (netBalance.value > 0) return t('groups.owed', { amount: formatCurrency(netBalance.value) })
+  if (netBalance.value < 0) return t('groups.owes', { amount: formatCurrency(Math.abs(netBalance.value)) })
   return t('groups.settled')
 })
 </script>

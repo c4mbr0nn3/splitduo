@@ -172,7 +172,7 @@ const mockMembers = [
   { userId: 'u3', user: { firstName: 'Carol', lastName: 'C' }, role: 'member', joinedAt: '', groupId: 'g1' },
 ]
 
-const mockGroup = { id: 'g1', name: 'Test Group', createdByUserId: 'u1', memberCount: 3, createdAt: '', updatedAt: '', netBalance: 0, useAliases: false, aliasSetupFinalized: false }
+const mockGroup = { id: 'g1', name: 'Test Group', createdByUserId: 'u1', memberCount: 3, createdAt: '', updatedAt: '', netBalance: 0, useAliases: false, aliasSetupFinalized: false, status: 'active' }
 
 // Mount form with members loaded + amount set. Returns wrapper.
 // defineModel state is passed via modelValue prop; interactions via DOM.

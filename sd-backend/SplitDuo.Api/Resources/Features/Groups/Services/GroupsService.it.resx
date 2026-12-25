@@ -13,6 +13,9 @@
   <data name="GroupNotFound" xml:space="preserve"><value>Gruppo non trovato</value></data>
   <data name="AccessNotAllowed" xml:space="preserve"><value>Accesso a questo gruppo non consentito</value></data>
   <data name="OnlyAdminsCanUpdateGroup" xml:space="preserve"><value>Solo gli amministratori del gruppo possono aggiornare le informazioni del gruppo</value></data>
+  <data name="GroupArchived" xml:space="preserve"><value>Questo gruppo è archiviato. Disarchivialo per modificarlo.</value></data>
+  <data name="InvalidGroupStatus" xml:space="preserve"><value>Stato del gruppo non valido. Usa "active" o "archived".</value></data>
+  <data name="OnlyAdminsCanArchiveGroup" xml:space="preserve"><value>Solo gli amministratori del gruppo possono archiviare o disarchiviare il gruppo</value></data>
   <data name="OnlyAdminsCanDeleteGroup" xml:space="preserve"><value>Solo gli amministratori del gruppo possono eliminare il gruppo</value></data>
   <data name="OnlyAdminsCanAddMembers" xml:space="preserve"><value>Solo gli amministratori del gruppo possono aggiungere membri</value></data>
   <data name="UserWithEmailNotFound" xml:space="preserve"><value>Utente con questa email non trovato</value></data>

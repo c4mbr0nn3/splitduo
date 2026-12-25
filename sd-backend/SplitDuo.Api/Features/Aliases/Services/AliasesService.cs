@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SplitDuo.Api.Features.Aliases.Dto;
 using SplitDuo.Core.Common;
+using SplitDuo.Core.Domain;
 using SplitDuo.Core.Domain.Entities;
 using SplitDuo.Core.Domain.Enums;
 using SplitDuo.Core.Persistence;
@@ -100,6 +101,9 @@ public class AliasesService(
         if (currentUserMembership.Role != GroupRole.Admin)
             return Result<AliasDto>.Forbidden(loc["OnlyAdminsCanManageAliases"]);
 
+        if (!group.IsWritable())
+            return Result<AliasDto>.Forbidden(loc["GroupArchived"]);
+
         // Reject if alias mode is not enabled
         if (!group.UseAliases)
             return Result<AliasDto>.Conflict(loc["AliasModeNotEnabled"]);
@@ -157,6 +161,9 @@ public class AliasesService(
         if (currentUserMembership.Role != GroupRole.Admin)
             return Result<AliasDto>.Forbidden(loc["OnlyAdminsCanManageAliases"]);
 
+        if (!alias.Group.IsWritable())
+            return Result<AliasDto>.Forbidden(loc["GroupArchived"]);
+
         // Reject if group not alias-mode
         if (!alias.Group.UseAliases)
             return Result<AliasDto>.Conflict(loc["AliasModeNotEnabled"]);
@@ -209,6 +216,9 @@ public class AliasesService(
 
         if (currentUserMembership.Role != GroupRole.Admin)
             return Result.Forbidden(loc["OnlyAdminsCanManageAliases"]);
+
+        if (!alias.Group.IsWritable())
+            return Result.Forbidden(loc["GroupArchived"]);
 
         // Reject if group not alias-mode
         if (!alias.Group.UseAliases)
@@ -271,6 +281,9 @@ public class AliasesService(
 
         if (currentUserMembership.Role != GroupRole.Admin)
             return Result<AliasDto>.Forbidden(loc["OnlyAdminsCanManageAliases"]);
+
+        if (!alias.Group.IsWritable())
+            return Result<AliasDto>.Forbidden(loc["GroupArchived"]);
 
         // Reject if group not alias-mode
         if (!alias.Group.UseAliases)
@@ -346,6 +359,9 @@ public class AliasesService(
 
         if (currentUserMembership.Role != GroupRole.Admin)
             return Result.Forbidden(loc["OnlyAdminsCanManageAliases"]);
+
+        if (!alias.Group.IsWritable())
+            return Result.Forbidden(loc["GroupArchived"]);
 
         // Reject if group not alias-mode
         if (!alias.Group.UseAliases)
@@ -424,6 +440,9 @@ public class AliasesService(
 
         if (currentUserMembership.Role != GroupRole.Admin)
             return Result.Forbidden(loc["OnlyAdminsCanFinalizeAliasSetup"]);
+
+        if (!group.IsWritable())
+            return Result.Forbidden(loc["GroupArchived"]);
 
         // Reject if alias mode is not enabled
         if (!group.UseAliases)

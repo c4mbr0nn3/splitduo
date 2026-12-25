@@ -1,155 +1,164 @@
 <template>
-  <div class="py-6 sm:py-8">
-    <!-- Step Indicator -->
-    <div class="overflow-x-auto pb-2 mb-4">
-      <div class="flex items-center gap-2 sm:gap-4">
-        <template
-          v-for="(step, i) in steps"
-          :key="step.id"
-        >
-          <div class="flex items-center gap-2">
-            <UBadge
-              :label="step.label"
-              :color="step.active ? 'primary' : (step.done ? 'success' : 'neutral')"
-              :variant="step.active ? 'solid' : 'soft'"
+  <UiLoadingSpinner
+    v-if="isLoadingGroup && !group"
+    :text="$t('groups.loadingGroupDetails')"
+  />
+  <GroupsReadOnlyGate
+    v-else
+    :group-id="groupId"
+  >
+    <div class="py-6 sm:py-8">
+      <!-- Step Indicator -->
+      <div class="overflow-x-auto pb-2 mb-4">
+        <div class="flex items-center gap-2 sm:gap-4">
+          <template
+            v-for="(step, i) in steps"
+            :key="step.id"
+          >
+            <div class="flex items-center gap-2">
+              <UBadge
+                :label="step.label"
+                :color="step.active ? 'primary' : (step.done ? 'success' : 'neutral')"
+                :variant="step.active ? 'solid' : 'soft'"
+              />
+            </div>
+            <div
+              v-if="i < steps.length - 1"
+              class="h-px w-6 sm:w-12 bg-[var(--sd-surface-border)]"
             />
+          </template>
+        </div>
+      </div>
+
+      <!-- Step 2: Analysis Results (no extra card — it provides its own) -->
+      <div v-if="currentStep === 'analysis'">
+        <ImportAnalysisResults :analysis-results="analysisResultsForTemplate" />
+      </div>
+
+      <!-- Other steps: wrapped in card -->
+      <UCard v-else>
+        <template #header>
+          <div class="flex flex-col">
+            <h2 class="text-xl font-semibold text-primary">
+              {{ getPageTitle() }}
+            </h2>
+            <p class="text-sm text-muted">
+              {{ getPageDescription() }}
+            </p>
           </div>
-          <div
-            v-if="i < steps.length - 1"
-            class="h-px w-6 sm:w-12 bg-[var(--sd-surface-border)]"
-          />
         </template>
-      </div>
-    </div>
 
-    <!-- Step 2: Analysis Results (no extra card — it provides its own) -->
-    <div v-if="currentStep === 'analysis'">
-      <ImportAnalysisResults :analysis-results="analysisResultsForTemplate" />
-    </div>
-
-    <!-- Other steps: wrapped in card -->
-    <UCard v-else>
-      <template #header>
-        <div class="flex flex-col">
-          <h2 class="text-xl font-semibold text-primary">
-            {{ getPageTitle() }}
-          </h2>
-          <p class="text-sm text-muted">
-            {{ getPageDescription() }}
-          </p>
-        </div>
-      </template>
-
-      <!-- Step 1: File Upload -->
-      <div
-        v-if="currentStep === 'upload'"
-        class="space-y-6"
-      >
-        <USelect
-          v-if="!isAliasMode"
-          v-model="selectedImportType"
-          :items="importTypeOptions"
-          option-attribute="label"
-          value-attribute="value"
-          :placeholder="$t('imports.selectImportType')"
-          class="w-full"
-        />
-        <UBadge
-          v-else
-          label="SplitDuo Alias"
-          color="primary"
-          variant="soft"
-          size="lg"
-          class="w-full justify-center py-2"
-        />
-        <UAlert
-          v-if="analysisError"
-          color="error"
-          variant="soft"
-          :title="$t('imports.analysisFailed.title')"
-          :description="$t('imports.analysisFailed.description')"
-        />
-        <UFileUpload
-          v-model="selectedFile"
-          :accept="acceptedFileTypes"
-          :multiple="false"
-          :label="$t('imports.dragDrop')"
-          :description="fileFormatDescription"
-          layout="list"
-        />
-      </div>
-
-      <!-- Step 3: Mapping Configuration -->
-      <div
-        v-else-if="currentStep === 'configure'"
-        class="space-y-6"
-      >
-        <ImportMappingForm
-          :analysis-results="analysisResultsForTemplate"
-          :group-id="groupId"
-          :is-importing="isImporting"
-          @submit="onMappingSubmit"
-        />
-      </div>
-
-      <!-- Step 4: Import in Progress -->
-      <div
-        v-else-if="currentStep === 'importing'"
-        class="space-y-6"
-      >
-        <div class="text-center py-8">
-          <UIcon
-            name="i-lucide-loader-2"
-            class="animate-spin text-primary mx-auto mb-4"
-            size="48"
-          />
-          <h3 class="text-lg font-semibold mb-2">
-            {{ $t('imports.importInProgress') }}
-          </h3>
-          <p class="text-muted">
-            {{ $t('imports.importInProgressDescription') }}
-          </p>
-        </div>
-      </div>
-    </UCard>
-
-    <!-- Navigation (always visible) -->
-    <div class="mt-4 flex items-center justify-between">
-      <!-- Back Button -->
-      <UButton
-        v-if="currentStep !== 'upload'"
-        :label="$t('imports.back')"
-        variant="ghost"
-        icon="i-lucide-arrow-left"
-        @click="onBack"
-      />
-      <div v-else />
-
-      <!-- Action Buttons -->
-      <div class="flex items-center gap-3">
-        <UButton
-          :label="$t('imports.cancel')"
-          variant="ghost"
-          :disabled="isAnalyzing || isImporting"
-          @click="onCancel"
-        />
-        <UButton
+        <!-- Step 1: File Upload -->
+        <div
           v-if="currentStep === 'upload'"
-          :label="$t('imports.analyzeFile')"
-          icon="i-lucide-search"
-          :loading="isAnalyzing"
-          :disabled="!canAnalyze"
-          @click="onAnalyze"
-        />
+          class="space-y-6"
+        >
+          <USelect
+            v-if="!isAliasMode"
+            v-model="selectedImportType"
+            :items="importTypeOptions"
+            option-attribute="label"
+            value-attribute="value"
+            :placeholder="$t('imports.selectImportType')"
+            class="w-full"
+          />
+          <UBadge
+            v-else
+            label="SplitDuo Alias"
+            color="primary"
+            variant="soft"
+            size="lg"
+            class="w-full justify-center py-2"
+          />
+          <UAlert
+            v-if="analysisError"
+            color="error"
+            variant="soft"
+            :title="$t('imports.analysisFailed.title')"
+            :description="$t('imports.analysisFailed.description')"
+          />
+          <UFileUpload
+            v-model="selectedFile"
+            :accept="acceptedFileTypes"
+            :multiple="false"
+            :label="$t('imports.dragDrop')"
+            :description="fileFormatDescription"
+            layout="list"
+          />
+        </div>
+
+        <!-- Step 3: Mapping Configuration -->
+        <div
+          v-else-if="currentStep === 'configure'"
+          class="space-y-6"
+        >
+          <ImportMappingForm
+            :analysis-results="analysisResultsForTemplate"
+            :group-id="groupId"
+            :is-importing="isImporting"
+            @submit="onMappingSubmit"
+          />
+        </div>
+
+        <!-- Step 4: Import in Progress -->
+        <div
+          v-else-if="currentStep === 'importing'"
+          class="space-y-6"
+        >
+          <div class="text-center py-8">
+            <UIcon
+              name="i-lucide-loader-2"
+              class="animate-spin text-primary mx-auto mb-4"
+              size="48"
+            />
+            <h3 class="text-lg font-semibold mb-2">
+              {{ $t('imports.importInProgress') }}
+            </h3>
+            <p class="text-muted">
+              {{ $t('imports.importInProgressDescription') }}
+            </p>
+          </div>
+        </div>
+      </UCard>
+
+      <!-- Navigation (always visible) -->
+      <div class="mt-4 flex items-center justify-between">
+        <!-- Back Button -->
         <UButton
-          v-else-if="currentStep === 'analysis'"
-          :label="$t('imports.next')"
-          icon="i-lucide-arrow-right-circle"
-          @click="currentStep = 'configure'"
+          v-if="currentStep !== 'upload'"
+          :label="$t('imports.back')"
+          variant="ghost"
+          icon="i-lucide-arrow-left"
+          @click="onBack"
         />
+        <div v-else />
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-3">
+          <UButton
+            :label="$t('imports.cancel')"
+            variant="ghost"
+            :disabled="isAnalyzing || isImporting"
+            @click="onCancel"
+          />
+          <UButton
+            v-if="currentStep === 'upload'"
+            :label="$t('imports.analyzeFile')"
+            icon="i-lucide-search"
+            :loading="isAnalyzing"
+            :disabled="!canAnalyze"
+            @click="onAnalyze"
+          />
+          <UButton
+            v-else-if="currentStep === 'analysis'"
+            :label="$t('imports.next')"
+            icon="i-lucide-arrow-right-circle"
+            @click="currentStep = 'configure'"
+          />
+        </div>
       </div>
     </div>
-  </div>
+  </GroupsReadOnlyGate>
 </template>
 
 <script setup lang="ts">
@@ -159,7 +168,7 @@ const { t } = useI18n()
 const route = useRoute()
 const groupId = String(route.params.id)
 
-const { currentGroup, fetchGroup } = useGroups()
+const { currentGroup, fetchGroup, isLoading: isLoadingGroup } = useGroups()
 const importExport = useImportExport(groupId)
 const { analyzeFile, importWithMapping, fetchImports, isAnalyzing, isImporting, clearAnalysis } = importExport
 const { showError } = useNotifications()
