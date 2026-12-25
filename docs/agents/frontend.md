@@ -16,7 +16,7 @@ Nuxt 4 SPA (ssr: false), Vue 3 Composition API, Nuxt UI v4, TailwindCSS v4. No P
 - `pnpm test` — run Vitest suite once (CI mode); **run after every implementation** before considering task done
 - `pnpm test:watch` — Vitest watch mode (dev)
 - `pnpm test -- <path>` — run a single test file: `pnpm test app/utils/currency.test.ts`
-- `pnpm test:contract` — `gen:api` staleness check (CI only; slow, not in watch loop)
+- `pnpm test:contract` — checks that `app/types/api.d.ts` matches the committed OpenAPI spec (takes seconds; also runs in CI)
 
 ## Testing
 

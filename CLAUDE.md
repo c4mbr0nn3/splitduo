@@ -31,7 +31,7 @@ All others optional — see `sd-backend/SplitDuo.Core/Options/Setup/` for full l
 ## Gotchas
 
 - Frontend dev proxies to `:8080`, not `:5000` — backend runs on 8080 (see `launchSettings.json`)
-- EF migrations: run from `SplitDuo.Api` project (`--startup-project SplitDuo.Api`)
+- EF migrations: run from `sd-backend/` with `--project SplitDuo.Core --startup-project SplitDuo.Api`
 - Test projects: `SplitDuo.Tests.Unit` (xunit) and `SplitDuo.Tests.Integration` (Testcontainers — needs Docker **or** Podman; `sd-backend/run-integration-tests.sh` preflights the engine, so check it before planning a test run)
 - DB hostname in Docker: `postgres` (Docker network), not localhost
 - Release + CI gotchas: see `docs/agents/release.md` and `docs/agents/ci.md` — read before releasing or touching CI.
@@ -70,9 +70,8 @@ Before modifying these areas, read the corresponding guide:
 
 ### Dependency Upgrades
 
-- Triage every bump before applying it: patch/minor inside the declared range is **mechanical**; a semver major (or a runtime-critical package, or a surface with no test coverage) is **breaking**.
-- Both lanes end on the same floor: the area's full gate set passes and the contract the code depends on is verified before commit. Never commit a bump with gates red.
-- For the breaking-lane workflow, use the `upgrade-dependencies` skill.
+- Before any dependency bump, outdated check or security-advisory fix, load the `upgrade-dependencies` skill. It owns triage and gates.
+- Commit a bump only with its gates green.
 
 ### Issue Guidelines
 

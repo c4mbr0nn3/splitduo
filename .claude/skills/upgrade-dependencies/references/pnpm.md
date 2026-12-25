@@ -1,44 +1,37 @@
 # pnpm upgrade notes
 
-Consult this when bumping frontend or root tooling packages.
-
 ## Two pnpm areas
 
-| Area | Manifest | Lockfile | Role |
-|---|---|---|---|
-| Root | `package.json` | `pnpm-lock.yaml` | Release tooling (`git-cliff`, `commit-and-tag-version`) — dev only, not a workspace root and not shipped. |
-| Frontend | `sd-frontend/package.json` | `sd-frontend/pnpm-lock.yaml` | The shipped Nuxt app. |
+The root (`package.json`, release tooling, not shipped) and `sd-frontend/` (the shipped Nuxt app) each have their own manifest and lockfile. Neither is a workspace, so run `pnpm` in the area you are bumping. `website/` is a separate gitignored repo and out of scope.
 
-Both pin `pnpm@11.11.0`. Neither is a workspace, so there is no hoisted catalog to route through — run `pnpm` in the area you are bumping.
-
-A third pnpm project exists at `website/` (Astro marketing site), but it is a **separate gitignored repo** (`.gitignore`: `website/`). It is out of scope for this repo's bumps.
+The pnpm version itself is pinned in both `packageManager` fields and in every frontend job in `ci/verify.yml`; change them together.
 
 ## Where pnpm settings live
 
-Since pnpm 10, general settings moved out of `.npmrc` into `pnpm-workspace.yaml`. pnpm 11 reads it even in a non-workspace project.
-
-- `sd-frontend/pnpm-workspace.yaml` — `supportedArchitectures`, `overrides`, `allowBuilds`.
-- `sd-frontend/.npmrc` — registry/auth territory only (`shamefully-hoist`, `strict-peer-dependencies`).
-- No root `pnpm-workspace.yaml` and no root `.npmrc`.
+pnpm 11 reads only registry and auth settings from `.npmrc`, so the two settings in `sd-frontend/.npmrc` have no effect. Put new settings in `pnpm-workspace.yaml`, which pnpm reads even in a non-workspace project.
 
 ## Supply chain
 
-The `minimumReleaseAge` gate is pnpm 11's built-in default, and it applies to direct and transitive packages alike. It is deliberately non-strict: pnpm falls back to a too-new version only when nothing in range satisfies the window.
+pnpm 11 prefers versions at least 24 hours old (`minimumReleaseAge`, a built-in default no repo file sets), for direct and transitive packages alike. If none fits the range, it installs the newer one and adds it to `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`.
 
-The consequence for this repo is that `minimumReleaseAgeExclude` is **live without any repo file setting `minimumReleaseAge`**. The only exclusion in the ecosystem today lives in the separate `website/` repo (`astro@7.2.1`); `pnpm audit --fix` also appends patched versions here to let security fixes through immediately. When a bump surfaces an exclusion in a manifest you touch, its job is done once the fix has aged past the window — drop it then.
+Check `git diff pnpm-workspace.yaml` after every bump. Keep an entry only when the new version carries a fix you need now, and remove it once that version is over a day old.
+
+## Security fixes
+
+Use `pnpm audit --fix update`, which changes the lockfile. Plain `pnpm audit --fix` writes `overrides` instead; add an override only when no parent release carries the fix.
 
 ## Lockfile review
 
-`pnpm update` rewrites the lockfile, and transitive packages can move silently inside a bump that looks mechanical. After bumping, read `git diff pnpm-lock.yaml` to see what actually changed, then triage any package that moved *itself* on its own merits — the manifest entry is not the only thing that changed.
+Transitive packages can move silently inside a bump that looks mechanical. After bumping, read `git diff pnpm-lock.yaml` and triage any package that moved on its own merits. Watch the native builds (`esbuild`, `sharp`, `unrs-resolver`, `@parcel/watcher`): they are transitive, so `pnpm outdated` never lists them, and a major can fail the build through a binary mismatch that looks unrelated.
+
+## Held versions
+
+Hold `typescript` at 6.0.x until `@typescript-eslint` (`<6.1.0`) and `@volar/typescript` (`<7`) widen their peer ranges. pnpm only warns about a peer mismatch, and `pnpm update --latest` would jump past the hold. Check with `pnpm view @typescript-eslint/parser peerDependencies` and `pnpm view @volar/typescript peerDependencies`.
 
 ## Frozen during a bump
 
-Keep these as-is and change them deliberately, separately from a package bump:
+Change these settings in `sd-frontend/pnpm-workspace.yaml` deliberately, separately from a package bump, unless a security fix needs it:
 
-- **`overrides`** — `sd-frontend/pnpm-workspace.yaml` pins `nanoid: 3.3.18`. Leave pins and widenings to their own change.
-- **`allowBuilds`** — `esbuild`, `sharp`, `unrs-resolver`, `@parcel/watcher`, `vue-demi` are approved to run install scripts. A major on any of these can fail the build through a native-binary mismatch that looks unrelated.
-- **`supportedArchitectures`** — keep `arm64`/`x64`/`linux` listed; dropping one breaks installs on that target.
-
-## Cascade
-
-A bump that changes the backend OpenAPI spec means regenerating the frontend types — see `references/dotnet.md`. `pnpm test:contract` is the CI-only staleness check for that.
+- **`overrides`** — existing pins and widenings.
+- **`allowBuilds`** — the packages approved to run install scripts.
+- **`supportedArchitectures`** — dropping an entry breaks installs on that target.
