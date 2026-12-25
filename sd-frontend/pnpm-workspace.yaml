@@ -9,6 +9,11 @@ supportedArchitectures:
 
 overrides:
   nanoid: 3.3.18
+  # node-pre-gyp 2.0.3 (latest) still asks for tar ^7, and tar's security fixes ship only in 8.x.
+  # Its install and package commands do not work with tar 8, but the only consumer here,
+  # @vercel/nft, uses its path lookup and never loads tar. A dependency that installs its binary
+  # through node-pre-gyp would break. Remove once a node-pre-gyp release accepts tar 8.
+  '@mapbox/node-pre-gyp>tar': ^8.0.2
 
 allowBuilds:
   '@parcel/watcher': true
