@@ -18,6 +18,16 @@ describe('restoreLostFocus', () => {
     expect(document.activeElement?.tagName).toBe('H1')
   })
 
+  it('waits for the confirm dialog that is still closing', async () => {
+    document.body.innerHTML = '<main><h1 tabindex="-1">Members</h1></main><div role="dialog"><button>Delete</button></div>'
+    document.querySelector('button')!.focus()
+    setTimeout(() => document.querySelector('[role="dialog"]')!.remove(), 80)
+
+    await restoreLostFocus()
+
+    expect(document.activeElement?.tagName).toBe('H1')
+  })
+
   it('leaves focus alone when a control still has it', async () => {
     document.body.innerHTML = '<main><h1 tabindex="-1">Members</h1><button>Edit</button></main>'
     document.querySelector('button')!.focus()

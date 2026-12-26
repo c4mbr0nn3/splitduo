@@ -33,7 +33,7 @@
     <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-5 sm:mt-8 sm:gap-y-3">
       <div
         v-if="canWrite"
-        class="flex w-full gap-2 sm:order-last sm:w-auto"
+        class="flex w-full flex-wrap gap-2 sm:order-last sm:w-auto"
       >
         <UButton
           icon="i-lucide-plus"

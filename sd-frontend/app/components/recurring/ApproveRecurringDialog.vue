@@ -2,40 +2,38 @@
   <UModal
     v-model:open="isOpen"
     :dismissible="!isSubmitting"
+    :close="!isSubmitting"
+    :title="$t('recurring.approveTitle')"
+    :description="`${instance.templateTitle} · ${formatDateString(instance.periodDate)}`"
+    :content="{ onCloseAutoFocus: restoreLostFocus }"
+    :ui="{ description: 'wrap-break-word' }"
   >
-    <template #header>
-      <div class="flex items-start gap-3">
-        <UIcon
-          name="i-lucide-check-circle"
-          class="size-6 text-success shrink-0 mt-0.5"
-        />
-        <div class="flex-1 min-w-0">
-          <h3 class="text-lg font-semibold">
-            {{ $t('recurring.approveTitle') }}
-          </h3>
-          <p class="text-sm text-muted">
-            {{ instance.templateTitle }} · {{ formatDateString(instance.periodDate) }}
-          </p>
-        </div>
-      </div>
-    </template>
-
     <template #body>
-      <div class="space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="space-y-5">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <UFormField
             :label="$t('expenses.amount')"
             name="amount"
             required
           >
             <UInput
-              v-model="amount"
+              :model-value="fieldValue('amount', amount)"
               type="text"
               inputmode="decimal"
               :placeholder="$t('expenses.enterAmount')"
-              size="lg"
               class="w-full"
-            />
+              :ui="{ base: 'tabular-nums' }"
+              @focus="startEditing('amount', amount)"
+              @update:model-value="onAmountInput"
+              @blur="stopEditing"
+            >
+              <template #leading>
+                <span
+                  class="text-muted"
+                  aria-hidden="true"
+                >€</span>
+              </template>
+            </UInput>
           </UFormField>
           <UFormField
             :label="$t('recurring.expenseDate')"
@@ -44,119 +42,113 @@
           >
             <UiInputDate
               v-model="expenseDate"
-              size="lg"
+              :label="$t('recurring.expenseDate')"
+              size="xl"
             />
           </UFormField>
         </div>
 
         <!-- Split amounts -->
-        <UFormField
-          name="splits"
-          :error="splitsError ?? undefined"
-          class="w-full"
-        >
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <p class="text-sm font-medium text-muted">
-                {{ isAliasMode ? $t('expenses.splitBetweenAliases') : $t('expenses.splitBetween') }}
-              </p>
-              <UButton
-                :label="$t('expenses.splitEqually')"
-                icon="i-lucide-equal"
-                variant="ghost"
-                color="primary"
-                size="sm"
-                :disabled="splitMillisList.length < 2 || amountMillis === 0"
-                @click="splitEqually"
-              />
-            </div>
-            <div class="space-y-0">
-              <template v-if="isAliasMode">
-                <div
-                  v-for="split in aliasSplits"
-                  :key="split.aliasId"
-                  class="grid grid-cols-[1fr_auto] items-center gap-3 py-2 border-b border-[var(--sd-surface-border)] last:border-0"
-                >
-                  <span class="text-sm truncate">
-                    {{ aliasName(split.aliasId) }}
-                  </span>
-                  <UInput
-                    v-model.number="split.splitAmount"
-                    type="number"
-                    size="sm"
-                    class="w-24 text-right sd-tabular"
-                    :min="0"
-                    :step="0.01"
-                  />
-                </div>
-              </template>
-              <template v-else>
-                <div
-                  v-for="split in splits"
-                  :key="split.userId"
-                  class="grid grid-cols-[1fr_auto] items-center gap-3 py-2 border-b border-[var(--sd-surface-border)] last:border-0"
-                >
-                  <div class="flex items-center gap-2 min-w-0">
-                    <UserAvatar
-                      :user="memberUser(split.userId)"
-                      size="sm"
-                    />
-                    <span class="text-sm truncate">
-                      {{ memberName(split.userId) }}
-                    </span>
-                  </div>
-                  <UInput
-                    v-model.number="split.splitAmount"
-                    type="number"
-                    size="sm"
-                    class="w-24 text-right sd-tabular"
-                    :min="0"
-                    :step="0.01"
-                  />
-                </div>
-              </template>
-            </div>
-            <div class="text-xs space-y-1">
-              <div class="flex justify-between items-center">
-                <span class="text-toned">{{ $t('expenses.splitTotal') }}</span>
-                <span class="font-medium">{{ formatCurrency(splitTotal, { fullPrecision: true }) }}</span>
-              </div>
-              <div
-                v-if="remainingMillis !== 0"
-                class="flex justify-between items-center font-semibold"
-                :class="remainingMillis < 0 ? 'text-error' : 'text-warning'"
-              >
-                <span>{{ remainingMillis > 0 ? $t('expenses.remaining') : $t('expenses.overBy') }}</span>
-                <span>{{ formatCurrency(Math.abs(remaining), { fullPrecision: true }) }}</span>
-              </div>
-              <div
-                v-else
-                class="flex justify-between items-center text-success font-semibold"
-              >
-                <span>{{ $t('expenses.splitsBalanced') }}</span>
-              </div>
-            </div>
+        <section>
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <h3 class="font-display text-lg font-semibold text-highlighted">
+              {{ isAliasMode ? $t('expenses.splitBetweenAliases') : $t('expenses.splitBetween') }}
+            </h3>
+            <UButton
+              icon="i-lucide-equal"
+              variant="ghost"
+              color="neutral"
+              size="sm"
+              class="-ms-3 max-w-full sm:ms-0"
+              :disabled="splitMillisList.length < 2 || amountMillis === 0"
+              @click="splitEqually"
+            >
+              {{ $t('expenses.splitEqually') }}
+            </UButton>
           </div>
-        </UFormField>
+
+          <ExpensesSplitSummary
+            v-if="hasKnownPeople"
+            class="mt-3"
+            :segments="shareSegments"
+            :total="amountMillis"
+            :has-amount="amountMillis > 0"
+            :message-id="splitMessageId"
+          />
+          <!-- A bar of unknown parts says nothing, so only the words stay -->
+          <p
+            v-else
+            :id="splitMessageId"
+            role="status"
+            class="mt-2 text-sm font-medium"
+            :class="splitsError ? 'text-error' : 'text-success'"
+          >
+            {{ splitsError ?? (amountMillis > 0 ? $t('expenses.splitsBalanced') : '') }}
+          </p>
+
+          <ul class="mt-2 divide-y divide-default">
+            <!-- The basis is in rem, so with enlarged text the field drops below the name -->
+            <li
+              v-for="row in splitRows"
+              :key="row.key"
+              class="flex min-h-14 flex-wrap items-center justify-end gap-x-3 gap-y-2 py-2"
+            >
+              <ExpensesSplitPerson
+                class="flex-[1_1_9rem]"
+                :name="row.name"
+                :people="row.people"
+                :is-current-user="row.isCurrentUser"
+                :detail="shareDetail(row.split.splitAmount)"
+              />
+              <UInput
+                :model-value="fieldValue(row.key, row.split.splitAmount)"
+                type="text"
+                inputmode="decimal"
+                size="lg"
+                class="w-32 max-w-full shrink-0"
+                :ui="{ base: 'text-end tabular-nums ps-6 pe-3', leading: 'ps-2.5' }"
+                :aria-label="`${row.name}: ${$t('expenses.amount')}`"
+                :aria-describedby="splitMessageId"
+                :aria-invalid="remainingMillis < 0 || undefined"
+                @focus="startEditing(row.key, row.split.splitAmount)"
+                @update:model-value="raw => onSplitInput(row.split, raw)"
+                @blur="stopEditing"
+              >
+                <template #leading>
+                  <span
+                    class="text-muted"
+                    aria-hidden="true"
+                  >€</span>
+                </template>
+              </UInput>
+            </li>
+          </ul>
+        </section>
       </div>
     </template>
 
     <template #footer>
-      <div class="flex gap-2 w-full">
+      <!-- On phones the buttons stack, with the main one on top -->
+      <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <UButton
-          color="error"
-          variant="outline"
+          color="neutral"
+          variant="ghost"
+          size="lg"
           :disabled="isSubmitting"
-          class="ml-auto"
-          :label="$t('recurring.reject')"
+          class="justify-center"
           @click="onReject"
-        />
+        >
+          {{ $t('recurring.reject') }}
+        </UButton>
         <UButton
+          size="lg"
           :loading="isSubmitting"
           :disabled="isSubmitting || !!splitsError"
-          :label="$t('recurring.approve')"
+          class="justify-center"
           @click="onApprove"
-        />
+        >
+          {{ $t('recurring.approve') }}
+        </UButton>
       </div>
     </template>
   </UModal>
@@ -164,12 +156,16 @@
 
 <script setup lang="ts">
 import type { DeepReadonly } from 'vue'
+import type { SplitPersonInfo } from '~/components/expenses/SplitPerson.vue'
+import type { ShareSegment } from '~/components/ui/ShareBar.vue'
 import type { RecurringExpenseInstance, ApproveRecurringExpenseInstanceRequest, GroupMember, Alias } from '~/types/domain'
-import { formatCurrency, splitMillis, fromMillis, toMillis } from '~/utils/currency'
+import { formatAmount, formatCurrency, splitMillis, fromMillis, toMillis } from '~/utils/currency'
 
 const props = defineProps<{
   instance: DeepReadonly<RecurringExpenseInstance>
   groupId: string
+  /** Everyone in the group, for names and colors */
+  members: GroupMember[]
 }>()
 
 const emit = defineEmits<{
@@ -178,10 +174,14 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { user } = useAuth()
+const { personSlot } = useGroupPeople(() => props.groupId)
 
 const isOpen = defineModel<boolean>('open', { default: true })
 
 const isSubmitting = ref(false)
+
+const splitMessageId = useId()
 
 const amount = ref('')
 const expenseDate = ref<string | null>(null)
@@ -198,7 +198,6 @@ interface EditableAliasSplit {
 const splits = ref<EditableSplit[]>([])
 const aliasSplits = ref<EditableAliasSplit[]>([])
 
-const groupMembers = ref<GroupMember[]>([])
 const aliases = ref<Alias[]>([])
 
 // One flag for alias mode: the instance carries alias splits (fallback to
@@ -229,50 +228,111 @@ watch(() => props.instance, async (instance) => {
   }
 }, { immediate: true })
 
-// Fetch members/aliases for names — needs Nuxt context, so called at setup
-// scope with an immediate inner guard.
-const { fetchGroupMembers } = useGroups()
 const { fetchAliases } = useAliases()
 
-const loadNames = async (): Promise<void> => {
+onMounted(async () => {
+  if (!isAliasMode.value) return
   try {
-    if (isAliasMode.value) {
-      aliases.value = await fetchAliases(props.groupId) || []
-    }
-    else {
-      groupMembers.value = await fetchGroupMembers(props.groupId) || []
-    }
+    aliases.value = await fetchAliases(props.groupId) || []
   }
   catch {
     // Names fall back to "Unknown member" — non-fatal
   }
-}
-
-onMounted(async () => {
-  await loadNames()
 })
 
-const memberUser = (userId: string): { id: string, firstName: string, lastName: string, hasAvatar: boolean } => {
-  const member = groupMembers.value.find(m => m.userId === userId)
-  if (!member) {
-    return { id: userId, firstName: t('recurring.unknownMember'), lastName: '', hasAvatar: false }
-  }
+// --- Split rows --------------------------------------------------------------
+
+/** One line of the split: a member, or a subgroup with its members. */
+interface SplitRow {
+  key: string
+  name: string
+  people: SplitPersonInfo[]
+  isCurrentUser: boolean
+  /** The editable split itself, so its amount field can write to it */
+  split: EditableSplit | EditableAliasSplit
+}
+
+const aliasRows = computed<SplitRow[]>(() => aliasSplits.value.map((split) => {
+  const alias = aliases.value.find(a => a.id === split.aliasId)
   return {
-    id: userId,
-    firstName: member.user.firstName ?? t('recurring.unknownMember'),
-    lastName: member.user.lastName ?? '',
-    hasAvatar: member.user.hasAvatar ?? false,
+    key: split.aliasId,
+    name: alias?.name || t('recurring.unknownMember'),
+    people: (alias?.members ?? []).map(person => ({ ...person, id: person.id ?? '', slot: personSlot(person.id) })),
+    isCurrentUser: false,
+    split,
+  }
+}))
+
+const toMemberRow = (split: EditableSplit): SplitRow => {
+  const member = props.members.find(m => m.userId === split.userId)
+  return {
+    key: split.userId,
+    name: member ? `${member.user.firstName} ${member.user.lastName ?? ''}`.trim() : t('recurring.unknownMember'),
+    people: member ? [{ ...member.user, id: split.userId, slot: personSlot(split.userId) }] : [],
+    isCurrentUser: split.userId === user.value?.id,
+    split,
   }
 }
 
-const memberName = (userId: string): string => {
-  const member = groupMembers.value.find(m => m.userId === userId)
-  if (!member) return t('recurring.unknownMember')
-  return `${member.user.firstName} ${member.user.lastName}`
+// In the order of the member list, like the expense forms; people who have left come last
+const memberRows = computed<SplitRow[]>(() => {
+  const position = (userId: string): number => {
+    const index = props.members.findIndex(member => member.userId === userId)
+    return index === -1 ? props.members.length : index
+  }
+  return [...splits.value].sort((a, b) => position(a.userId) - position(b.userId)).map(toMemberRow)
+})
+
+const splitRows = computed(() => isAliasMode.value ? aliasRows.value : memberRows.value)
+
+const hasKnownPeople = computed(() => splitRows.value.some(row => row.people.length > 0))
+
+const shareSegments = computed<ShareSegment[]>(() => splitRows.value.map(row => ({
+  key: row.key,
+  name: isAliasMode.value ? row.name : (row.people[0]?.firstName || row.name),
+  amount: toMillis(row.split.splitAmount),
+  slots: row.people.length > 0 ? row.people.map(person => person.slot) : [null],
+})))
+
+// The share as a percentage, so uneven splits are easy to compare
+const shareDetail = (splitAmount: number): string => {
+  if (amountMillis.value === 0 || !splitAmount) return ''
+  return `${parseFloat((toMillis(splitAmount) / amountMillis.value * 100).toFixed(1))}%`
 }
 
-const aliasName = (aliasId: string): string =>
-  aliases.value.find(a => a.id === aliasId)?.name || t('recurring.unknownMember')
+// --- Amount fields -----------------------------------------------------------
+
+// Amounts are formatted only while their field is not being edited, so the
+// formatting does not fight the typing.
+const editingField = ref<string | null>(null)
+const editingValue = ref('')
+
+const fieldValue = (field: string, value: string | number): string => {
+  if (editingField.value === field) return editingValue.value
+  return value === '' ? '' : formatAmount(value)
+}
+
+const startEditing = (field: string, value: string | number): void => {
+  editingField.value = field
+  editingValue.value = String(value)
+}
+
+const stopEditing = (): void => {
+  editingField.value = null
+}
+
+// Phones in many languages offer only a comma as the decimal key
+const normalizeAmount = (raw: string): string => raw.replace(/,/g, '.').replace(/[^\d.]/g, '')
+
+const onAmountInput = (raw: string): void => {
+  editingValue.value = raw
+  amount.value = normalizeAmount(raw)
+}
+
+const onSplitInput = (split: EditableSplit | EditableAliasSplit, raw: string): void => {
+  editingValue.value = raw
+  split.splitAmount = Number(normalizeAmount(raw)) || 0
+}
 
 // --- Totals ------------------------------------------------------------------
 
@@ -287,7 +347,6 @@ const splitTotalMillis = computed(() => splitMillisList.value.reduce((total, m) 
 const splitTotal = computed(() => fromMillis(splitTotalMillis.value))
 
 const remainingMillis = computed(() => amountMillis.value - splitTotalMillis.value)
-const remaining = computed(() => fromMillis(remainingMillis.value))
 
 // Block approval client-side when edited splits don't sum to the amount —
 // same inline feedback pattern as RecurringExpenseForm's validation.

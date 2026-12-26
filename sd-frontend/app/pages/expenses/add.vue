@@ -1,20 +1,25 @@
 <template>
-  <div class="flex flex-col items-center justify-center py-6 sm:py-8">
-    <UiLoadingSpinner
-      v-if="pageLoading"
-      :text="$t('expenses.loading')"
+  <div class="flex flex-col items-center py-6 sm:py-8">
+    <!-- The form brings its own header. Without the form, the page still needs a title and a way back -->
+    <UiCardHeader
+      v-if="pageLoading || loadError || isReadOnly"
+      :title="$t('expenses.addNew')"
+      size="lg"
+      :back-to="preSelectedGroupId ? `/groups/${preSelectedGroupId}` : '/groups'"
+      class="mb-6 w-full max-w-2xl flex-none"
     />
+
+    <ExpensesExpenseFormSkeleton v-if="pageLoading" />
 
     <UiEmptyState
       v-else-if="loadError"
-      icon="i-lucide-receipt"
+      icon="i-lucide-circle-alert"
       :title="$t('groups.unableToLoad')"
     >
       <template #action>
         <UButton
-          color="primary"
-          variant="outline"
-          size="sm"
+          color="neutral"
+          variant="soft"
           @click="retryLoad"
         >
           {{ $t('groups.retry') }}
@@ -74,6 +79,8 @@ const preSelectedGroupId = computed<string | null>(() => {
   return id ? String(id) : null
 })
 
+const { isReadOnly } = useGroupAccess(preSelectedGroupId)
+
 // Page-level gate: wait for group data before rendering the form
 const { fetchGroups, fetchGroup } = useGroups()
 const pageLoading = ref(true)
@@ -94,6 +101,7 @@ const retryLoad = async () => {
   finally {
     pageLoading.value = false
   }
+  await restoreLostFocus()
 }
 
 onMounted(async () => {

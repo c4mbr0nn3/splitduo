@@ -155,7 +155,8 @@ export default defineAppConfig({
         content: 'bg-raised divide-y-0',
         title: 'font-display text-xl text-highlighted',
         // End padding keeps long titles and descriptions clear of the close button
-        header: 'p-5 pe-14 sm:px-6 sm:pe-14',
+        // It must not shrink either: enlarged text would then overlap the body
+        header: 'shrink-0 p-5 pe-14 sm:px-6 sm:pe-14',
         body: 'p-5 sm:p-6 pt-0 sm:pt-0',
         footer: 'p-5 sm:px-6',
         overlay: 'bg-ink/60',

@@ -1,78 +1,92 @@
 <template>
-  <div class="space-y-4">
+  <div class="space-y-5">
     <!-- Preset chips -->
-    <div class="flex flex-wrap items-center gap-2">
+    <div
+      class="flex flex-wrap items-center gap-2"
+      role="group"
+      :aria-label="$t('recurring.scheduleSection')"
+    >
       <UButton
         v-for="preset in presetOptions"
         :key="preset.key"
         size="sm"
-        :variant="selectedPreset === preset.key ? 'solid' : 'outline'"
-        :color="selectedPreset === preset.key ? 'primary' : 'neutral'"
-        :label="$t(preset.labelKey)"
+        color="neutral"
+        :variant="selectedPreset === preset.key ? 'solid' : 'soft'"
+        :aria-pressed="selectedPreset === preset.key"
         @click="applyPreset(preset.key)"
-      />
+      >
+        {{ $t(preset.labelKey) }}
+      </UButton>
     </div>
 
-    <!-- Custom: explicit mode selection -->
-    <UFormField
+    <!-- Custom reads as one sentence, "Repeat every 2 weeks" -->
+    <div
       v-if="selectedPreset === 'custom'"
-      :label="$t('recurring.repeatMode')"
+      class="flex flex-wrap items-center gap-2"
+      role="group"
+      :aria-label="$t('recurring.repeatMode')"
     >
+      <span
+        v-if="showInterval"
+        class="basis-full text-base text-highlighted sm:basis-auto"
+      >{{ $t('recurring.repeatEvery') }}</span>
+      <UInputNumber
+        v-if="showInterval"
+        :model-value="spec.interval ?? undefined"
+        :min="1"
+        :max="52"
+        class="w-32 max-w-full"
+        :aria-label="$t('recurring.repeatEvery')"
+        @update:model-value="value => update({ interval: toIntOrFallback(value, spec.interval, 1) })"
+      />
       <USelect
         v-model="customMode"
         :items="modeOptions"
-        class="w-full sm:w-64"
-        size="lg"
+        class="w-36 max-w-full"
+        :ui="{ base: 'ps-2.5 pe-8', trailing: 'pe-2' }"
+        :aria-label="$t('recurring.repeatMode')"
       />
-    </UFormField>
+    </div>
 
     <!-- Weekly: weekday toggle pills -->
-    <div v-if="showWeekdayPills">
-      <p class="text-sm font-medium text-muted mb-2">
+    <div
+      v-if="showWeekdayPills"
+      role="group"
+      :aria-labelledby="weekdaysLabelId"
+    >
+      <p
+        :id="weekdaysLabelId"
+        class="mb-2 text-base text-highlighted"
+      >
         {{ $t('recurring.repeatOn') }}
       </p>
-      <div class="flex flex-wrap gap-1.5">
+      <!-- The basis is in rem: seven fit on one line of a phone, and enlarged text wraps -->
+      <div class="flex max-w-md flex-wrap gap-1.5">
         <UButton
           v-for="day in weekdayOptions"
           :key="day.bit"
           size="sm"
-          :variant="isWeekdaySelected(day.bit) ? 'solid' : 'outline'"
-          :color="isWeekdaySelected(day.bit) ? 'primary' : 'neutral'"
-          :label="$t(day.labelKey)"
+          color="neutral"
+          :variant="isWeekdaySelected(day.bit) ? 'solid' : 'soft'"
+          class="flex-[1_1_2.375rem] justify-center px-1"
           :aria-pressed="isWeekdaySelected(day.bit)"
           @click="toggleWeekday(day.bit)"
-        />
+        >
+          {{ $t(day.labelKey) }}
+        </UButton>
       </div>
     </div>
 
-    <!-- Every N weeks/months: interval stepper -->
-    <UFormField
-      v-if="showInterval"
-      :label="$t('recurring.repeatEvery')"
-    >
-      <div class="flex items-center gap-2">
-        <UInputNumber
-          :model-value="spec.interval ?? undefined"
-          :min="1"
-          :max="52"
-          class="w-28"
-          @update:model-value="value => update({ interval: toIntOrFallback(value, spec.interval, 1) })"
-        />
-        <span class="text-sm text-muted">
-          {{ activeMode === 4 ? $t('recurring.months') : $t('recurring.weeks') }}
-        </span>
-      </div>
-    </UFormField>
-
     <!-- Anchor + end date -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <UFormField
         :label="$t('recurring.anchorDate')"
         required
       >
         <UiInputDate
           :model-value="spec.anchorDate"
-          size="lg"
+          :label="$t('recurring.anchorDate')"
+          size="xl"
           @update:model-value="value => update({ anchorDate: value ?? null })"
         />
       </UFormField>
@@ -80,8 +94,9 @@
         <div class="flex items-center gap-2">
           <UiInputDate
             :model-value="spec.endDate"
-            size="lg"
-            class="flex-1"
+            :label="$t('recurring.endDateOptional')"
+            size="xl"
+            class="min-w-0 flex-1"
             @update:model-value="value => update({ endDate: value ?? null })"
           />
           <UButton
@@ -91,7 +106,7 @@
             color="neutral"
             size="sm"
             square
-            :aria-label="$t('common.close')"
+            :aria-label="`${$t('common.delete')}: ${$t('recurring.endDateOptional')}`"
             @click="update({ endDate: null })"
           />
         </div>
@@ -99,50 +114,43 @@
     </div>
 
     <!-- Live summary + next occurrences -->
-    <div class="rounded-md bg-muted/30 p-3 sm:p-4 space-y-2">
-      <div
-        v-if="previewError"
-        class="flex items-center gap-2 text-sm text-warning"
+    <div class="border-t border-default pt-5">
+      <!-- Without a complete schedule no preview is on its way, so it must not read as loading -->
+      <p
+        v-if="previewError || !previewRequest"
+        class="text-sm text-warning"
         role="alert"
       >
-        <UIcon
-          name="i-lucide-alert-triangle"
-          class="size-4 shrink-0"
-        />
         {{ $t('recurring.previewError') }}
-      </div>
+      </p>
       <template v-else-if="preview">
-        <div class="flex items-start gap-2">
-          <UIcon
-            name="i-lucide-repeat"
-            class="size-4 text-primary mt-0.5 shrink-0"
-          />
-          <p class="text-sm font-medium text-highlighted">
-            {{ preview.summary }}
-          </p>
-        </div>
-        <div>
-          <p class="text-xs text-dimmed mb-1">
-            {{ $t('recurring.previewTitle') }}
-          </p>
-          <ul class="space-y-1">
-            <li
-              v-for="occ in preview.nextOccurrences.slice(0, 3)"
-              :key="occ"
-              class="flex items-center gap-2 text-sm text-muted"
-            >
-              <UIcon
-                name="i-lucide-calendar"
-                class="size-3.5 text-dimmed shrink-0"
-              />
-              {{ formatDateString(occ) }}
-            </li>
-          </ul>
-        </div>
+        <p class="font-display text-lg font-semibold text-highlighted text-balance">
+          {{ preview.summary }}
+        </p>
+        <p class="mt-1 text-sm text-toned">
+          {{ $t('recurring.previewTitle') }}
+        </p>
+        <ul
+          v-if="preview.nextOccurrences.length"
+          class="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-base text-highlighted tabular-nums"
+        >
+          <li
+            v-for="occ in preview.nextOccurrences.slice(0, 3)"
+            :key="occ"
+          >
+            {{ formatDateString(occ) }}
+          </li>
+        </ul>
+        <p
+          v-else
+          class="mt-1 text-base text-highlighted first-letter:uppercase"
+        >
+          {{ $t('recurring.noNextOccurrence') }}
+        </p>
       </template>
       <p
         v-else
-        class="text-sm text-dimmed"
+        class="text-sm text-muted"
       >
         {{ $t('recurring.previewLoading') }}
       </p>
@@ -177,6 +185,7 @@ const props = defineProps<{
 const spec = defineModel<RecurrenceSpecModel>({ required: true })
 
 const { t } = useI18n()
+const weekdaysLabelId = useId()
 const { previewOccurrences } = useRecurringExpenses(props.groupId)
 
 type PresetKey = 'weekly' | 'everyTwoWeeks' | 'monthly' | 'custom'
@@ -203,10 +212,11 @@ interface SelectOption {
   label: string
 }
 
-// Custom mode only offers the two "every N" modes.
+// Custom mode only offers the two "every N" modes. The labels finish the
+// sentence that the number before them starts.
 const modeOptions = computed<SelectOption[]>(() => [
-  { value: RECURRENCE_MODE.EVERY_N_WEEKS, label: t('recurring.modeEveryNWeeks') },
-  { value: RECURRENCE_MODE.EVERY_N_MONTHS, label: t('recurring.presetEveryNMonths') },
+  { value: RECURRENCE_MODE.EVERY_N_WEEKS, label: t('recurring.weeks') },
+  { value: RECURRENCE_MODE.EVERY_N_MONTHS, label: t('recurring.months') },
 ])
 
 // Which preset chip is active — 'custom' when the spec doesn't match a preset.

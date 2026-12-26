@@ -4,30 +4,29 @@
     :title="$t('expenses.receiptPreview')"
   >
     <template #body>
-      <div
-        class="max-h-[70vh]"
-        :class="zoomed ? 'overflow-auto' : 'overflow-y-auto'"
-      >
+      <div class="max-h-[65dvh] overflow-auto rounded-2xl bg-accented">
+        <!-- The button below does the same for keyboard users -->
         <img
+          v-if="imageUrl"
           :src="imageUrl"
-          :class="zoomed ? 'max-w-none h-auto rounded cursor-zoom-out' : 'w-full h-auto rounded cursor-zoom-in'"
-          alt="Receipt"
+          :alt="$t('expenses.receiptPreview')"
+          class="h-auto"
+          :class="zoomed ? 'max-w-none cursor-zoom-out' : 'w-full cursor-zoom-in'"
           @click="zoomed = !zoomed"
         >
       </div>
     </template>
     <template #footer>
-      <div class="flex gap-2 w-full">
+      <div class="flex w-full flex-wrap justify-end gap-2">
         <UButton
           :icon="zoomed ? 'i-lucide-zoom-out' : 'i-lucide-zoom-in'"
           :label="zoomed ? $t('expenses.fit') : $t('expenses.zoom')"
-          variant="outline"
+          color="neutral"
+          variant="ghost"
           @click="zoomed = !zoomed"
         />
         <UButton
           :label="$t('expenses.close')"
-          variant="outline"
-          class="flex-1"
           @click="isOpen = false"
         />
       </div>

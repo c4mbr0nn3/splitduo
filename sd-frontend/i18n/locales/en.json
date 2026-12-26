@@ -244,6 +244,10 @@
     "finalizeAliases": "Finalize subgroups in group settings"
   },
   "expenses": {
+    "splitMissing": "{value} left to assign",
+    "splitExcess": "{value} too much",
+    "choose": "Choose",
+    "addNote": "Add a note",
     "title": "Expenses",
     "settlementBadge": "Settlement",
     "addNew": "Add New Expense",
@@ -307,7 +311,10 @@
       "errorTitle": "Couldn't scan this receipt",
       "errorHint": "Check the photo is sharp and well lit, then try again.",
       "cancel": "Cancel",
-      "imageAlt": "Receipt photo being scanned"
+      "imageAlt": "Receipt photo being scanned",
+      "chooseAnother": "Choose another photo",
+      "enterManually": "Enter it by hand",
+      "unreadableHint": "This file can't be read as a photo. Choose a JPEG or PNG image instead."
     },
     "you": "You",
     "peopleCount": "{count} people",
@@ -706,6 +713,11 @@
     "whoPaid": "Who paid"
   },
   "recurring": {
+    "approvalQueueHint": "Nothing is added to the group until someone approves it.",
+    "waitingApproval": "Waiting for approval",
+    "youPay": "You pay",
+    "namePays": "{name} pays",
+    "endedBadge": "Ended",
     "title": "Recurring Expenses",
     "titleForGroup": "Recurring: {name}",
     "subtitle": "Templates that create expenses automatically",

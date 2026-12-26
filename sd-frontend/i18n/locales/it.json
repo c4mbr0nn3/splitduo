@@ -244,6 +244,10 @@
     "finalizeAliases": "Finalizza sottogruppi nelle impostazioni del gruppo"
   },
   "expenses": {
+    "splitMissing": "{value} da assegnare",
+    "splitExcess": "{value} di troppo",
+    "choose": "Scegli",
+    "addNote": "Aggiungi una nota",
     "title": "Spese",
     "settlementBadge": "Regolamento",
     "addNew": "Aggiungi Nuova Spesa",
@@ -307,7 +311,10 @@
       "errorTitle": "Impossibile scansionare la ricevuta",
       "errorHint": "Verifica che la foto sia nitida e ben illuminata, poi riprova.",
       "cancel": "Annulla",
-      "imageAlt": "Foto della ricevuta in scansione"
+      "imageAlt": "Foto della ricevuta in scansione",
+      "chooseAnother": "Scegli un'altra foto",
+      "enterManually": "Inserisci a mano",
+      "unreadableHint": "Il file non è leggibile come foto. Scegli un'immagine JPEG o PNG."
     },
     "you": "Tu",
     "peopleCount": "{count} persone",
@@ -706,6 +713,11 @@
     "whoPaid": "Chi ha pagato"
   },
   "recurring": {
+    "approvalQueueHint": "Nessuna spesa viene aggiunta al gruppo finché qualcuno non la approva.",
+    "waitingApproval": "In attesa di approvazione",
+    "youPay": "Paghi tu",
+    "namePays": "Paga {name}",
+    "endedBadge": "Terminato",
     "title": "Spese ricorrenti",
     "titleForGroup": "Ricorrenti: {name}",
     "subtitle": "Modelli che creano spese automaticamente",
