@@ -19,6 +19,7 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | [13](13-notifications-and-security-gaps.md) | Small gaps in notifications and account security | frontend | Low | from code |
 | [14](14-import-flow-gaps.md) | Failed and abandoned imports cannot be recovered | frontend + backend | Medium | partly reproduced |
 | [15](15-sign-in-error-messages.md) | Unclear or wrong messages when signing in or using an email link | frontend | Medium | partly reproduced |
+| [16](16-email-change-discards-edits.md) | Changing a user's email discards unsaved edits | frontend | Low | reproduced |
 
 "From code" means nobody has reproduced it yet: do that first.
 
