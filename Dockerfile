@@ -1,7 +1,7 @@
 # Multi-stage Dockerfile for SplitDuo application
 
 # Stage 1: Build frontend (Nuxt.js)
-FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend-build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS frontend-build
 
 # Include this stage's packages in the SBOM attestation
 ARG BUILDKIT_SBOM_SCAN_STAGE=true
@@ -10,7 +10,10 @@ ARG BUILDKIT_SBOM_SCAN_STAGE=true
 ARG APP_VERSION
 ENV NUXT_PUBLIC_APP_VERSION=${APP_VERSION}
 
-RUN npm install -g pnpm@latest-10
+# Same version as packageManager in sd-frontend/package.json, so pnpm does not have to
+# download a second copy of itself. pnpm 12 is a native binary that its install script
+# puts in place, hence --allow-scripts.
+RUN npm install -g --allow-scripts=pnpm pnpm@12.31.0
 
 WORKDIR /app/frontend
 

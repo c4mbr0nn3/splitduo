@@ -195,7 +195,7 @@ Why it works with the app closed: the **service worker** is registered at app lo
 stays dormant until the push service wakes it. It needs no tab open — but it does need
 the browser to be running and the OS to allow notifications.
 
-The frontend half is plain workbox: precache hashed build assets, `NetworkFirst` for
+The frontend half is plain workbox (`@vite-pwa/workbox-swkit`): precache hashed build assets, `NetworkFirst` for
 the SPA shell (so a deploy never pins a stale `index.html`), `NetworkOnly` for `/api/*`,
 plus no-cache headers on `sw.js`, `manifest.webmanifest` and `index.html` so a new
 service worker is picked up immediately. Updates are prompt-based: a waiting SW is told

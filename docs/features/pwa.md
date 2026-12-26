@@ -155,8 +155,8 @@ Already implemented in `Dockerfile`. The pattern uses pnpm and copies `.output/p
 
 ```dockerfile
 # Stage 1: Build Nuxt SPA
-FROM node:22-alpine AS frontend-build
-RUN npm install -g pnpm@latest-10
+FROM node:26-alpine AS frontend-build
+RUN npm install -g --allow-scripts=pnpm pnpm@12.31.0
 WORKDIR /app/frontend
 COPY sd-frontend/package.json sd-frontend/pnpm-lock.yaml sd-frontend/.npmrc ./
 RUN pnpm install --frozen-lockfile

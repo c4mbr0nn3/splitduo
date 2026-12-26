@@ -25,7 +25,7 @@
 The `homelab` runner shares one filesystem between every job container and all concurrent pipelines. Two jobs are GB-scale consumers:
 
 - `security:trivy` downloads a vulnerability-DB artifact (~135 MB) and unpacks it to ~1.4 GB of sqlite, so a scan peaks near 1.6 GB. The `aquasec/trivy` image ships **no** DB, so every run pays this cost — `--skip-db-update` would fail on the first run, not save space.
-- `integration-tests` starts a `docker:28-dind` service, pulls Postgres and writes test databases.
+- `integration-tests` starts a `docker:29-dind` service, pulls Postgres and writes test databases.
 
 Both declare `resource_group: homelab-disk-heavy`. Resource groups are mutually exclusive **across pipelines of the project**, so a tag pipeline's Trivy gate cannot run while another pipeline's dind job fills the same disk. Jobs hold the group while queued, so a release gate can wait behind another pipeline's integration run (≈5 min in the worst case); intra-pipeline cost is zero because the two jobs are in different stages anyway.
 

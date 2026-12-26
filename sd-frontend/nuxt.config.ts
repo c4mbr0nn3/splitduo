@@ -101,20 +101,17 @@ export default defineNuxtConfig({
 
   pwa: {
     registerType: 'prompt',
-    strategies: 'injectManifest',
-    srcDir: 'service-worker',
-    filename: 'sw.ts',
-    injectManifest: {
-      // injectManifest mode only precaches the SW bundle itself + whatever we
-      // tell it here. The Nuxt module injects its own 3-entry manifest (app
-      // manifest JSONs + webmanifest); globDirectory/globPatterns add the
-      // hashed client build assets so offline works like the old generateSW
-      // globPatterns config did.
+    strategies: 'buildSW',
+    // Installed clients update by re-fetching this exact URL, so the name must not change.
+    filename: 'sw.js',
+    buildSW: {
+      swSrc: 'app/service-worker/sw.ts',
+      // The module scans .output/public and adds the web manifest and Nuxt's
+      // build metadata JSON itself; this pattern adds the hashed client assets.
       // NOTE: the SPA shell (/index.html) is deliberately NOT precached —
       // it is served via a NetworkFirst 'app-shell' runtime cache in sw.ts
       // (a null-revision precache entry would pin a stale shell forever).
-      globDirectory: 'node_modules/.cache/nuxt/.nuxt/dist/client',
-      globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
+      globPatterns: ['_nuxt/**/*.{js,css}'],
     },
     devOptions: {
       enabled: true,

@@ -2,8 +2,12 @@
 # SplitDuo CI — verify stage
 #
 # Static analysis only: frontend lint/typecheck and security scans. Runs
-# before test/build/release. The lint job uses node:22-alpine (matches the
+# before test/build/release. The lint job uses node:26-alpine (matches the
 # Dockerfile frontend stage); security jobs use pinned scanner images.
+#
+# pnpm is installed through npm because Node 25+ images no longer ship corepack.
+# --allow-scripts is needed because pnpm 12 is a native binary that its install
+# script puts in place. Keep the version equal to the packageManager fields.
 #
 # Release commits (chore: bump version to …) are skipped on the main branch
 # because the same commit is also tagged vX.Y.Z, which triggers an identical
@@ -19,9 +23,9 @@ lint:
   tags:
     - homelab
   interruptible: true
-  image: node:22-alpine
+  image: node:26-alpine
   before_script:
-    - corepack enable && corepack prepare pnpm@11.11.0 --activate
+    - npm install -g --allow-scripts=pnpm pnpm@12.31.0
   script:
     - cd sd-frontend && pnpm install --frozen-lockfile && pnpm lint
   rules:
@@ -39,9 +43,9 @@ typecheck:
   tags:
     - homelab
   interruptible: true
-  image: node:22-alpine
+  image: node:26-alpine
   before_script:
-    - corepack enable && corepack prepare pnpm@11.11.0 --activate
+    - npm install -g --allow-scripts=pnpm pnpm@12.31.0
   script:
     - cd sd-frontend && pnpm install --frozen-lockfile && pnpm typecheck
   rules:
@@ -59,9 +63,9 @@ frontend-unit-tests:
   tags:
     - homelab
   interruptible: true
-  image: node:22-alpine
+  image: node:26-alpine
   before_script:
-    - corepack enable && corepack prepare pnpm@11.11.0 --activate
+    - npm install -g --allow-scripts=pnpm pnpm@12.31.0
   script:
     - cd sd-frontend && pnpm install --frozen-lockfile && pnpm test -- --coverage
   rules:
@@ -84,9 +88,9 @@ frontend-contract:
   tags:
     - homelab
   interruptible: true
-  image: node:22-alpine
+  image: node:26-alpine
   before_script:
-    - corepack enable && corepack prepare pnpm@11.11.0 --activate
+    - npm install -g --allow-scripts=pnpm pnpm@12.31.0
   script:
     - cd sd-frontend && pnpm install --frozen-lockfile && pnpm test:contract
   rules:

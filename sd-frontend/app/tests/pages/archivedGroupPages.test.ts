@@ -26,7 +26,11 @@ vi.mock('#app/nuxt', async (importOriginal) => {
   const config = { app: { baseURL: '/' }, public: { apiBaseUrl: '/api/v1' } }
   return {
     ...(await importOriginal<object>()),
-    useNuxtApp: () => ({ $config: config, $i18n: { locale: { value: 'en' } } }),
+    useNuxtApp: () => ({
+      $config: config,
+      $i18n: { locale: { value: 'en' } },
+      runWithContext: (fn: () => unknown) => fn(),
+    }),
     useRuntimeConfig: () => config,
   }
 })

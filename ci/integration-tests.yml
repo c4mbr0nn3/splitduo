@@ -6,7 +6,7 @@
 # Produces a Cobertura coverage report consumed by GitLab's coverage
 # visualization (MR annotations + pipeline widget percentage).
 #
-# The job image is the .NET SDK directly (not docker:28) so `dotnet restore`
+# The job image is the .NET SDK directly (not docker:29) so `dotnet restore`
 # runs in the job container with normal internet access to nuget.org. dind is
 # only used as the Docker daemon for Testcontainers, reached over TCP.
 #
@@ -31,7 +31,7 @@ integration-tests:
     # No explicit alias — `docker` is the default alias GitLab assigns. Setting
     # it explicitly triggers a "Skipping alias" warning. No custom command —
     # the dind entrypoint sets up TLS certs when DOCKER_TLS_CERTDIR is non-empty.
-    - docker:28-dind
+    - docker:29-dind
   variables:
     # Docker daemon connection (TLS enabled — default on gitlab.com shared
     # runners). The runner mounts /certs/client into the job container.

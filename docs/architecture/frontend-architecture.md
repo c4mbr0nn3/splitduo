@@ -48,7 +48,7 @@ sd-frontend/
 │   │   ├── auth.client.ts         # Restores auth state on page load
 │   │   └── auth-refresh.client.ts # Proactive token refresh before expiry
 │   ├── service-worker/
-│   │   └── sw.ts                  # PWA service worker (injectManifest)
+│   │   └── sw.ts                  # PWA service worker (buildSW)
 │   ├── types/                     # api.d.ts (generated), domain.ts
 │   └── utils/
 │       ├── currency.ts            # Integer-millicent currency math helpers

@@ -1,5 +1,5 @@
 // Message contract between the page and this service worker for the prompt-update
-// flow. `updateServiceWorker()` (vite-plugin-pwa) delegates to workbox-window's
+// flow. `updateServiceWorker()` (@vite-pwa/nuxt) delegates to workbox-window's
 // `messageSkipWaiting()`, which posts `{ type: 'SKIP_WAITING' }` — an object, not a
 // bare string. Older SplitDuo builds only matched the string, so the update prompt
 // sent the object, the worker ignored it, and the new worker stayed in `waiting`

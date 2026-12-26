@@ -51,6 +51,8 @@ vi.mock('#app/nuxt', async (importOriginal) => {
     useNuxtApp: () => ({
       $config: { public: { apiBaseUrl: '/api/v1', appVersion: 'test' } },
       $i18n: { locale: i18nLocale },
+      // NuxtLink schedules its prefetching through runWithContext on mount.
+      runWithContext: <T>(fn: () => T): T => fn(),
     }),
     useRuntimeConfig: () => ({
       public: { apiBaseUrl: '/api/v1', appVersion: 'test' },

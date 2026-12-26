@@ -13,7 +13,7 @@ Development happens on **[GitLab](https://gitlab.com/j1mm0/splitduo)**. The GitH
 
 ## Local development
 
-Prerequisites are the .NET 10 SDK, Node.js 22+, pnpm, and Docker for PostgreSQL and the integration tests.
+Prerequisites are the .NET 10 SDK, Node.js 24.15+ (CI and the Docker image use 26), pnpm, and Docker for PostgreSQL and the integration tests.
 
 ```bash
 # Backend, on http://localhost:8080

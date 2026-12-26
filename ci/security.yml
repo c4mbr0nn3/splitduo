@@ -10,7 +10,7 @@
 #
 # Images are pinned by digest (sha256) for supply-chain integrity — a mutable
 # tag like `latest` could be repushed with different content. The version tag
-# (e.g. 0.73.0) is itself immutable, so version+digest is the strongest pin.
+# (e.g. 0.77.0) is itself immutable, so version+digest is the strongest pin.
 # Bump the digest deliberately: check the upstream image, verify the new SHA,
 # and update both the tag and digest here.
 #
@@ -51,7 +51,7 @@ security:trivy:
   # Postgres error 53100 in the same second.
   resource_group: homelab-disk-heavy
   image:
-    name: docker.io/aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa
+    name: docker.io/aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
     entrypoint: [""]
   script:
     # Check the disk before downloading anything. A scan writes a 135 MB
@@ -87,7 +87,7 @@ security:trufflehog:
     - homelab
   interruptible: true
   image:
-    name: docker.io/trufflesecurity/trufflehog:3.97.9@sha256:52e67fef4d054ecff5c2ce4b4ae376626d1ef54aa0898b53cac19c25e92e14db
+    name: docker.io/trufflesecurity/trufflehog:3.101.0@sha256:690ced359cf0dbb746e191ec3e418e0624aeb7af919944128137ce5220e0bdbf
     entrypoint: [""]
   script:
     # Exclude .git (GitLab runner injects a masked CI token into .git/config

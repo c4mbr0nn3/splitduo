@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { ref, readonly, nextTick } from 'vue'
+import { ref, reactive, readonly, nextTick } from 'vue'
 import ExpenseForm from './ExpenseForm.vue'
 import { apiMock } from '~/composables/api/base.mock'
 
@@ -185,7 +185,9 @@ async function mountWithMembers(amount = '100') {
       title: 'Test Form',
       submitLabel: 'Submit',
       preSelectedGroupId: 'g1',
-      modelValue: { groupId: 'g1', amount, splits: [] },
+      // The form edits its model in place, so it needs the deep reactivity
+      // that callers provide by binding a ref with v-model.
+      modelValue: reactive({ groupId: 'g1', amount, splits: [] }),
     },
     global: {
       mocks: { $t: (key: string) => key },

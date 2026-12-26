@@ -1,4 +1,4 @@
-// Custom SplitDuo service worker (injectManifest mode — vite-pwa does NOT
+// Custom SplitDuo service worker (buildSW strategy — vite-pwa does NOT
 // generate any SW code for us; everything here is hand-implemented).
 //
 // Responsibilities:
@@ -7,10 +7,10 @@
 // - SKIP_WAITING message → skipWaiting() (prompt-update flow, PwaUpdate.vue)
 // - Web Push: display notifications, handle click navigation, best-effort
 //   resubscribe on pushsubscriptionchange
-import { clientsClaim } from 'workbox-core'
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching'
-import { NavigationRoute, registerRoute } from 'workbox-routing'
-import { NetworkFirst, NetworkOnly } from 'workbox-strategies'
+import { clientsClaim } from '@vite-pwa/workbox-swkit/core'
+import { cleanupOutdatedCaches, precacheAndRoute } from '@vite-pwa/workbox-swkit/precaching'
+import { NavigationRoute, registerRoute } from '@vite-pwa/workbox-swkit/routing'
+import { NetworkFirst, NetworkOnly } from '@vite-pwa/workbox-swkit/strategies'
 
 import { isSkipWaitingMessage } from './skip-waiting'
 

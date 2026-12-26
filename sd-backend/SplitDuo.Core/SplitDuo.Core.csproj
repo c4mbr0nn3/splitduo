@@ -7,8 +7,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="CsvHelper" Version="34.0.0"/>
-        <PackageReference Include="MailKit" Version="4.18.2" />
+        <PackageReference Include="CsvHelper" Version="34.1.0"/>
+        <PackageReference Include="MailKit" Version="5.2.0" />
         <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
         <!-- Security pin: JwtBearer pulls Microsoft.IdentityModel.Tokens, which still asks for the
              vulnerable 10.0.2 (CVE-2026-128145). Remove once that package requires 10.0.16 or later. -->
@@ -22,7 +22,7 @@
         <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.1" />
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
         <PackageReference Include="OpenAI" Version="2.15.0" />
-        <PackageReference Include="Quartz" Version="4.7.2" />
+        <PackageReference Include="Quartz" Version="4.10.1" />
         <PackageReference Include="Serilog.AspNetCore" Version="10.0.0"/>
         <PackageReference Include="Serilog.Sinks.Postgresql.Alternative" Version="4.3.0"/>
         <PackageReference Include="WebPush" Version="1.0.13" />

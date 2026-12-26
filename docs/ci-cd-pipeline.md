@@ -67,7 +67,7 @@ tag vX.Y.Z pushed
   │                pushes :X.Y.Z + :latest multi-arch manifests
   │
   ├─ extract_release_notes (CHANGELOG.md section)           ┐ release stage
-  ├─ create_gitlab_release (native release-cli)             ├─ needs extract_release_notes
+  ├─ create_gitlab_release (native release: via glab)       ├─ needs extract_release_notes
   └─ create_github_release (GitHub Releases API)            ┘
 ```
 
