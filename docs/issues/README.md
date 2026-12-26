@@ -15,7 +15,6 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | [09](09-stable-person-colours.md) | Person colours can change when members change | backend + frontend | Low | known design limit |
 | [10](10-receipt-upload-gaps.md) | Receipt upload: no gallery on phones, vague errors | frontend | Low | from code |
 | [11](11-recurring-approval-gaps.md) | Recurring approvals: subgroup names missing, no confirmation on reject | frontend + backend | Medium | partly reproduced |
-| [12](12-recurring-list-fails-with-two-paused.md) | Recurring page breaks after pausing two templates | backend | High | reproduced |
 | [13](13-notifications-and-security-gaps.md) | Small gaps in notifications and account security | frontend | Low | from code |
 | [14](14-import-flow-gaps.md) | Failed and abandoned imports cannot be recovered | frontend + backend | Medium | partly reproduced |
 | [15](15-sign-in-error-messages.md) | Unclear or wrong messages when signing in or using an email link | frontend | Medium | partly reproduced |
