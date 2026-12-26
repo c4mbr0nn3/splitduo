@@ -1,33 +1,15 @@
 <template>
-  <UModal v-model:open="isOpen">
-    <template #header>
-      <div class="flex items-start gap-3">
-        <div class="shrink-0">
-          <UIcon
-            name="i-lucide-bell"
-            class="size-6 text-primary"
-          />
-        </div>
-        <div class="flex-1 min-w-0">
-          <h3 class="text-lg font-semibold">
-            {{ $t('push.optIn.title') }}
-          </h3>
-        </div>
-      </div>
-    </template>
-
-    <template #body>
-      <p class="text-sm text-muted">
-        {{ message }}
-      </p>
-    </template>
-
+  <UModal
+    v-model:open="isOpen"
+    :title="$t('push.optIn.title')"
+    :description="message"
+    :close="false"
+  >
     <template #footer>
-      <div class="flex gap-2 w-full">
+      <div class="flex w-full flex-wrap justify-end gap-3">
         <UButton
           color="neutral"
-          variant="outline"
-          class="ml-auto"
+          variant="ghost"
           @click="handleNotNow"
         >
           {{ $t('push.optIn.notNow') }}

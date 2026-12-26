@@ -1,19 +1,17 @@
 <template>
-  <!-- Section idiom, not a UCard: on the profile page this sits between
-       <USeparator />s inside the page's single card, matching the page's
-       other <section class="p-5 sm:p-6"> blocks. Standalone elsewhere it
-       still renders as a padded, self-contained block. -->
-  <section class="p-5 sm:p-6">
-    <div class="flex items-start justify-between gap-3">
-      <div>
-        <h2 class="text-sm font-medium text-highlighted">
+  <UCard>
+    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div class="min-w-0 flex-[1_1_9rem]">
+        <h2 class="font-display text-xl font-semibold text-highlighted">
           {{ $t('push.settings.title') }}
         </h2>
-        <p class="text-sm text-muted mt-1">
+        <p class="mt-1 text-sm text-toned">
           {{ $t('push.settings.description') }}
         </p>
       </div>
       <USwitch
+        size="xl"
+        class="shrink-0"
         :model-value="pushEnabled"
         :disabled="!canToggle"
         :loading="isLoading"
@@ -22,97 +20,85 @@
       />
     </div>
 
-    <UAlert
-      v-if="!isSupported"
-      class="mt-4"
-      color="neutral"
-      variant="soft"
-      icon="i-lucide-bell-off"
+    <p
+      v-if="blocker"
+      class="mt-4 flex items-start gap-2.5 text-sm text-highlighted"
     >
-      <template #description>
-        {{ $t('push.settings.unsupported') }}
-      </template>
-    </UAlert>
-    <UAlert
-      v-else-if="isConfigured === false"
-      class="mt-4"
-      color="neutral"
-      variant="soft"
-      icon="i-lucide-server-off"
-    >
-      <template #description>
-        {{ $t('push.settings.notConfigured') }}
-      </template>
-    </UAlert>
+      <UIcon
+        name="i-lucide-bell-off"
+        class="mt-0.5 size-4 shrink-0 text-muted"
+      />
+      <span class="min-w-0">{{ blocker }}</span>
+    </p>
 
-    <UAlert
+    <p
       v-if="showIosHint"
-      class="mt-4"
-      color="info"
-      variant="soft"
-      icon="i-lucide-smartphone"
+      class="mt-4 flex items-start gap-2.5 text-sm text-highlighted"
     >
-      <template #description>
-        {{ $t('push.settings.iosHint') }}
-      </template>
-    </UAlert>
+      <UIcon
+        name="i-lucide-smartphone"
+        class="mt-0.5 size-4 shrink-0 text-muted"
+      />
+      <span class="min-w-0">{{ $t('push.settings.iosHint') }}</span>
+    </p>
 
-    <template v-if="pushEnabled">
-      <div class="mt-4 pt-4 border-t border-default">
-        <p class="text-sm text-muted">
-          {{ $t('push.settings.devicesTitle') }}
-        </p>
-        <USkeleton
-          v-if="isLoadingDevices"
-          class="mt-3 h-12 w-full"
-        />
-        <ul
-          v-else-if="devices.length"
-          class="mt-3 space-y-3"
+    <div
+      v-if="pushEnabled"
+      class="mt-5 border-t border-default pt-4"
+    >
+      <h3 class="font-medium text-highlighted">
+        {{ $t('push.settings.devicesTitle') }}
+      </h3>
+      <USkeleton
+        v-if="isLoadingDevices"
+        class="mt-3 h-12 w-full"
+      />
+      <ul
+        v-else-if="devices.length"
+        class="mt-1 divide-y divide-default"
+      >
+        <li
+          v-for="device in devices"
+          :key="device.id"
+          class="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 last:pb-0"
         >
-          <li
-            v-for="device in devices"
-            :key="device.id"
-            class="flex items-center justify-between gap-3"
-          >
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <p class="text-sm text-highlighted truncate">
-                  {{ device.deviceName }}
-                </p>
-                <UBadge
-                  v-if="device.isCurrent"
-                  color="primary"
-                  variant="subtle"
-                  size="sm"
-                  :label="$t('push.settings.thisDevice')"
-                />
-              </div>
-              <p class="text-xs text-dimmed mt-0.5">
-                {{ $t('push.settings.registeredOn', { date: device.registeredOn }) }}
+          <div class="min-w-0 flex-[1_1_10rem]">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p class="min-w-0 text-sm font-medium text-highlighted wrap-anywhere">
+                {{ device.deviceName }}
               </p>
+              <UBadge
+                v-if="device.isCurrent"
+                color="neutral"
+                variant="soft"
+                size="sm"
+                :label="$t('push.settings.thisDevice')"
+              />
             </div>
-            <UButton
-              :label="$t('push.settings.remove')"
-              icon="i-lucide-trash-2"
-              color="error"
-              variant="outline"
-              size="sm"
-              :loading="removingEndpoint === device.endpoint"
-              :disabled="removingEndpoint !== null"
-              @click="removeDevice(device.endpoint)"
-            />
-          </li>
-        </ul>
-        <p
-          v-else
-          class="text-sm text-muted mt-3"
-        >
-          {{ $t('push.settings.noDevices') }}
-        </p>
-      </div>
-    </template>
-  </section>
+            <p class="mt-0.5 text-xs text-muted">
+              {{ $t('push.settings.registeredOn', { date: device.registeredOn }) }}
+            </p>
+          </div>
+          <UButton
+            :label="$t('push.settings.remove')"
+            :aria-label="`${$t('push.settings.remove')}: ${device.deviceName}, ${device.registeredOn}`"
+            color="error"
+            variant="ghost"
+            class="-me-4"
+            :loading="removingEndpoint === device.endpoint"
+            :disabled="removingEndpoint !== null"
+            @click="removeDevice(device.endpoint)"
+          />
+        </li>
+      </ul>
+      <p
+        v-else
+        class="mt-2 text-sm text-toned"
+      >
+        {{ $t('push.settings.noDevices') }}
+      </p>
+    </div>
+  </UCard>
 </template>
 
 <script setup lang="ts">
@@ -170,6 +156,14 @@ const canToggle = computed(() =>
   isSupported.value && isConfigured.value !== false,
 )
 
+// Why notifications are off when the switch alone cannot turn them on
+const blocker = computed(() => {
+  if (!isSupported.value) return t('push.settings.unsupported')
+  if (isConfigured.value === false) return t('push.settings.notConfigured')
+  if (permission.value === 'denied') return t('push.settings.blocked')
+  return null
+})
+
 const showIosHint = computed(() => {
   if (!canToggle.value || pushEnabled.value) return false
   if (!('matchMedia' in window)) return false
@@ -225,6 +219,7 @@ const removeDevice = async (endpoint: string): Promise<void> => {
     devices.value = devices.value.filter(device => device.endpoint !== endpoint)
   }
   removingEndpoint.value = null
+  await restoreLostFocus()
 }
 
 onMounted(() => {

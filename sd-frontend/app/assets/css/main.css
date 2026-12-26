@@ -188,12 +188,3 @@ body {
 .sd-fade-leave-to {
   opacity: 0;
 }
-
-/* ---- Legacy classes, removed once the last screen has moved to the new system ---- */
-.sd-surface {
-  background-color: var(--ui-bg-elevated);
-  border-radius: 1.5rem;
-}
-.sd-tabular {
-  font-variant-numeric: tabular-nums;
-}

@@ -15,7 +15,7 @@
       <UButton
         icon="i-lucide-send"
         size="lg"
-        class="shrink-0 justify-center disabled:bg-accented disabled:text-muted disabled:opacity-100 sm:py-2"
+        class="shrink-0 justify-center sm:py-2"
         :label="$t('groups.invite')"
         :loading="isLoading"
         :disabled="!isValidEmail"

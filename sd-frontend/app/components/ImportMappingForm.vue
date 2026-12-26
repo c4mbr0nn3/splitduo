@@ -1,214 +1,189 @@
 <template>
-  <UCard>
-    <template #header>
-      <div class="flex items-center gap-2">
-        <UIcon
-          name="i-lucide-settings"
-          class="text-primary"
-        />
-        <h3 class="text-lg font-semibold text-primary">
-          {{ $t('imports.configureMappings') }}
-        </h3>
-      </div>
-    </template>
+  <div>
+    <UCard>
+      <h2 class="font-display text-xl font-semibold text-highlighted">
+        {{ $t('imports.configureMappings') }}
+      </h2>
+      <p class="mt-1 text-sm text-toned">
+        {{ $t('imports.configureHowToMap') }}
+      </p>
 
-    <UForm
-      ref="form"
-      :state="mappingState"
-      :validate="validate"
-      class="space-y-6"
-      @submit="onSubmit"
-    >
-      <!-- User Mappings Section -->
-      <div v-if="analysisResults?.members?.length">
-        <UFormField
-          :label="$t('imports.userMappings')"
-          :description="$t('imports.userMappingsDescription')"
-          class="mb-4"
-        >
-          <div class="space-y-3">
-            <div
-              v-for="member in analysisResults?.members"
-              :key="member.key"
-              class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center p-3 border border-muted rounded-lg"
-            >
-              <div class="flex items-center gap-2">
-                <UAvatar
-                  :alt="member.key"
-                  size="sm"
-                  class="bg-primary/10"
-                >
-                  {{ getInitials(member.key) }}
-                </UAvatar>
-                <div>
-                  <div class="font-medium">
-                    {{ member.value }}
-                  </div>
-                </div>
-              </div>
-              <UFormField :name="`userMappings.${member.key}`">
-                <USelect
-                  v-model="mappingState.userMappings[member.key]"
-                  :items="groupMemberOptions"
-                  :placeholder="$t('imports.selectGroupMember')"
-                  :loading="loadingGroupData"
-                  class="w-full"
-                />
-              </UFormField>
-            </div>
-          </div>
-        </UFormField>
-      </div>
-
-      <!-- Alias Mappings Section -->
-      <div v-if="analysisResults?.aliases?.length">
-        <UFormField
-          :label="$t('imports.aliasMappings')"
-          :description="$t('imports.aliasMappingsDescription')"
-          class="mb-4"
-        >
-          <div class="space-y-3">
-            <div
-              v-for="alias in analysisResults?.aliases"
-              :key="alias.key"
-              class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center p-3 border border-muted rounded-lg"
-            >
-              <div class="flex items-center gap-2">
-                <UIcon
-                  name="i-lucide-users"
-                  class="text-muted"
-                  size="20"
-                />
-                <div>
-                  <div class="font-medium">
-                    {{ alias.value }}
-                  </div>
-                </div>
-              </div>
-              <UFormField :name="`aliasMappings.${alias.key}`">
-                <USelect
-                  v-model="mappingState.aliasMappings[alias.key]"
-                  :items="aliasOptions"
-                  :placeholder="$t('imports.selectGroupAlias')"
-                  :loading="loadingGroupData"
-                  class="w-full"
-                />
-              </UFormField>
-            </div>
-          </div>
-        </UFormField>
-      </div>
-
-      <!-- Category Mappings Section -->
-      <div v-if="analysisResults?.categories?.length">
-        <UFormField
-          :label="$t('imports.categoryMappings')"
-          :description="$t('imports.categoryMappingsDescription')"
-          class="mb-4"
-        >
-          <div class="space-y-3">
-            <div
-              v-for="category in analysisResults?.categories"
-              :key="category.key"
-              class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center p-3 border border-muted rounded-lg"
-            >
-              <div class="flex items-center gap-2">
-                <UIcon
-                  name="i-lucide-tag"
-                  class="text-muted"
-                  size="20"
-                />
-                <div>
-                  <div class="font-medium">
-                    {{ category.value }}
-                  </div>
-                </div>
-              </div>
-              <UFormField :name="`categoryMappings.${category.key}`">
-                <USelect
-                  v-model="mappingState.categoryMappings[parseInt(category.key)]"
-                  :items="[...categories]"
-                  value-key="id"
-                  label-key="name"
-                  :placeholder="$t('imports.selectCategory')"
-                  :loading="loadingGroupData"
-                  class="w-full"
-                />
-              </UFormField>
-            </div>
-          </div>
-        </UFormField>
-      </div>
-
-      <!-- Payment Mode Mappings Section -->
-      <div v-if="analysisResults?.paymentModes?.length">
-        <UFormField
-          :label="$t('imports.paymentModeMappings')"
-          :description="$t('imports.paymentModeMappingsDescription')"
-          class="mb-4"
-        >
-          <div class="space-y-3">
-            <div
-              v-for="paymentMode in analysisResults?.paymentModes"
-              :key="paymentMode.key"
-              class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center p-3 border border-muted rounded-lg"
-            >
-              <div class="flex items-center gap-2">
-                <UIcon
-                  name="i-lucide-credit-card"
-                  class="text-muted"
-                  size="20"
-                />
-                <div>
-                  <div class="font-medium">
-                    {{ paymentMode.value }}
-                  </div>
-                </div>
-              </div>
-              <UFormField :name="`paymentModeMappings.${paymentMode.key}`">
-                <USelect
-                  v-model="mappingState.paymentModeMappings[parseInt(paymentMode.key)]"
-                  :items="[...paymentModes]"
-                  value-key="id"
-                  label-key="name"
-                  :placeholder="$t('imports.selectPaymentMode')"
-                  :loading="loadingGroupData"
-                  class="w-full"
-                />
-              </UFormField>
-            </div>
-          </div>
-        </UFormField>
-      </div>
-
-      <!-- Validation Summary -->
       <UAlert
-        v-if="hasValidationErrors"
+        v-if="loadFailed"
+        role="alert"
+        class="mt-4"
         color="error"
         variant="soft"
-        icon="i-lucide-triangle-alert"
-      >
-        <template #title>
-          {{ $t('imports.missingRequiredMappings') }}
-        </template>
-        <template #description>
-          {{ $t('imports.configureAllMappings') }}
-        </template>
-      </UAlert>
+        icon="i-lucide-circle-alert"
+        :title="$t('groups.unableToLoadMembers')"
+        :actions="[{ label: $t('common.retry'), color: 'neutral', variant: 'soft', onClick: retryLoad }]"
+      />
 
-      <!-- Submit Button -->
-      <div class="flex justify-end">
-        <UButton
-          type="submit"
-          icon="i-lucide-upload"
-          :loading="isImporting"
-          :disabled="hasValidationErrors || isImporting"
-        >
-          {{ $t('imports.startImport') }}
-        </UButton>
-      </div>
-    </UForm>
-  </UCard>
+      <UForm
+        :id="formId"
+        ref="form"
+        :state="mappingState"
+        :validate="validate"
+        class="mt-6 space-y-8"
+        @submit="onSubmit"
+      >
+        <section v-if="analysisResults?.members?.length">
+          <h3 class="font-medium text-highlighted">
+            {{ $t('imports.userMappings') }}
+          </h3>
+          <p class="mt-0.5 text-sm text-toned">
+            {{ $t('imports.userMappingsDescription') }}
+          </p>
+          <div class="mt-2 divide-y divide-default">
+            <UFormField
+              v-for="member in analysisResults?.members"
+              :key="member.key"
+              :name="`userMappings.${member.key}`"
+              :label="member.value"
+              :ui="MAPPING_ROW"
+            >
+              <USelect
+                v-model="mappingState.userMappings[member.key]"
+                :items="groupMemberOptions"
+                :placeholder="$t('imports.selectGroupMember')"
+                :loading="loadingGroupData"
+                :ui="WRAPPING_SELECT"
+                class="w-full"
+              >
+                <!-- The value slot, because the leading slot only leaves room for one icon -->
+                <template
+                  v-if="memberFor(member.key)"
+                  #default
+                >
+                  <!-- The basis is in rem, so enlarged text drops below the avatar and gets the full width -->
+                  <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <UserAvatar
+                      :user="memberFor(member.key)!.user"
+                      :person-slot="personSlot(memberFor(member.key)!.user.id)"
+                      size="xs"
+                      class="shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span class="min-w-0 flex-[1_1_7rem] text-start whitespace-normal wrap-anywhere">{{ memberFor(member.key)!.label }}</span>
+                  </span>
+                </template>
+              </USelect>
+            </UFormField>
+          </div>
+        </section>
+
+        <section v-if="analysisResults?.aliases?.length">
+          <h3 class="font-medium text-highlighted">
+            {{ $t('imports.aliasMappings') }}
+          </h3>
+          <p class="mt-0.5 text-sm text-toned">
+            {{ $t('imports.aliasMappingsDescription') }}
+          </p>
+          <div class="mt-2 divide-y divide-default">
+            <UFormField
+              v-for="alias in analysisResults?.aliases"
+              :key="alias.key"
+              :name="`aliasMappings.${alias.key}`"
+              :label="alias.value"
+              :ui="MAPPING_ROW"
+            >
+              <USelect
+                v-model="mappingState.aliasMappings[alias.key]"
+                :items="aliasOptions"
+                :placeholder="$t('imports.selectGroupAlias')"
+                :loading="loadingGroupData"
+                :ui="WRAPPING_SELECT"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+        </section>
+
+        <section v-if="analysisResults?.categories?.length">
+          <h3 class="font-medium text-highlighted">
+            {{ $t('imports.categoryMappings') }}
+          </h3>
+          <p class="mt-0.5 text-sm text-toned">
+            {{ $t('imports.categoryMappingsDescription') }}
+          </p>
+          <div class="mt-2 divide-y divide-default">
+            <UFormField
+              v-for="category in analysisResults?.categories"
+              :key="category.key"
+              :name="`categoryMappings.${category.key}`"
+              :label="category.value || $t('imports.category', { key: category.key })"
+              :ui="MAPPING_ROW"
+            >
+              <USelect
+                v-model="mappingState.categoryMappings[parseInt(category.key)]"
+                :items="[...categories]"
+                value-key="id"
+                label-key="name"
+                :placeholder="$t('imports.selectCategory')"
+                :loading="loadingGroupData"
+                :ui="WRAPPING_SELECT"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+        </section>
+
+        <section v-if="analysisResults?.paymentModes?.length">
+          <h3 class="font-medium text-highlighted">
+            {{ $t('imports.paymentModeMappings') }}
+          </h3>
+          <p class="mt-0.5 text-sm text-toned">
+            {{ $t('imports.paymentModeMappingsDescription') }}
+          </p>
+          <div class="mt-2 divide-y divide-default">
+            <UFormField
+              v-for="paymentMode in analysisResults?.paymentModes"
+              :key="paymentMode.key"
+              :name="`paymentModeMappings.${paymentMode.key}`"
+              :label="paymentMode.value || $t('imports.mode', { key: paymentMode.key })"
+              :ui="MAPPING_ROW"
+            >
+              <USelect
+                v-model="mappingState.paymentModeMappings[parseInt(paymentMode.key)]"
+                :items="[...paymentModes]"
+                value-key="id"
+                label-key="name"
+                :placeholder="$t('imports.selectPaymentMode')"
+                :loading="loadingGroupData"
+                :ui="WRAPPING_SELECT"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+        </section>
+
+        <!-- Neutral, because it shows from the start: nobody has made a mistake yet -->
+        <UAlert
+          v-if="hasValidationErrors"
+          color="neutral"
+          variant="soft"
+          icon="i-lucide-info"
+          :title="$t('imports.missingRequiredMappings')"
+          :description="$t('imports.configureAllMappings')"
+        />
+      </UForm>
+    </UCard>
+
+    <!-- Outside the panel, where the other import steps have their buttons -->
+    <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-3">
+      <slot name="actions" />
+      <UButton
+        type="submit"
+        :form="formId"
+        size="lg"
+        class="justify-center"
+        :loading="isImporting"
+        :disabled="hasValidationErrors || isImporting"
+      >
+        {{ $t('imports.startImport') }}
+      </UButton>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -236,11 +211,29 @@ const { fetchAliases } = useAliases()
 const { categories } = useCategories()
 const { paymentModes } = usePaymentModes()
 const { showError } = useNotifications()
+const { registerPeople, personSlot } = useGroupPeople(() => props.groupId)
+
+// One source name per row, beside its field from sm up. Everything wraps: names in a file can be long
+const MAPPING_ROW = {
+  root: 'grid gap-x-6 gap-y-1.5 py-3 sm:grid-cols-2 sm:items-center',
+  wrapper: 'min-w-0',
+  label: 'font-normal wrap-anywhere',
+  container: 'min-w-0',
+}
+
+const WRAPPING_SELECT = {
+  value: 'overflow-visible text-start whitespace-normal',
+  placeholder: 'overflow-visible text-start whitespace-normal',
+}
 
 // State
 const form = ref<unknown>(null)
+// Ties the submit button to the form it stands outside of
+const formId = useId()
 const loadingGroupData = ref(false)
-const groupMemberOptions = ref<Array<{ value: string, label: string }>>([])
+// Without the group's people the menus are empty, which would look like an empty group
+const loadFailed = ref(false)
+const groupMemberOptions = ref<Array<{ value: string, label: string, user: GroupMember['user'] & { id: string } }>>([])
 const aliasOptions = ref<Array<{ value: string, label: string }>>([])
 
 interface MappingState {
@@ -359,6 +352,7 @@ const loadGroupData = async () => {
   if (!props.groupId) return
 
   loadingGroupData.value = true
+  loadFailed.value = false
   try {
     let gm: GroupMember[] | undefined
     if (props.groupId) {
@@ -369,7 +363,9 @@ const loadGroupData = async () => {
       groupMemberOptions.value = gm.map(member => ({
         value: member.user.id ?? '',
         label: `${member.user.firstName} (${member.user.email || t('imports.noEmail')})`,
+        user: { ...member.user, id: member.user.id ?? '' },
       }))
+      registerPeople(gm.map(member => member.user.id ?? ''))
     }
     else {
       groupMemberOptions.value = []
@@ -387,6 +383,7 @@ const loadGroupData = async () => {
     }
   }
   catch (error: unknown) {
+    loadFailed.value = true
     console.error('Failed to load group data:', error)
     showError(t('imports.failedToLoadImport'))
   }
@@ -395,14 +392,14 @@ const loadGroupData = async () => {
   }
 }
 
-const getInitials = (name: string): string => {
-  return name
-    .split(' ')
-    .map(word => word.charAt(0))
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
+const retryLoad = async () => {
+  await loadGroupData()
+  await restoreLostFocus()
 }
+
+// The group member chosen for a name in the file
+const memberFor = (sourceKey: string) =>
+  groupMemberOptions.value.find(option => option.value === mappingState.userMappings[sourceKey])
 
 const onSubmit = () => {
   if (hasValidationErrors.value) return

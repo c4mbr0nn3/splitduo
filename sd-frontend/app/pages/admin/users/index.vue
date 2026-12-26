@@ -4,107 +4,155 @@
       size="lg"
       :title="$t('admin.users')"
       :subtitle="$t('admin.subtitle')"
+      back-to="/admin"
       class="mb-6"
     />
 
-    <!-- User Stats Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-8">
-      <template v-if="showSkeleton">
-        <DashboardStatCardSkeleton
-          v-for="i in 3"
-          :key="i"
-        />
-      </template>
-      <template v-else>
-        <DashboardStatCard
-          :stats="totalUsersStats"
-          icon="i-lucide-users"
-          color="teal"
-        />
-        <DashboardStatCard
-          :stats="adminUsersStats"
-          icon="i-lucide-crown"
-          color="rose"
-        />
-        <DashboardStatCard
-          :stats="regularUsersStats"
-          icon="i-lucide-user"
-          color="green"
-        />
-      </template>
-    </div>
-    <div class="flex justify-between items-center mb-6 w-full">
+    <!-- Hidden after a failed load: zeros would be false -->
+    <UCard
+      v-if="!usersFailed"
+      class="mb-6"
+    >
+      <!-- The column width is in rem, so enlarged text gets fewer columns -->
+      <dl class="grid grid-cols-[repeat(auto-fit,minmax(min(5.5rem,100%),1fr))] gap-x-3 gap-y-4 sm:flex sm:gap-x-16">
+        <div
+          v-for="stat in userStats"
+          :key="stat.label"
+        >
+          <dt class="text-sm text-toned">
+            {{ stat.label }}
+          </dt>
+          <dd class="mt-1 font-display text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
+            <USkeleton
+              v-if="showSkeleton"
+              class="h-8 w-12 sm:h-9"
+            />
+            <template v-else>
+              {{ stat.value }}
+            </template>
+          </dd>
+        </div>
+      </dl>
+    </UCard>
+
+    <div class="mb-4 flex items-center gap-2">
       <UInput
         v-model="searchInput"
         icon="i-lucide-search"
         :placeholder="$t('admin.search')"
+        :aria-label="$t('admin.search')"
         class="w-full sm:w-64 md:w-80"
       />
       <UButton
         icon="i-lucide-refresh-cw"
+        color="neutral"
         variant="ghost"
-        size="sm"
         square
+        :aria-label="$t('common.refresh')"
         :loading="isLoading"
         @click="refreshUsers"
       />
     </div>
-    <div
-      v-if="showSkeleton"
-      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-    >
-      <AdminUserCardSkeleton
-        v-for="i in 6"
-        :key="i"
-      />
-    </div>
+
     <UiEmptyState
-      v-else-if="filteredUsers.length === 0"
+      v-if="usersFailed"
+      icon="i-lucide-circle-alert"
+      :title="$t('toasts.users.loadFailed')"
+    >
+      <template #action>
+        <UButton
+          color="neutral"
+          variant="soft"
+          :label="$t('common.retry')"
+          @click="retryUsers"
+        />
+      </template>
+    </UiEmptyState>
+
+    <!-- Rows run edge to edge, so the panel has no padding of its own -->
+    <UCard
+      v-else-if="showSkeleton || filteredUsers.length > 0"
+      :ui="{ body: 'p-0 sm:p-0' }"
+    >
+      <div
+        v-if="showSkeleton"
+        role="status"
+        class="divide-y divide-default"
+      >
+        <span class="sr-only">{{ $t('common.loading') }}</span>
+        <AdminUserCardSkeleton
+          v-for="i in 6"
+          :key="i"
+        />
+      </div>
+      <ul
+        v-else
+        class="divide-y divide-default"
+      >
+        <li
+          v-for="user in filteredUsers"
+          :key="user.id"
+        >
+          <AdminUserCard
+            :user="user"
+            :is-deleting="isDeleting && userToDelete?.id === user.id"
+            @edit="navigateToEdit"
+            @revoke-tokens="(user: User) => revokeTokens(user)"
+            @delete="(user: User) => handleDeleteUser(user)"
+            @refresh="refreshUsers"
+          />
+        </li>
+      </ul>
+    </UCard>
+
+    <UiEmptyState
+      v-else
       icon="i-lucide-users"
       :title="$t('admin.noUsersFound')"
       :subtitle="$t('admin.noUsersSubtitle')"
     />
 
-    <!-- Users Grid -->
-    <div
-      v-else
-      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+    <section
+      v-if="pendingUsers.length || pendingFailed"
+      class="mt-8"
     >
-      <AdminUserCard
-        v-for="user in filteredUsers"
-        :key="user.id"
-        :user="user"
-        :is-deleting="isDeleting && userToDelete?.id === user.id"
-        @edit="navigateToEdit"
-        @revoke-tokens="(user: User) => revokeTokens(user)"
-        @delete="(user: User) => handleDeleteUser(user)"
-        @refresh="refreshUsers"
-      />
-    </div>
-
-    <!-- Pending Invitations Section -->
-    <div
-      v-if="pendingUsers.length"
-      class="mt-12"
-    >
-      <USeparator class="mb-8" />
-      <div class="mb-6">
-        <h2 class="text-xl font-bold text-primary">
-          {{ $t('admin.pendingInvitations') }}
-        </h2>
-        <p class="text-sm text-muted mt-1">
-          {{ $t('admin.pendingInvitationsSubtitle') }}
+      <h2 class="font-display text-xl font-semibold text-highlighted">
+        {{ $t('admin.pendingInvitations') }}
+      </h2>
+      <div
+        v-if="pendingFailed"
+        class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2"
+      >
+        <p class="text-sm text-toned">
+          {{ $t('toasts.invitations.pendingLoadFailed') }}
         </p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <AdminPendingUserCard
-          v-for="pending in pendingUsers"
-          :key="pending.email"
-          :pending="pending as PendingUser"
+        <UButton
+          color="neutral"
+          variant="soft"
+          size="sm"
+          :label="$t('common.retry')"
+          @click="retryPending"
         />
       </div>
-    </div>
+      <template v-else>
+        <p class="mt-1 text-sm text-toned">
+          {{ $t('admin.pendingInvitationsSubtitle') }}
+        </p>
+        <UCard
+          class="mt-3"
+          :ui="{ body: 'p-0 sm:p-0' }"
+        >
+          <ul class="divide-y divide-default">
+            <li
+              v-for="pending in pendingUsers"
+              :key="pending.email"
+            >
+              <AdminPendingUserCard :pending="pending as PendingUser" />
+            </li>
+          </ul>
+        </UCard>
+      </template>
+    </section>
   </div>
 </template>
 
@@ -135,8 +183,13 @@ const { searchInput, debouncedSearchQuery } = useDebounceSearch()
 const showSkeleton = ref(true)
 const userToDelete = ref<User | null>(null)
 const isDeleting = ref(false)
+const lastUsersLoadFailed = ref(false)
+const pendingFailed = ref(false)
 
 // Computed
+// A failed refresh keeps the list that is already there
+const usersFailed = computed(() => lastUsersLoadFailed.value && users.value.length === 0)
+
 const filteredUsers = computed(() => {
   if (!debouncedSearchQuery.value) return users.value
 
@@ -158,33 +211,43 @@ const regularUsers = computed(() => {
   return users.value.filter(user => user.globalRoleId != 2)
 })
 
-// Stats objects for StatCard component
-const totalUsersStats = computed(() => ({
-  label: t('admin.totalUsers'),
-  value: users.value.length,
-  color: 'teal',
-}))
-
-const adminUsersStats = computed(() => ({
-  label: t('admin.adminUsers'),
-  value: adminUsers.value.length,
-  color: 'rose',
-}))
-
-const regularUsersStats = computed(() => ({
-  label: t('admin.regularUsers'),
-  value: regularUsers.value.length,
-  color: 'green',
-}))
+const userStats = computed(() => [
+  { label: t('admin.totalUsers'), value: users.value.length },
+  { label: t('admin.adminUsers'), value: adminUsers.value.length },
+  { label: t('admin.regularUsers'), value: regularUsers.value.length },
+])
 
 // Methods
 const refreshUsers = async () => {
   try {
     await fetchUsers()
+    lastUsersLoadFailed.value = false
   }
   catch (error: unknown) {
+    lastUsersLoadFailed.value = true
     console.error('Failed to refresh users:', error)
   }
+}
+
+const loadPending = async () => {
+  try {
+    await fetchPendingInvitations()
+    pendingFailed.value = false
+  }
+  catch {
+    // Error shown via toast
+    pendingFailed.value = true
+  }
+}
+
+const retryUsers = async () => {
+  await refreshUsers()
+  await restoreLostFocus()
+}
+
+const retryPending = async () => {
+  await loadPending()
+  await restoreLostFocus()
 }
 
 const navigateToEdit = () => {
@@ -212,6 +275,7 @@ const handleDeleteUser = async (user: User) => {
   }
   finally {
     isDeleting.value = false
+    await restoreLostFocus()
   }
 }
 
@@ -219,7 +283,7 @@ const handleDeleteUser = async (user: User) => {
 onMounted(async () => {
   try {
     await withMinDuration(async () => {
-      await Promise.all([refreshUsers(), fetchPendingInvitations()])
+      await Promise.all([refreshUsers(), loadPending()])
     })
   }
   finally {

@@ -32,7 +32,7 @@ export default defineAppConfig({
         {
           color: 'primary' as const,
           variant: 'solid' as const,
-          class: 'bg-cta text-on-cta font-semibold hover:bg-cta-hover active:bg-cta-hover disabled:bg-cta aria-disabled:bg-cta',
+          class: 'bg-cta text-on-cta font-semibold hover:bg-cta-hover active:bg-cta-hover disabled:bg-accented disabled:text-muted disabled:opacity-100 aria-disabled:bg-accented aria-disabled:text-muted aria-disabled:opacity-100',
         },
         {
           color: 'neutral' as const,
@@ -186,13 +186,16 @@ export default defineAppConfig({
     toast: { slots: { root: floating } },
 
     alert: {
-      slots: { root: 'rounded-2xl' },
+      // The default fades the description, which drops soft alerts below AA contrast
+      slots: { root: 'rounded-2xl', description: 'opacity-100' },
       compoundVariants: [
         { color: 'neutral' as const, variant: 'soft' as const, class: { root: 'bg-accented' } },
       ],
     },
     skeleton: { base: 'bg-accented' },
     formField: { slots: { label: 'text-highlighted' } },
+    // Enlarged text makes the page buttons wider than a phone, so let them wrap
+    pagination: { slots: { list: 'flex-wrap justify-center gap-y-1' } },
     // The active page is a filled pill, like the selected tab but quieter
     navigationMenu: {
       slots: { link: 'before:rounded-full px-4' },

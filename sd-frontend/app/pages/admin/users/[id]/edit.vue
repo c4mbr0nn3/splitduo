@@ -1,38 +1,58 @@
 <template>
-  <div>
-    <div class="flex justify-center px-4 pt-6 sm:pt-8">
-      <div class="w-full max-w-2xl">
-        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-          <div class="flex flex-col gap-1 min-w-0">
-            <span class="text-sm font-medium text-muted">{{ $t('admin.email') }}</span>
-            <span class="text-highlighted truncate">{{ currentUser?.email }}</span>
-            <UBadge
-              v-if="currentUser?.pendingEmail"
-              color="warning"
-              variant="subtle"
-              class="w-fit mt-1"
+  <div class="mx-auto w-full max-w-2xl py-6 sm:py-8">
+    <UiCardHeader
+      :title="$t('admin.editUser')"
+      :subtitle="currentUser?.fullName || currentUser?.firstName"
+      back-to="/admin/users"
+      size="lg"
+      class="mb-6"
+    />
+
+    <!-- An empty form would look like a user without a name -->
+    <UiLoadingSpinner
+      v-if="!currentUser"
+      :text="$t('common.loading')"
+      container-class="flex flex-col items-center py-8"
+    />
+
+    <div
+      v-else
+      class="space-y-4"
+    >
+      <AdminUserForm
+        :submit-label="$t('admin.update')"
+        :initial-data="initialData"
+        :loading="isLoading"
+        @submit="onSubmit"
+        @cancel="goBack"
+      />
+
+      <!-- Apart from the form, because it is saved by confirming a link, not by Update -->
+      <UCard>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div class="min-w-0 flex-[1_1_14rem]">
+            <h2 class="text-sm text-toned">
+              {{ $t('admin.email') }}
+            </h2>
+            <p class="font-medium text-highlighted wrap-anywhere">
+              {{ currentUser.email }}
+            </p>
+            <p
+              v-if="currentUser.pendingEmail"
+              class="mt-1 text-sm text-warning wrap-anywhere"
             >
               {{ $t('admin.pendingEmail', { email: currentUser.pendingEmail }) }}
-            </UBadge>
+            </p>
           </div>
           <UButton
             :label="$t('admin.changeEmail')"
-            variant="outline"
+            color="neutral"
+            variant="soft"
             @click="isEmailModalOpen = true"
           />
         </div>
-      </div>
+      </UCard>
     </div>
-
-    <AdminUserForm
-      :title="$t('admin.editUser')"
-      :submit-label="$t('admin.update')"
-      :initial-data="initialData"
-      :loading="isLoading"
-      :is-edit="true"
-      @submit="onSubmit"
-      @cancel="goBack"
-    />
 
     <AdminChangeEmailModal
       v-model:open="isEmailModalOpen"

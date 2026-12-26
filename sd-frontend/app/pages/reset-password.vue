@@ -2,7 +2,7 @@
 const { t } = useI18n()
 const route = useRoute()
 const api = useApi()
-const { showSuccess, showError } = useNotifications()
+const { showSuccess } = useNotifications()
 
 const email = ref(typeof route.query.email === 'string' ? route.query.email : '')
 const token = ref(typeof route.query.token === 'string' ? route.query.token : '')
@@ -11,6 +11,7 @@ const isValidating = ref(true)
 const isTokenValid = ref(false)
 const isResetting = ref(false)
 const resetSuccess = ref(false)
+const formError = ref('')
 
 const passwordForm = ref({
   newPassword: '',
@@ -49,11 +50,19 @@ const isPasswordFormValid = computed(() => {
   )
 })
 
+const pageTitle = computed(() => {
+  if (isValidating.value) return t('auth.resetYourPassword')
+  if (!isTokenValid.value) return t('auth.invalidOrExpiredLink')
+  if (resetSuccess.value) return t('auth.passwordResetSuccessful')
+  return t('auth.resetYourPassword')
+})
+
+const showsForm = computed(() => !isValidating.value && isTokenValid.value && !resetSuccess.value)
+
 const validateToken = async () => {
   if (!email.value || !token.value) {
     isValidating.value = false
     isTokenValid.value = false
-    showError(t('auth.invalidResetToken'))
     return
   }
 
@@ -65,12 +74,8 @@ const validateToken = async () => {
 
     isTokenValid.value = true
   }
-  catch (error: unknown) {
+  catch {
     isTokenValid.value = false
-    const errorMessage = typeof error === 'object' && error !== null && 'data' in error
-      ? (error as { data?: { error?: { message?: string } } }).data?.error?.message
-      : undefined
-    showError(errorMessage || t('auth.invalidExpiredToken'))
   }
   finally {
     isValidating.value = false
@@ -81,6 +86,7 @@ const handlePasswordReset = async () => {
   if (!isPasswordFormValid.value || isResetting.value) return
 
   isResetting.value = true
+  formError.value = ''
 
   try {
     await api.post('/auth/reset-password', {
@@ -98,14 +104,12 @@ const handlePasswordReset = async () => {
       navigateTo('/')
     }, 2000)
   }
-  catch (error: unknown) {
-    const errorMessage = typeof error === 'object' && error !== null && 'data' in error
-      ? (error as { data?: { error?: { message?: string } } }).data?.error?.message
-      : undefined
-    showError(errorMessage || t('auth.failedToResetPassword'))
+  catch {
+    formError.value = t('auth.failedToResetPassword')
   }
   finally {
     isResetting.value = false
+    void restoreLostFocus()
   }
 }
 
@@ -123,163 +127,133 @@ definePageMeta({
 </script>
 
 <template>
-  <div class="min-h-dvh flex items-center justify-center p-4">
-    <UCard class="w-full max-w-md sd-surface">
-      <template #header>
-        <UiCardHeader
-          :title="$t('auth.resetYourPassword')"
-          :subtitle="$t('auth.createNewPassword')"
-        />
-      </template>
-
-      <!-- Validating Token -->
-      <div
-        v-if="isValidating"
-        class="flex flex-col items-center justify-center py-8 space-y-4"
+  <AuthPage
+    :title="pageTitle"
+    :subtitle="showsForm ? $t('auth.createNewPassword') : null"
+  >
+    <!-- Validating Token -->
+    <div
+      v-if="isValidating"
+      class="space-y-5"
+    >
+      <p
+        role="status"
+        class="text-sm text-muted"
       >
-        <USkeleton class="h-8 w-8 rounded-full" />
+        {{ $t('auth.validatingResetToken') }}
+      </p>
+      <USkeleton class="h-11 w-full rounded-xl" />
+      <USkeleton class="h-11 w-full rounded-xl" />
+    </div>
+
+    <!-- Invalid Token -->
+    <div
+      v-else-if="!isTokenValid"
+      class="space-y-5"
+    >
+      <div
+        role="alert"
+        class="space-y-2"
+      >
+        <p class="text-highlighted">
+          {{ $t('auth.resetLinkExpired') }}
+        </p>
         <p class="text-sm text-muted">
-          {{ $t('auth.validatingResetToken') }}
+          {{ $t('auth.resetLinkExpiry') }}
         </p>
       </div>
+      <UButton
+        to="/forgot-password"
+        size="lg"
+        block
+        class="text-center"
+        :label="$t('auth.requestNewLink')"
+      />
+    </div>
 
-      <!-- Invalid Token -->
-      <div
-        v-else-if="!isTokenValid"
-        class="space-y-4"
+    <!-- Reset Success -->
+    <div
+      v-else-if="resetSuccess"
+      role="alert"
+      class="space-y-2"
+    >
+      <p class="text-highlighted">
+        {{ $t('auth.passwordUpdated') }}
+      </p>
+      <p class="text-sm text-muted">
+        {{ $t('auth.redirectingToLogin') }}
+      </p>
+    </div>
+
+    <!-- Password Reset Form -->
+    <template v-else>
+      <UAlert
+        v-if="formError"
+        role="alert"
+        color="error"
+        variant="soft"
+        icon="i-lucide-circle-alert"
+        :title="formError"
+        class="mb-5"
+      />
+      <UForm
+        :state="passwordForm"
+        class="space-y-5"
+        @submit.prevent="handlePasswordReset"
       >
-        <div class="flex justify-center">
-          <UIcon
-            name="i-lucide-x-circle"
-            class="size-12 text-error"
-          />
-        </div>
-
-        <div class="text-center space-y-2">
-          <h4 class="text-lg font-semibold">
-            {{ $t('auth.invalidOrExpiredLink') }}
-          </h4>
-          <p class="text-sm text-muted">
-            {{ $t('auth.resetLinkExpired') }}
-          </p>
-          <p class="text-sm text-muted">
-            {{ $t('auth.resetLinkExpiry') }}
-          </p>
-        </div>
-
-        <div class="flex flex-col gap-2 pt-4">
-          <NuxtLink to="/forgot-password">
-            <UButton
-              size="lg"
-              class="w-full"
-            >
-              {{ $t('auth.requestNewLink') }}
-            </UButton>
-          </NuxtLink>
-
-          <NuxtLink
-            to="/"
-            class="text-center text-sm text-muted hover:text-primary transition-colors"
-          >
-            {{ $t('auth.backToLogin') }}
-          </NuxtLink>
-        </div>
-      </div>
-
-      <!-- Reset Success -->
-      <div
-        v-else-if="resetSuccess"
-        class="space-y-4"
-      >
-        <div class="flex justify-center">
-          <UIcon
-            name="i-lucide-check-circle-2"
-            class="size-12 text-success"
-          />
-        </div>
-
-        <div class="text-center space-y-2">
-          <h4 class="text-lg font-semibold">
-            {{ $t('auth.passwordResetSuccessful') }}
-          </h4>
-          <p class="text-sm text-muted">
-            {{ $t('auth.passwordUpdated') }}
-          </p>
-          <p class="text-sm text-muted">
-            {{ $t('auth.redirectingToLogin') }}
-          </p>
-        </div>
-      </div>
-
-      <!-- Password Reset Form -->
-      <div
-        v-else
-        class="space-y-4"
-      >
-        <UForm
-          :state="passwordForm"
-          class="space-y-4"
-          @submit.prevent="handlePasswordReset"
+        <UFormField
+          :label="$t('auth.newPassword')"
+          name="newPassword"
+          required
+          :error="passwordValidationError"
+          :help="$t('auth.passwordRequirements')"
         >
-          <UFormField
-            :label="$t('auth.newPassword')"
-            name="newPassword"
+          <UInput
+            v-model="passwordForm.newPassword"
+            type="password"
+            :placeholder="$t('auth.enterNewPassword')"
+            autocomplete="new-password"
             required
-            :error="passwordValidationError"
-          >
-            <UInput
-              v-model="passwordForm.newPassword"
-              type="password"
-              :placeholder="$t('auth.enterNewPassword')"
-              autocomplete="new-password"
-              required
-              class="w-full"
-              :disabled="isResetting"
-            />
-            <template #help>
-              <p class="text-xs text-muted mt-1">
-                {{ $t('auth.passwordRequirements') }}
-              </p>
-            </template>
-          </UFormField>
+            class="w-full"
+            :disabled="isResetting"
+          />
+        </UFormField>
 
-          <UFormField
-            :label="$t('auth.confirmNewPassword')"
-            name="confirmPassword"
+        <UFormField
+          :label="$t('auth.confirmNewPassword')"
+          name="confirmPassword"
+          required
+          :error="confirmPasswordError"
+        >
+          <UInput
+            v-model="passwordForm.confirmPassword"
+            type="password"
+            :placeholder="$t('auth.confirmNewPasswordPlaceholder')"
+            autocomplete="new-password"
             required
-            :error="confirmPasswordError"
-          >
-            <UInput
-              v-model="passwordForm.confirmPassword"
-              type="password"
-              :placeholder="$t('auth.confirmNewPasswordPlaceholder')"
-              autocomplete="new-password"
-              required
-              class="w-full"
-              :disabled="isResetting"
-            />
-          </UFormField>
+            class="w-full"
+            :disabled="isResetting"
+          />
+        </UFormField>
 
-          <div class="flex flex-col gap-3 pt-2">
-            <UButton
-              type="submit"
-              size="lg"
-              class="w-full"
-              :loading="isResetting"
-              :disabled="isResetting || !isPasswordFormValid"
-            >
-              {{ $t('auth.resetPassword') }}
-            </UButton>
+        <UButton
+          type="submit"
+          size="lg"
+          block
+          :label="$t('auth.resetPassword')"
+          :loading="isResetting"
+          :disabled="isResetting || !isPasswordFormValid"
+        />
+      </UForm>
+    </template>
 
-            <NuxtLink
-              to="/"
-              class="text-center text-sm text-muted hover:text-primary transition-colors"
-            >
-              {{ $t('auth.backToLogin') }}
-            </NuxtLink>
-          </div>
-        </UForm>
-      </div>
-    </UCard>
-  </div>
+    <template #footer>
+      <UButton
+        to="/"
+        :label="$t('auth.backToLogin')"
+        color="neutral"
+        variant="ghost"
+      />
+    </template>
+  </AuthPage>
 </template>
