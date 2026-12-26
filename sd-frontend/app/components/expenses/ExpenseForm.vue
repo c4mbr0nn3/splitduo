@@ -1214,15 +1214,10 @@ const shareSegments = computed(() => {
   return [...segments, ...departed]
 })
 
-// Being over or short is explained next to the bar. This is for the problems that a
-// difference does not explain: nobody included, or a save
-// refused although the percentages add up.
-const hasFailedSubmit = ref(false)
+// Being over or short is explained next to the bar. This is for the problem that a
+// difference does not explain: nobody included.
 const splitError = computed(() => {
-  const isEmpty = includedSplits.value.length === 0
-  const isRefusedDespiteBalance = hasFailedSubmit.value && splitMode.value === 'percentage'
-    && isPercentageBalanced.value && remainingMillis.value !== 0
-  if (!isEmpty && !isRefusedDespiteBalance) return null
+  if (includedSplits.value.length > 0) return null
   return validate().find(error => error.name === 'splits')?.message ?? null
 })
 
@@ -1237,7 +1232,6 @@ watch([shareSegments, amountMillis], () => {
 })
 
 const onSubmitError = async (event: FormErrorEvent): Promise<void> => {
-  hasFailedSubmit.value = true
   // Taken away first, so a second refusal is announced again
   isSplitRefused.value = false
   await nextTick()
@@ -1294,7 +1288,8 @@ const validate = (): ValidationError[] => {
   if (activeSplitList.value.length === 0 || activeSplitList.value.filter(s => s.included).length === 0) {
     errors.push({ name: 'splits', message: t('expenses.atLeastOneSplit', { entity: splitEntityLabel }) })
   }
-  else if (model.value.amount && remainingMillis.value !== 0) {
+  // Percentage mode saves amounts recalculated from the percentages, so splitAmount is stale there
+  else if (splitMode.value !== 'percentage' && model.value.amount && remainingMillis.value !== 0) {
     errors.push({
       name: 'splits',
       message: t('expenses.splitTotalMustEqual', {

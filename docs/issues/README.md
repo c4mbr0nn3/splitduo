@@ -5,7 +5,6 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | # | Issue | Area | Priority | Evidence |
 |---|---|---|---|---|
 | [01](01-subgroup-setup-blocked.md) | A new group with subgroups cannot be set up | frontend + backend | High | partly reproduced |
-| [02](02-percentage-split-blocks-saving.md) | Changing the amount blocks saving a percentage split | frontend | High | reproduced |
 | [03](03-recurring-split-starts-empty.md) | New recurring expense starts with nobody selected | frontend | Medium | reproduced |
 | [04](04-add-more-loses-split.md) | "Add & Add More" gives no feedback and loses the split | frontend | Medium | partly reproduced |
 | [05](05-failed-loads-look-empty.md) | Failed loads look like empty data | frontend | Medium | from code |
