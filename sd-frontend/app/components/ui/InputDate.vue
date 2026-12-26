@@ -7,6 +7,7 @@
     :role="label ? 'group' : undefined"
     :aria-label="label"
     class="w-full"
+    :ui="{ base: 'flex-wrap pe-12' }"
     @update:model-value="calendarValue = ($event as typeof calendarValue)"
   >
     <template #trailing>

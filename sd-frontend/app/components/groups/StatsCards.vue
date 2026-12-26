@@ -1,7 +1,7 @@
 <template>
   <UCard>
-    <dl class="grid grid-cols-2 gap-6">
-      <div class="min-w-0">
+    <dl class="flex flex-wrap gap-x-10 gap-y-4 sm:gap-x-16">
+      <div class="flex-auto sm:flex-none">
         <dt class="text-sm text-toned">
           {{ $t('stats.groupTotal') }}
         </dt>
@@ -9,7 +9,7 @@
           {{ formatCurrency(groupTotal) }}
         </dd>
       </div>
-      <div class="min-w-0">
+      <div class="flex-auto sm:flex-none">
         <dt class="text-sm text-toned">
           {{ $t('stats.expenseCount') }}
         </dt>

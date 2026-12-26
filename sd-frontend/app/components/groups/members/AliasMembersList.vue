@@ -1,170 +1,190 @@
 <template>
-  <div class="space-y-6">
-    <!-- Finalize banner -->
-    <UCard
-      v-if="isGroupAdmin && !group?.aliasSetupFinalized"
-      variant="soft"
+  <div>
+    <!-- Everyone sees that setup is unfinished, because it blocks adding expenses; only admins can finish it.
+         In an archived group nobody can, so there it would be a dead end. -->
+    <UAlert
+      v-if="canWrite && !group?.aliasSetupFinalized"
+      class="mb-4"
       color="warning"
-      :ui="{ body: 'p-4 sm:p-5' }"
+      variant="soft"
+      icon="i-lucide-alert-triangle"
+      :title="$t('groups.aliasPending')"
     >
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div class="flex items-start gap-3">
-          <UIcon
-            name="i-lucide-alert-triangle"
-            class="size-6 text-warning shrink-0"
-          />
-          <div>
-            <p class="font-semibold text-highlighted">
-              {{ $t('groups.finalizeAliasSetup') }}
-            </p>
-            <p class="text-sm text-muted mt-1">
-              {{ $t('groups.finalizeAliasDescription') }}
-            </p>
-            <p
-              v-if="!hasMultiPersonAlias"
-              class="text-sm text-warning mt-1"
-            >
-              {{ $t('groups.createMultiPersonAlias') }}
-            </p>
-          </div>
-        </div>
+      <template #description>
+        <p>{{ $t('groups.aliasSetupNotFinalized') }}</p>
+        <p
+          v-if="isGroupAdmin && !hasMultiPersonAlias"
+          class="mt-1"
+        >
+          {{ $t('groups.createMultiPersonAlias') }}
+        </p>
+      </template>
+      <template
+        v-if="isGroupAdmin"
+        #actions
+      >
         <UButton
           :label="$t('groups.finalizeButton')"
-          color="warning"
-          variant="solid"
+          class="min-w-0"
+          :ui="{ label: 'text-clip whitespace-normal wrap-anywhere text-[length:min(0.875rem,6vw)]' }"
+          color="neutral"
+          variant="soft"
           :loading="isFinalizing"
           :disabled="!hasMultiPersonAlias || isFinalizing"
           @click="$emit('finalize')"
         />
+      </template>
+    </UAlert>
+
+    <UCard
+      v-if="unassignedMembers.length"
+      as="section"
+      class="mb-4"
+      :ui="{ body: 'p-0 sm:p-0' }"
+    >
+      <div class="px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
+        <h2 class="font-display text-xl font-semibold text-highlighted">
+          {{ $t('members.unassigned') }}
+        </h2>
+        <p class="mt-1 flex items-start gap-2 text-sm text-warning">
+          <UIcon
+            name="i-lucide-alert-triangle"
+            class="mt-0.5 size-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span class="min-w-0">{{ $t('members.unassignedHint') }}</span>
+        </p>
       </div>
+      <ul class="divide-y divide-default border-t border-default">
+        <li
+          v-for="member in unassignedMembers"
+          :key="member.id"
+        >
+          <GroupsMembersRow
+            :member="member"
+            :person-slot="personSlot(member.id)"
+            :current-user-id="currentUserId"
+          />
+        </li>
+      </ul>
     </UCard>
 
-    <!-- Aliases -->
-    <div class="space-y-4">
+    <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <UCard
         v-for="alias in aliasesWithMembers"
         :key="alias.id"
-        variant="outline"
-        class="sd-surface"
+        as="section"
+        :ui="{ body: 'p-0 sm:p-0' }"
       >
-        <div class="space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-2 flex-wrap min-w-0">
-              <UIcon
-                name="i-lucide-layers"
-                class="size-5 text-secondary shrink-0"
-              />
-              <h4 class="text-base font-semibold text-highlighted truncate">
-                {{ alias.name }}
-              </h4>
-              <UBadge
-                v-if="alias.isSingleton"
-                variant="soft"
-                color="secondary"
-                :label="$t('members.singleton')"
-                size="xs"
-              />
-            </div>
-            <div
-              v-if="isGroupAdmin"
-              class="flex items-center gap-2 shrink-0"
+        <div class="flex flex-wrap items-start justify-end gap-x-2 pt-4 pb-3 ps-4 pe-2 sm:ps-6 sm:pe-3">
+          <div class="flex min-h-9 min-w-0 flex-[1_1_9rem] flex-wrap items-center gap-x-3 gap-y-1.5">
+            <!-- One person's avatar would only repeat the row right below -->
+            <span
+              v-if="alias.members.length > 1"
+              class="flex flex-wrap -space-x-0.5"
+              aria-hidden="true"
             >
-              <UButton
-                icon="i-lucide-pencil"
-                variant="ghost"
+              <UserAvatar
+                v-for="member in alias.members"
+                :key="member.id"
+                :user="member"
+                :person-slot="personSlot(member.id)"
                 size="sm"
-                square
-                @click="$emit('rename', alias)"
               />
-              <UButton
-                icon="i-lucide-trash-2"
-                variant="ghost"
-                color="error"
-                size="sm"
-                square
-                :loading="aliasLoading"
-                @click="$emit('delete', alias)"
-              />
-            </div>
+            </span>
+            <h2 class="min-w-0 font-display text-xl font-semibold text-highlighted wrap-anywhere">
+              {{ alias.name }}
+            </h2>
+            <UBadge
+              v-if="alias.isSingleton"
+              variant="soft"
+              color="neutral"
+              size="sm"
+              :label="$t('members.singleton')"
+            />
           </div>
+          <UiButtonDropdown
+            v-if="isGroupAdmin"
+            class="shrink-0"
+            :items="getAliasItems(alias)"
+            icon-only
+            dropdown-icon="i-lucide-ellipsis-vertical"
+            :menu-label="`${$t('common.actions')}: ${alias.name}`"
+            size="sm"
+            variant="ghost"
+            color="neutral"
+          />
+        </div>
 
-          <div class="space-y-1">
-            <p
-              v-if="!alias.members?.length"
-              class="text-sm text-muted"
-            >
-              {{ $t('members.noMembers') }}
-            </p>
+        <p
+          v-if="!alias.members.length"
+          class="border-t border-default px-4 py-4 text-sm text-muted sm:px-6"
+        >
+          {{ $t('members.noMembers') }}
+        </p>
+        <ul
+          v-else
+          class="divide-y divide-default border-t border-default"
+        >
+          <li
+            v-for="member in alias.members"
+            :key="member.id"
+          >
             <GroupsMembersRow
-              v-for="member in alias.members"
-              :key="member.id"
               :member="member"
+              :person-slot="personSlot(member.id)"
               :current-user-id="currentUserId"
             >
               <template
                 v-if="isGroupAdmin"
                 #actions
               >
-                <span
-                  v-if="member.id !== currentUserId"
-                  @click.stop
-                >
-                  <UiButtonDropdown
-                    :items="getRoleItems(member)"
-                    icon-only
-                    dropdown-icon="i-lucide-ellipsis-vertical"
-                    size="sm"
-                    square
-                    variant="ghost"
-                    color="neutral"
-                  />
-                </span>
-                <span @click.stop>
-                  <UButton
-                    icon="i-lucide-user-minus"
-                    variant="ghost"
-                    color="neutral"
-                    size="sm"
-                    square
-                    :loading="aliasLoading"
-                    @click="$emit('remove', alias, member.id)"
-                  />
-                </span>
+                <UiButtonDropdown
+                  :items="getMemberItems(alias, member)"
+                  icon-only
+                  dropdown-icon="i-lucide-ellipsis-vertical"
+                  :menu-label="`${$t('common.actions')}: ${memberName(member)}`"
+                  size="sm"
+                  variant="ghost"
+                  color="neutral"
+                />
               </template>
             </GroupsMembersRow>
-          </div>
+          </li>
+        </ul>
 
-          <UFormField
-            v-if="isGroupAdmin && availableMembers.length"
-            :label="$t('groups.addMember')"
-            :name="`assign-${alias.id}`"
-          >
-            <div class="flex items-center gap-2">
-              <USelect
-                :model-value="selectedAssignee[alias.id]"
-                :items="availableMembers"
-                value-key="value"
-                label-key="label"
-                :placeholder="$t('groups.selectMember')"
-                class="w-full"
-                @update:model-value="value => selectedAssignee[alias.id] = value"
-              />
-              <UButton
-                icon="i-lucide-user-plus"
-                variant="outline"
-                size="sm"
-                square
-                :loading="aliasLoading"
-                :disabled="!selectedAssignee[alias.id]"
-                @click="onAssign(alias)"
-              />
-            </div>
-          </UFormField>
-        </div>
+        <UFormField
+          v-if="isGroupAdmin && availableMembers.length"
+          class="border-t border-default px-4 py-4 sm:px-6"
+          :label="$t('groups.addMember')"
+          :name="`assign-${alias.id}`"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <USelect
+              :model-value="selectedAssignee[alias.id]"
+              :items="availableMembers"
+              value-key="value"
+              label-key="label"
+              :placeholder="$t('groups.selectMember')"
+              :aria-label="`${$t('groups.addMember')}: ${alias.name}`"
+              class="min-w-0 flex-[1_1_9rem]"
+              @update:model-value="value => selectedAssignee[alias.id] = value"
+            />
+            <UButton
+              icon="i-lucide-user-plus"
+              variant="soft"
+              color="neutral"
+              square
+              :aria-label="`${$t('groups.addMember')}: ${alias.name}`"
+              :loading="aliasLoading"
+              :disabled="!selectedAssignee[alias.id]"
+              @click="onAssign(alias)"
+            />
+          </div>
+        </UFormField>
       </UCard>
     </div>
 
-    <!-- Empty aliases state -->
     <UiEmptyState
       v-if="!aliases.length && !aliasLoading"
       icon="i-lucide-users-round"
@@ -172,24 +192,32 @@
       :subtitle="$t('groups.noAliasesSubtitle')"
     />
 
-    <!-- Pending Invitations -->
-    <div
+    <section
       v-if="isGroupAdmin && pendingInvitations.length"
-      class="space-y-2"
+      class="mt-8"
     >
-      <USeparator />
-      <h3 class="text-sm font-medium text-muted">
+      <h2 class="font-display text-xl font-semibold text-highlighted">
         {{ $t('members.pendingInvitations') }}
-      </h3>
-      <GroupsMembersPendingInvitationCard
-        v-for="invitation in pendingInvitations"
-        :key="invitation.id"
-        :invitation="invitation"
-        :invitation-loading="invitationLoading"
-        @resend="$emit('resend', $event)"
-        @revoke="$emit('revoke', $event)"
-      />
-    </div>
+      </h2>
+      <UCard
+        class="mt-3"
+        :ui="{ body: 'p-0 sm:p-0' }"
+      >
+        <ul class="divide-y divide-default">
+          <li
+            v-for="invitation in pendingInvitations"
+            :key="invitation.id"
+          >
+            <GroupsMembersPendingInvitationCard
+              :invitation="invitation"
+              :invitation-loading="invitationLoading"
+              @resend="$emit('resend', $event)"
+              @revoke="$emit('revoke', $event)"
+            />
+          </li>
+        </ul>
+      </UCard>
+    </section>
   </div>
 </template>
 
@@ -242,7 +270,12 @@ const emit = defineEmits<{
 }>()
 
 const { changeMemberRole } = useGroups()
+const { personSlot } = useGroupPeople(() => props.groupId)
+const { canWrite } = useGroupAccess(() => props.groupId)
 const modal = useModal()
+
+const memberName = (member: FlattenedMember) =>
+  member.fullName || `${member.firstName} ${member.lastName || ''}`.trim()
 
 const getRoleItems = (member: FlattenedMember) => {
   const items = []
@@ -251,7 +284,6 @@ const getRoleItems = (member: FlattenedMember) => {
     items.push({
       label: t('members.promoteToAdmin'),
       icon: 'i-lucide-arrow-up-circle',
-      color: 'success',
       onSelect: () => confirmRoleChange(member, 'admin'),
     })
   }
@@ -259,13 +291,39 @@ const getRoleItems = (member: FlattenedMember) => {
     items.push({
       label: t('members.demoteToMember'),
       icon: 'i-lucide-arrow-down-circle',
-      color: 'warning',
       onSelect: () => confirmRoleChange(member, 'member'),
     })
   }
 
   return items
 }
+
+// The delete and remove items are disabled rather than the menu button: a disabled
+// button loses keyboard focus.
+const getMemberItems = (alias: Alias, member: FlattenedMember) => [
+  ...(member.id === props.currentUserId ? [] : getRoleItems(member)),
+  {
+    label: t('members.removeMember'),
+    icon: 'i-lucide-user-minus',
+    disabled: props.aliasLoading,
+    onSelect: () => emit('remove', alias, member.id),
+  },
+]
+
+const getAliasItems = (alias: Alias) => [
+  {
+    label: t('members.renameAlias'),
+    icon: 'i-lucide-pencil',
+    onSelect: () => emit('rename', alias),
+  },
+  {
+    label: t('members.deleteAlias'),
+    icon: 'i-lucide-trash-2',
+    color: 'error',
+    disabled: props.aliasLoading,
+    onSelect: () => emit('delete', alias),
+  },
+]
 
 const confirmRoleChange = async (member: FlattenedMember, newRole: string) => {
   const isPromote = newRole === 'admin'
@@ -319,14 +377,9 @@ const assignedIds = computed(() => {
   return new Set(props.aliases.flatMap(a => a.members?.map(m => m.id) || []))
 })
 
-const availableMembers = computed(() => {
-  return props.members
-    .filter(m => !assignedIds.value.has(m.id))
-    .map(m => ({
-      value: m.id,
-      label: m.fullName || `${m.firstName} ${m.lastName || ''}`.trim(),
-    }))
-})
+const unassignedMembers = computed(() => props.members.filter(m => !assignedIds.value.has(m.id)))
+
+const availableMembers = computed(() => unassignedMembers.value.map(m => ({ value: m.id, label: memberName(m) })))
 
 const onAssign = (alias: Alias) => {
   const userId = selectedAssignee[alias.id]

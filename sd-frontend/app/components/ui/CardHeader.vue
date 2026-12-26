@@ -16,7 +16,11 @@
       @click="handleBack"
     />
     <div :class="variant === 'centered' ? 'text-center w-full' : 'flex-1 min-w-0'">
-      <h1 :class="getDefaultTitleClass">
+      <!-- Focusable from code only, see restoreLostFocus -->
+      <h1
+        tabindex="-1"
+        :class="getDefaultTitleClass"
+      >
         {{ title }}
       </h1>
       <p
@@ -49,6 +53,7 @@ const emit = defineEmits<{
   back: []
 }>()
 
+// Capped by the screen width, so enlarged text does not break words in the middle
 const getDefaultTitleClass = computed(() => {
   if (props.variant === 'centered') {
     if (props.size === 'lg') {
@@ -57,7 +62,7 @@ const getDefaultTitleClass = computed(() => {
     return 'font-display text-2xl font-semibold tracking-tight text-highlighted text-center text-balance'
   }
   if (props.size === 'lg') {
-    return 'font-display text-3xl/10 sm:text-4xl/10 font-semibold tracking-tight text-highlighted text-balance wrap-break-word'
+    return 'font-display text-[length:min(1.875rem,11vw)] leading-tight sm:text-4xl/10 font-semibold tracking-tight text-highlighted text-balance wrap-break-word'
   }
   return 'font-display text-2xl/8 py-1 font-semibold tracking-tight text-highlighted text-balance wrap-break-word'
 })

@@ -1,29 +1,29 @@
 <template>
-  <div class="py-6 sm:py-8">
-    <UCard>
-      <template #header>
-        <UiCardHeader
-          :title="$t('groups.inviteUserTitle')"
-          :subtitle="group?.name"
-          :back-to="`/groups/${groupId}/members`"
-        />
-      </template>
+  <div class="mx-auto w-full max-w-2xl py-6 sm:py-8">
+    <UiCardHeader
+      size="lg"
+      :title="$t('groups.inviteUserTitle')"
+      :subtitle="group?.name"
+      :back-to="`/groups/${groupId}/members`"
+      class="mb-6"
+    />
 
-      <UiLoadingSpinner
-        v-if="groupLoading"
-        :text="$t('groups.loadingGroupDetails')"
-      />
+    <UiLoadingSpinner
+      v-if="groupLoading"
+      :text="$t('groups.loadingGroupDetails')"
+    />
 
-      <GroupsReadOnlyGate
-        v-else-if="group"
-        :group-id="groupId"
-      >
+    <GroupsReadOnlyGate
+      v-else-if="group"
+      :group-id="groupId"
+    >
+      <UCard>
         <GroupsInviteUsersForm
           :group-id="groupId"
           @success="onSuccess"
         />
-      </GroupsReadOnlyGate>
-    </UCard>
+      </UCard>
+    </GroupsReadOnlyGate>
   </div>
 </template>
 

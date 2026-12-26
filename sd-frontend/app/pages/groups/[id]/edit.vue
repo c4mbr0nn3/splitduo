@@ -9,6 +9,8 @@
   >
     <GroupsGroupForm
       :title="$t('groups.editTitle')"
+      :subtitle="currentGroup?.name"
+      :back-to="`/groups/${groupId}`"
       :submit-label="$t('groups.editSubmit')"
       :initial-data="initialData"
       :loading="isLoading"

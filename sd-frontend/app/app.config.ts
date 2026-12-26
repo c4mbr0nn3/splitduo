@@ -127,7 +127,8 @@ export default defineAppConfig({
 
     input: { slots: { base: 'rounded-xl' }, variants: { variant: { outline: field } }, defaultVariants: { size: 'xl' as const } },
     inputNumber: { slots: { base: 'rounded-xl' }, variants: { variant: { outline: field } }, defaultVariants: { size: 'xl' as const } },
-    inputDate: { slots: { base: 'rounded-xl' }, variants: { variant: { outline: field } }, defaultVariants: { size: 'xl' as const } },
+    // The date field is a group, so it is outlined when something inside it has focus
+    inputDate: { slots: { base: 'rounded-xl has-focus-visible:outline-primary' }, variants: { variant: { outline: field } }, defaultVariants: { size: 'xl' as const } },
     textarea: { slots: { base: 'rounded-xl' }, variants: { variant: { outline: field } }, defaultVariants: { size: 'xl' as const } },
     pinInput: { slots: { base: 'rounded-xl' }, variants: { variant: { outline: field } } },
     select: {

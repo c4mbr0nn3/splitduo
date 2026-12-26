@@ -60,6 +60,7 @@
   --color-cta: var(--sd-cta);
   --color-cta-hover: var(--sd-cta-hover);
   --color-on-cta: var(--sd-on-cta);
+  --color-chart: var(--sd-chart);
 }
 
 :root {
@@ -100,6 +101,7 @@
   --sd-cta: #08201d;
   --sd-cta-hover: #1b4a43;
   --sd-on-cta: #f1faf7;
+  --sd-chart: #00695d;
 }
 
 .dark {
@@ -134,6 +136,8 @@
   --sd-cta: #2dd4bf;
   --sd-cta-hover: #6ee7d7;
   --sd-on-cta: #08201d;
+  /* Not the primary mint: that is also a person's color, and a chart bar would read as theirs */
+  --sd-chart: #abc8c1;
 }
 
 /* Set on body, not on a wrapper, so Android samples it for the nav bar.
@@ -143,6 +147,12 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Outside any layer, so it beats the library's utilities: they color a focused field's
+   or switch's outline at 25%, which is too faint to see (WCAG asks for 3:1). */
+:focus-visible {
+  outline-color: var(--ui-primary);
 }
 
 @layer base {

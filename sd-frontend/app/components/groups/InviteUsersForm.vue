@@ -1,24 +1,28 @@
 <template>
-  <div class="space-y-4">
-    <UFormField :label="$t('groups.emailAddress')">
-      <div class="flex gap-2">
-        <UInput
-          v-model="email"
-          type="email"
-          :placeholder="$t('groups.emailPlaceholder')"
-          class="w-full"
-          @keydown.enter.prevent="onInvite"
-        />
-        <UButton
-          icon="i-lucide-send"
-          :label="$t('groups.invite')"
-          :loading="isLoading"
-          :disabled="!isValidEmail"
-          @click="onInvite"
-        />
-      </div>
-    </UFormField>
-  </div>
+  <UFormField
+    :label="$t('groups.emailAddress')"
+    :help="isValidEmail ? undefined : $t('auth.validEmailRequired')"
+  >
+    <div class="flex flex-col gap-3 sm:flex-row sm:gap-2">
+      <UInput
+        v-model="email"
+        type="email"
+        :placeholder="$t('groups.emailPlaceholder')"
+        class="w-full"
+        @keydown.enter.prevent="onInvite"
+      />
+      <!-- The faded main button still reads as active on a light panel, so disabled is a grey one -->
+      <UButton
+        icon="i-lucide-send"
+        size="lg"
+        class="shrink-0 justify-center disabled:bg-accented disabled:text-muted disabled:opacity-100 sm:py-2"
+        :label="$t('groups.invite')"
+        :loading="isLoading"
+        :disabled="!isValidEmail"
+        @click="onInvite"
+      />
+    </div>
+  </UFormField>
 </template>
 
 <script setup lang="ts">

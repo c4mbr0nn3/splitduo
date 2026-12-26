@@ -234,7 +234,7 @@
     "pendingInvitations": "Inviti in Sospeso",
     "invited": "Invitato {date}",
     "pending": "In sospeso",
-    "singleton": "individuale",
+    "singleton": "Una persona",
     "aliasCount": "{count} sottogruppo | {count} sottogruppi",
     "inviteUserTitle": "Invita Utente",
     "loadingGroupDetails": "Caricamento dettagli gruppo...",
@@ -367,6 +367,9 @@
     "aliasShare": "vostra quota {amount}"
   },
   "members": {
+    "unassigned": "Senza sottogruppo",
+    "unassignedHint": "Le spese si dividono tra sottogruppi: queste persone restano escluse finché non vengono aggiunte a uno.",
+    "resendInvitation": "Invia di nuovo l'invito",
     "title": "Membri",
     "you": "Tu",
     "pendingInvitations": "Inviti in Sospeso",
@@ -399,7 +402,7 @@
     "removeMemberContent": "Questo membro verrà spostato in un nuovo sottogruppo individuale.",
     "remove": "Rimuovi",
     "noMembers": "Nessun membro",
-    "singleton": "individuale",
+    "singleton": "Una persona",
     "invited": "Invitato {date}",
     "pending": "In sospeso",
     "unnamedAlias": "Alias senza nome"
@@ -675,6 +678,7 @@
     "dismiss": "Ignora"
   },
   "stats": {
+    "share": "Quota",
     "title": "Statistiche",
     "monthlySpending": "Spese Mensili",
     "spending": "Spese",
@@ -774,21 +778,24 @@
   "settle": {
     "title": "Salda i conti",
     "titleForGroup": "Salda: {name}",
-    "loading": "Caricamento saldi...",
+    "loading": "Caricamento pagamenti...",
     "allSettled": "Tutto saldato",
     "allSettledSubtitle": "Nessuno deve nulla in questo gruppo",
-    "yourSettlements": "I tuoi saldi",
-    "otherSettlements": "Altri saldi",
+    "yourSettlements": "Da saldare: i tuoi",
+    "otherSettlements": "Da saldare: gli altri",
     "youOweLabel": "Devi a",
     "owedToYou": "Ti spetta",
     "someone": "qualcuno",
-    "summaryLine": "{count} saldi · {amount} in totale",
+    "summaryLine": "{count} pagamenti da saldare · {amount} in totale",
     "viewAll": "Vedi regolamenti",
     "historyTitle": "Regolamenti recenti",
     "historyEmpty": "Nessun regolamento registrato",
     "confirmTitle": "Conferma regolamento",
     "confirmSubtitle": "Verifica e registra questo pagamento",
     "recordSettlement": "Registra regolamento",
+    "recordAnother": "Registra un altro pagamento",
+    "record": "Registra",
+    "recordSubtitle": "Registra un pagamento già avvenuto",
     "fromLabel": "Da (pagante)",
     "toLabel": "A (beneficiario)",
     "selectFrom": "Seleziona chi ha pagato",
@@ -1037,6 +1044,7 @@
     "userFallback": "Utente"
   },
   "balance": {
+    "isOwed": "Da ricevere",
     "youreOwed": "Ti devono",
     "youOwe": "Devi",
     "settled": "In pari",

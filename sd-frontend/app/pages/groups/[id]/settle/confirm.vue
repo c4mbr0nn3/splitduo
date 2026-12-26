@@ -7,14 +7,13 @@
 
     <UiEmptyState
       v-else-if="loadError"
-      icon="i-lucide-users"
+      icon="i-lucide-circle-alert"
       :title="$t('groups.unableToLoad')"
     >
       <template #action>
         <UButton
-          color="primary"
-          variant="outline"
-          size="sm"
+          color="neutral"
+          variant="soft"
           @click="retryLoad"
         >
           {{ $t('groups.retry') }}
@@ -28,15 +27,13 @@
     >
       <div class="w-full max-w-2xl">
         <UiCardHeader
-          :title="$t('settle.confirmTitle')"
-          :subtitle="$t('settle.confirmSubtitle')"
+          :title="title"
+          :subtitle="subtitle"
           :back-to="`/groups/${groupId}/settle`"
+          size="lg"
           class="mb-6"
         />
-        <UCard
-          class="sd-surface w-full"
-          :ui="{ body: 'p-4 sm:p-6' }"
-        >
+        <UCard>
           <GroupsSettlementForm
             :group-id="groupId"
             :is-alias-mode="isAliasMode"
@@ -66,9 +63,10 @@ const groupId = String(route.params.id)
 const { t } = useI18n()
 const { user } = useAuth()
 const { createSettlement } = useSettlements(groupId)
-const { isAliasMode, fetchGroup } = useBalances(groupId)
+const { isAliasMode, group, fetchGroup } = useBalances(groupId)
 const { fetchGroupMembers } = useGroups()
 const { aliases, fetchAliases } = useAliases()
+const { registerPeople } = useGroupPeople(groupId)
 
 // Query params are optional prefill only — no validation/redirect when missing.
 const prefill = computed(() => ({
@@ -78,6 +76,14 @@ const prefill = computed(() => ({
   toAlias: typeof route.query.toAlias === 'string' ? route.query.toAlias : undefined,
   amount: Number(route.query.amount) || undefined,
 }))
+
+// Without a prefill there is nothing to confirm yet: the form starts empty
+const isPrefilled = computed(() => Object.values(prefill.value).some(Boolean))
+const title = computed(() => isPrefilled.value ? t('settle.confirmTitle') : t('settle.recordSettlement'))
+const subtitle = computed(() => {
+  const instruction = isPrefilled.value ? t('settle.confirmSubtitle') : t('settle.recordSubtitle')
+  return [group.value?.name, instruction].filter(Boolean).join(' · ')
+})
 
 const currentUserId = computed(() => user.value?.id || '')
 
@@ -91,6 +97,7 @@ const retryLoad = async () => {
   loadError.value = false
   isLoading.value = true
   await loadData()
+  await restoreLostFocus()
 }
 
 const loadData = async () => {
@@ -98,9 +105,12 @@ const loadData = async () => {
     await fetchGroup(groupId)
     if (isAliasMode.value) {
       await fetchAliases(groupId)
+      // A settlement needs finished subgroups, and those cover every member
+      registerPeople(aliases.value.flatMap(alias => alias.members ?? []).flatMap(member => member.id ?? []))
     }
     else {
       members.value = (await fetchGroupMembers(groupId)) ?? []
+      registerPeople(members.value.map(member => member.userId))
     }
   }
   catch {
@@ -135,6 +145,6 @@ const onCancel = () => {
 }
 
 useHead({
-  title: computed(() => t('settle.confirmTitle')),
+  title,
 })
 </script>

@@ -4,9 +4,9 @@
       :name="icon"
       :class="iconClass"
     />
-    <h3 class="mt-4 font-display text-xl font-semibold text-highlighted text-balance">
+    <h2 class="mt-4 font-display text-xl font-semibold text-highlighted text-balance">
       {{ title }}
-    </h3>
+    </h2>
     <p
       v-if="subtitle"
       class="mt-1 text-sm text-muted text-balance"

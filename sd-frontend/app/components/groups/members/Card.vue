@@ -1,22 +1,23 @@
 <template>
-  <UCard variant="outline">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3 min-w-0">
+  <UCard>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-3">
         <UserAvatar
           :user="member"
-          size="md"
+          size="lg"
           class="shrink-0"
+          aria-hidden="true"
         />
         <div class="min-w-0">
-          <p class="font-semibold text-primary truncate">
+          <p class="font-medium text-highlighted wrap-anywhere">
             {{ member.fullName || `${member.firstName} ${member.lastName || ''}`.trim() }}
           </p>
-          <p class="text-sm text-muted truncate">
+          <p class="text-sm text-muted wrap-anywhere">
             {{ member.email }}
           </p>
           <p
             v-if="member.aliasName"
-            class="text-sm text-secondary truncate"
+            class="text-sm text-toned wrap-anywhere"
           >
             {{ member.aliasName }}
           </p>
@@ -24,9 +25,8 @@
       </div>
       <UBadge
         variant="soft"
-        :color="member.role === 'admin' ? 'primary' : 'secondary'"
+        color="neutral"
         :label="member.role"
-        :icon="member.role === 'admin' ? 'i-lucide-crown' : 'i-lucide-user'"
         class="capitalize"
       />
     </div>
