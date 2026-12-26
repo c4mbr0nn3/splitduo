@@ -16,12 +16,12 @@ Set `SD_JWT_SECRET_KEY` **before** anyone enrols in two-factor authentication. T
 
 ## JWT tuning (optional)
 
-Defaults come from `appsettings.json`. Only if you need custom claims or a different expiry, override the defaults.
+The defaults work as they are. Override them only if you need custom claims or a different expiry. An empty or whitespace-only issuer or audience counts as unset. Changing either value signs everyone out.
 
 ```yaml
-SD_JWT_ISSUER: ""        # default: empty
-SD_JWT_AUDIENCE: ""      # default: empty
-SD_JWT_EXPIRES: 15       # minutes, default: 15
+SD_JWT_ISSUER: SplitDuo    # default: SplitDuo
+SD_JWT_AUDIENCE: SplitDuo  # default: SplitDuo
+SD_JWT_EXPIRES: 15         # minutes, default: 15
 ```
 
 ## Database

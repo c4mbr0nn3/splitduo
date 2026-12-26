@@ -81,7 +81,7 @@ EF interceptors: `AuditSaveChangesInterceptor` (auto CreatedAt/UpdatedAt), `Soft
 
 ## Auth & Security
 
-- JWT: 15-min access, 7-day refresh. Claims: sub (user GUID), email, firstName, lastName, role (GlobalRole int). Issuer/audience validation disabled.
+- JWT: 15-min access, 7-day refresh. Claims: sub (user GUID), email, firstName, lastName, role (GlobalRole int). Issuer and audience are always validated (bearer, refresh, 2FA challenge); `JwtOptionsSetup` resolves blank values to `SplitDuo`, so read them from `JwtOptions` only.
 - Refresh rotation: old token revoked on refresh, ReplacedByToken chain. Reuse of revoked token → all user tokens revoked. New login revokes all existing.
 - 2FA: TOTP + email codes (6-digit, 10-min) + backup codes (10, hashed). Login: password → RequiresTwoFactor flag → code → tokens.
 - Authorization: single `"SystemAdmin"` policy. Group membership checked in services, not policies.
