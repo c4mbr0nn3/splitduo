@@ -5,109 +5,171 @@
 :root { color-scheme: light; }
 .dark { color-scheme: dark; }
 
+/* `static` keeps every variable in the output even when no utility uses it:
+   Nuxt UI reads the scales and the charts read the person fills at runtime. */
 @theme static {
-  --font-sans: 'Geist', sans-serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Gabarito Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --color-green-50: #effdf5;
-  --color-green-100: #d9fbe8;
-  --color-green-200: #b3f5d1;
-  --color-green-300: #75edae;
-  --color-green-400: #00dc82;
-  --color-green-500: #00c16a;
-  --color-green-600: #00a155;
-  --color-green-700: #007f45;
-  --color-green-800: #016538;
-  --color-green-900: #0a5331;
-  --color-green-950: #052e16;
+  /* Neutral scale. Bottle green rather than grey: the ground carries the brand
+     hue, which leaves saturated color free to mean "a person". */
+  --color-bottle-50: #f2f8f6;
+  --color-bottle-100: #e3efeb;
+  --color-bottle-200: #d1e3dd;
+  --color-bottle-300: #a3bfb7;
+  --color-bottle-400: #86a89f;
+  --color-bottle-500: #5c7c74;
+  --color-bottle-600: #3c5a54;
+  --color-bottle-700: #22504a;
+  --color-bottle-800: #163b36;
+  --color-bottle-900: #0e2c28;
+  --color-bottle-950: #08201d;
+
+  --color-mint-50: #effcf9;
+  --color-mint-100: #cdf7ef;
+  --color-mint-200: #9deee1;
+  --color-mint-300: #6ee7d7;
+  --color-mint-400: #2dd4bf;
+  --color-mint-500: #0aa592;
+  --color-mint-600: #008575;
+  --color-mint-700: #00695d;
+  --color-mint-800: #06544b;
+  --color-mint-900: #0a453e;
+  --color-mint-950: #08201d;
+
+  /* One fill per person in a group, identical in both themes. Always under
+     `ink` text; never used for text, icons or decoration. The first four are
+     the website's; the rest alternate light and mid tones so that neighbours
+     stay apart for color-blind readers too. */
+  --color-person-1: #2dd4bf;
+  --color-person-2: #fb8c9b;
+  --color-person-3: #fbc540;
+  --color-person-4: #a5b0fb;
+  --color-person-5: #c0e86c;
+  --color-person-6: #e5722f;
+  --color-person-7: #b5defa;
+  --color-person-8: #b86fd0;
+  --color-ink: #08201d;
 }
 
-/* Slightly off-white background in light mode — less clinical than pure white */
-:root:not(.dark) {
-  --ui-bg: oklch(98.5% 0 0);
+/* Roles that Nuxt UI has no variable for */
+@theme inline {
+  --color-raised: var(--sd-raised);
+  --color-well: var(--sd-well);
+  --color-field: var(--sd-field);
+  --color-cta: var(--sd-cta);
+  --color-cta-hover: var(--sd-cta-hover);
+  --color-on-cta: var(--sd-on-cta);
 }
 
-/* Auth page — subtle radial halo from the primary color at the top */
-.sd-auth-layout {
-  background: radial-gradient(
-    ellipse at 50% -10%,
-    color-mix(in oklch, var(--ui-color-primary-200) 30%, transparent),
-    transparent 60%
-  );
+:root {
+  --ui-container: 72rem;
 }
 
-.dark .sd-auth-layout {
-  background: radial-gradient(
-    ellipse at 50% -10%,
-    color-mix(in oklch, var(--ui-color-primary-900) 40%, transparent),
-    transparent 60%
-  );
-}
+:root,
+.light {
+  --ui-bg: #f2f8f6;
+  --ui-bg-muted: #eaf4f0;
+  --ui-bg-elevated: #e3efeb;
+  --ui-bg-accented: #d1e3dd;
+  --ui-bg-inverted: #08201d;
 
-/* ---- Refined surface system ---- */
-:root:not(.dark) {
-  --sd-card-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.04);
-  --sd-card-shadow-hover: 0 6px 16px -4px rgba(0, 0, 0, 0.06);
-  --sd-surface-border: var(--ui-color-neutral-200);
-  --sd-surface-bg: #ffffff;
-  --sd-panel-bg: var(--ui-color-neutral-100);
+  --ui-text-highlighted: #08201d;
+  --ui-text: #1b3631;
+  --ui-text-toned: #3c5a54;
+  --ui-text-muted: #4b665f;
+  /* Same as muted: the app uses dimmed for dates and labels, which must stay readable. */
+  --ui-text-dimmed: #4b665f;
+  --ui-text-inverted: #f2f8f6;
+
+  --ui-border: #c6dad4;
+  --ui-border-muted: #d1e3dd;
+  --ui-border-accented: #a3bfb7;
+  --ui-border-inverted: #08201d;
+
+  --ui-primary: #00695d;
+  --ui-secondary: #3c5a54;
+  --ui-success: #1a6b2f;
+  --ui-error: #b3261e;
+  --ui-warning: #825000;
+  --ui-info: #2a56b0;
+
+  --sd-raised: #ffffff;
+  --sd-well: #ffffff;
+  --sd-field: #6b8880;
+  --sd-cta: #08201d;
+  --sd-cta-hover: #1b4a43;
+  --sd-on-cta: #f1faf7;
 }
 
 .dark {
-  --sd-card-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.3);
-  --sd-card-shadow-hover: 0 6px 20px -4px rgba(0, 0, 0, 0.4);
-  --sd-surface-border: var(--ui-color-neutral-800);
-  --sd-surface-bg: var(--ui-color-neutral-900);
-  --sd-panel-bg: var(--ui-color-neutral-900);
+  --ui-bg: #08201d;
+  --ui-bg-muted: #0b2622;
+  --ui-bg-elevated: #0e2c28;
+  --ui-bg-accented: #1d4741;
+  --ui-bg-inverted: #f1faf7;
+
+  --ui-text-highlighted: #f1faf7;
+  --ui-text: #d5e8e2;
+  --ui-text-toned: #abc8c1;
+  --ui-text-muted: #98b8af;
+  --ui-text-dimmed: #98b8af;
+  --ui-text-inverted: #08201d;
+
+  --ui-border: #22504a;
+  --ui-border-muted: #1d4741;
+  --ui-border-accented: #37685f;
+  --ui-border-inverted: #f1faf7;
+
+  --ui-primary: #2dd4bf;
+  --ui-secondary: #abc8c1;
+  --ui-success: #8fdc7c;
+  --ui-error: #ff8a75;
+  --ui-warning: #f0b856;
+  --ui-info: #8fc0ff;
+
+  --sd-raised: #163b36;
+  --sd-well: #08201d;
+  --sd-field: #6a9389;
+  --sd-cta: #2dd4bf;
+  --sd-cta-hover: #6ee7d7;
+  --sd-on-cta: #08201d;
 }
 
-/* Subtle page background — less sterile than flat white/dark.
-   Applied to body (not a wrapper) so Android samples it for the nav bar. */
-:root:not(.dark) body {
-  background-color: color-mix(in oklch, var(--ui-color-neutral-100) 30%, var(--ui-bg));
-}
-.dark body {
-  background-color: color-mix(in oklch, var(--ui-color-neutral-950) 40%, var(--ui-bg));
-}
-
-/* Tabular numbers globally for money alignment */
+/* Set on body, not on a wrapper, so Android samples it for the nav bar.
+   Tabular numbers keep money columns aligned. */
 body {
+  background-color: var(--ui-bg);
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* ---- Utilities (plain CSS, Tailwind v4 compatible) ---- */
-.sd-surface {
-  background-color: var(--sd-surface-bg) !important;
-  border-color: var(--sd-surface-border) !important;
-  box-shadow: var(--sd-card-shadow) !important;
-  border-radius: 0.75rem;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ui-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+
+    /* A frozen spinner reads as a hang, so progress indicators keep turning. */
+    .animate-spin {
+      animation-duration: 1s !important;
+      animation-iteration-count: infinite !important;
+    }
+  }
 }
 
-.sd-surface-hover {
-  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
-}
-.sd-surface-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sd-card-shadow-hover) !important;
-}
-
-.sd-tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-.sd-fade-in {
-  animation: sd-fade-in 0.2s ease-out both;
-}
-
-.sd-stagger > * {
-  animation: sd-fade-in 0.25s ease-out both;
-}
-.sd-stagger > *:nth-child(1) { animation-delay: 0ms; }
-.sd-stagger > *:nth-child(2) { animation-delay: 50ms; }
-.sd-stagger > *:nth-child(3) { animation-delay: 100ms; }
-.sd-stagger > *:nth-child(4) { animation-delay: 150ms; }
-.sd-stagger > *:nth-child(5) { animation-delay: 200ms; }
-.sd-stagger > *:nth-child(6) { animation-delay: 250ms; }
-
+/* Cross-fade between sibling views (tabs) */
 .sd-fade-enter-active,
 .sd-fade-leave-active {
   transition: opacity 0.15s ease;
@@ -117,24 +179,11 @@ body {
   opacity: 0;
 }
 
-@keyframes sd-fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+/* ---- Legacy classes, removed once the last screen has moved to the new system ---- */
+.sd-surface {
+  background-color: var(--ui-bg-elevated);
+  border-radius: 1.5rem;
 }
-
-/* Honor reduced-motion: collapse all custom motion to static */
-@media (prefers-reduced-motion: reduce) {
-  .sd-fade-in,
-  .sd-stagger > * {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-  .sd-surface,
-  .sd-surface-hover,
-  .sd-fade-enter-active,
-  .sd-fade-leave-active {
-    transition: none;
-    transform: none;
-  }
+.sd-tabular {
+  font-variant-numeric: tabular-nums;
 }

@@ -1,13 +1,14 @@
 <template>
-  <div class="space-y-2">
-    <div class="flex items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h1 class="text-xl font-semibold text-highlighted truncate max-w-[16rem] sm:max-w-none">
-          {{ group?.name || $t('groups.groupDetails') }}
-        </h1>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
+  <div>
+    <!-- Top-aligned so a name that wraps keeps the buttons on its first line -->
+    <UiCardHeader
+      :title="group?.name || $t('groups.groupDetails')"
+      :size="isLongName ? 'md' : 'lg'"
+      back-to="/groups"
+    >
+      <template #actions>
         <GroupsActionsDropdown
+          class="shrink-0"
           :group="group"
           :is-exporting="isExporting"
           :is-deleting="isDeletingGroup"
@@ -17,44 +18,48 @@
           @archive="onArchive"
           @unarchive="onUnarchive"
         />
-      </div>
-    </div>
+      </template>
+    </UiCardHeader>
 
     <p
       v-if="group?.description"
-      class="text-sm text-muted"
+      class="mt-2 max-w-2xl text-sm text-toned wrap-break-word line-clamp-2"
     >
       {{ group.description }}
     </p>
 
-    <div class="flex flex-wrap items-center gap-2 pt-1">
+    <nav
+      v-if="group"
+      class="mt-3 flex flex-wrap items-center gap-2"
+    >
       <UButton
-        v-if="group?.memberCount"
+        v-if="group.memberCount"
         variant="soft"
+        color="neutral"
         icon="i-lucide-users"
         size="xs"
         :label="t('groups.memberCount', { count: Number(group.memberCount) }, Number(group.memberCount))"
-        @click="navigateTo(`/groups/${group.id}/members`)"
+        :to="`/groups/${group.id}/members`"
       />
 
       <UButton
-        v-if="group"
         variant="soft"
+        color="neutral"
         icon="i-lucide-repeat"
         size="xs"
         :label="$t('recurring.title')"
-        @click="navigateTo(`/groups/${group.id}/recurring`)"
+        :to="`/groups/${group.id}/recurring`"
       />
 
-      <template v-if="group?.useAliases">
+      <template v-if="group.useAliases">
         <UButton
-          v-if="group?.aliasSetupFinalized && aliasCount !== null"
+          v-if="group.aliasSetupFinalized && aliasCount !== null"
           variant="soft"
           color="neutral"
           icon="i-lucide-layers"
           size="xs"
           :label="$t('groups.aliasCount', { count: aliasCount }, aliasCount)"
-          @click="navigateTo(`/groups/${group.id}/members`)"
+          :to="`/groups/${group.id}/members`"
         />
         <UBadge
           v-else
@@ -64,7 +69,7 @@
           :label="$t('groups.aliasPending')"
         />
       </template>
-    </div>
+    </nav>
   </div>
 </template>
 
@@ -96,6 +101,10 @@ const { deleteGroup: deleteGroupAPI } = useGroups()
 const modal = useModal()
 
 const isDeletingGroup = ref(false)
+
+// The large title fits about 15 characters per line on a phone, so a longer
+// name steps down a size to stay within three lines.
+const isLongName = computed(() => (props.group?.name?.length ?? 0) > 32)
 
 const onExport = () => {
   emit('export')

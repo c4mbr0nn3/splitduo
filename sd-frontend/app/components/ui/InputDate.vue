@@ -4,6 +4,8 @@
     :model-value="calendarValue"
     :size="size"
     :disabled="disabled"
+    :role="label ? 'group' : undefined"
+    :aria-label="label"
     class="w-full"
     @update:model-value="calendarValue = ($event as typeof calendarValue)"
   >
@@ -14,6 +16,7 @@
           color="neutral"
           variant="ghost"
           size="xs"
+          :aria-label="label ? `${label}: ${$t('common.selectDate')}` : $t('common.selectDate')"
           :disabled="disabled"
         />
         <template #content>
@@ -33,9 +36,12 @@ import { parseDate } from '@internationalized/date'
 interface Props {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
   disabled?: boolean
+  /** Name of the field for assistive technology, which otherwise hears only month, day, year */
+  label?: string
 }
 withDefaults(defineProps<Props>(), {
   size: 'md',
+  label: undefined,
 })
 
 const modelValue = defineModel<string | null>({ default: null })

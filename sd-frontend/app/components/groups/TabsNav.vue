@@ -3,7 +3,7 @@
     v-model="activeTab"
     :content="false"
     :items="items"
-    class="mb-4"
+    class="w-full sm:w-80"
   />
 </template>
 

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { Group } from '~/types/domain'
 import { buildSettleUpUrl } from '~/utils/settle'
-import { formatCurrency } from '~/utils/currency'
 
 const isOpen = defineModel<boolean>('open', { default: false })
 
@@ -34,20 +33,6 @@ watch(isOpen, async (open) => {
     isLoadingGroups.value = false
   }
 })
-
-const balanceColor = (group: Group) => {
-  const netBalance = Number(group.netBalance)
-  if (netBalance > 0) return 'success'
-  if (netBalance < 0) return 'error'
-  return 'neutral'
-}
-
-const balanceLabel = (group: Group) => {
-  const balance = Number(group.netBalance)
-  if (balance > 0) return t('groups.owed', { amount: formatCurrency(balance) })
-  if (balance < 0) return t('groups.owes', { amount: formatCurrency(Math.abs(balance)) })
-  return t('groups.settled')
-}
 
 const onSelectGroup = async (group: Group) => {
   if (isSelecting.value) return
@@ -105,33 +90,29 @@ const onSelectGroup = async (group: Group) => {
         :title="t('dashboard.noGroupsTitle')"
         :subtitle="t('dashboard.noGroupsSubtitle')"
       />
-      <div
+      <ul
         v-else
-        class="space-y-2"
+        class="-mb-3 divide-y divide-default"
       >
-        <UButton
+        <li
           v-for="group in groups"
           :key="group.id"
-          variant="outline"
-          color="neutral"
-          size="lg"
-          block
-          class="justify-start"
-          :loading="isSelecting"
-          :disabled="isSelecting"
-          icon="i-lucide-users"
-          @click="onSelectGroup(group)"
         >
-          <span class="flex-1 min-w-0 truncate text-left">{{ group.name }}</span>
-          <UBadge
-            :color="balanceColor(group)"
-            variant="subtle"
-            size="sm"
-            class="shrink-0 font-semibold sd-tabular"
-            :label="balanceLabel(group)"
-          />
-        </UButton>
-      </div>
+          <UButton
+            variant="ghost"
+            color="neutral"
+            block
+            class="-mx-3 min-h-16 w-[calc(100%+1.5rem)] justify-start gap-3 rounded-2xl px-3 text-base"
+            trailing-icon="i-lucide-chevron-right"
+            :loading="isSelecting"
+            :disabled="isSelecting"
+            @click="onSelectGroup(group)"
+          >
+            <span class="min-w-0 flex-1 truncate text-left">{{ group.name }}</span>
+            <DashboardGroupBalance :net-balance="group.netBalance" />
+          </UButton>
+        </li>
+      </ul>
     </template>
   </UModal>
 </template>

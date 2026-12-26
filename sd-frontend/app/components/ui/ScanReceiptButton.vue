@@ -1,9 +1,8 @@
 <template>
   <UButton
     icon="i-lucide-scan-line"
-    size="sm"
-    class="px-2.5"
-    color="primary"
+    size="lg"
+    color="neutral"
     variant="soft"
     :aria-label="$t('expenses.scanReceipt')"
     :title="$t('expenses.scanReceipt')"

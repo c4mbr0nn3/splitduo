@@ -18,6 +18,17 @@ export interface ModalOptions {
 }
 
 /**
+ * The element to focus again once the dialog closes. A dialog opened from a menu
+ * would otherwise return focus to the menu item, which is gone by then, so the
+ * button that opened the menu takes its place (the menu is labelled by it).
+ */
+function findMenuTrigger(): HTMLElement | null {
+  const menu = document.activeElement?.closest('[role="menu"]')
+  const triggerId = menu?.getAttribute('aria-labelledby')
+  return triggerId ? document.getElementById(triggerId) : null
+}
+
+/**
  * Composable for programmatically controlling modals
  * Provides convenience methods for common dialog types
  */
@@ -46,6 +57,7 @@ export default function useModal() {
         cancelColor: 'neutral',
         loading: false,
         ...options,
+        returnFocusTo: findMenuTrigger(),
       })
       return result as boolean | null
     }

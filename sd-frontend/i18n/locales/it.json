@@ -18,7 +18,8 @@
     "updated": "Aggiornato",
     "selectDate": "Seleziona data",
     "required": "è obbligatorio",
-    "refresh": "Aggiorna"
+    "refresh": "Aggiorna",
+    "actions": "Azioni"
   },
   "auth": {
     "login": "Accedi",
@@ -296,7 +297,18 @@
     "zoom": "Ingrandisci",
     "close": "Chiudi",
     "scanReceipt": "Scansiona Ricevuta",
-    "scan": { "title": "Scansione ricevuta", "preparing": "Preparazione immagine…", "analyzing": "Analisi della ricevuta con AI…", "analyzingHint": "Di solito richiede qualche secondo.", "success": "Ricevuta analizzata", "successHint": "Apertura del modulo spesa…", "errorTitle": "Impossibile scansionare la ricevuta", "errorHint": "Verifica che la foto sia nitida e ben illuminata, poi riprova.", "cancel": "Annulla", "imageAlt": "Foto della ricevuta in scansione" },
+    "scan": {
+      "title": "Scansione ricevuta",
+      "preparing": "Preparazione immagine…",
+      "analyzing": "Analisi della ricevuta con AI…",
+      "analyzingHint": "Di solito richiede qualche secondo.",
+      "success": "Ricevuta analizzata",
+      "successHint": "Apertura del modulo spesa…",
+      "errorTitle": "Impossibile scansionare la ricevuta",
+      "errorHint": "Verifica che la foto sia nitida e ben illuminata, poi riprova.",
+      "cancel": "Annulla",
+      "imageAlt": "Foto della ricevuta in scansione"
+    },
     "you": "Tu",
     "peopleCount": "{count} persone",
     "splitAmong": "Diviso tra: {names}",
@@ -348,7 +360,11 @@
       "deleteButton": "Elimina ricevuta",
       "download": "Scarica",
       "hasAttachments": "Ha ricevute allegate"
-    }
+    },
+    "paidByYou": "Hai pagato tu",
+    "paidByName": "Ha pagato {name}",
+    "yourShare": "la tua quota {amount}",
+    "aliasShare": "vostra quota {amount}"
   },
   "members": {
     "title": "Membri",
@@ -665,8 +681,8 @@
     "paidByMember": "Pagato da ciascun membro",
     "spendingByCategory": "Spese per categoria",
     "expenseCount": "Numero Spese",
-    "groupTotal": "Totale Gruppo",
-    "settleUp": "Pareggia",
+    "groupTotal": "Totale gruppo",
+    "settleUp": "Regola conti",
     "noStatsAvailable": "Nessuna statistica disponibile",
     "noStatsSubtitle": "Aggiungi alcune spese per vedere le statistiche del gruppo",
     "memberBalances": "Saldo Membri",
@@ -677,12 +693,13 @@
     "owes": "Deve",
     "yourNetBalance": "Il Tuo Saldo Netto",
     "yourAlias": "Il Tuo Sottogruppo ({name})",
-    "youPaid": "Hai Pagato",
+    "youPaid": "Hai pagato",
     "youOwe": "Devi",
-    "aliasPaid": "Sottogruppo ha Pagato",
+    "aliasPaid": "Il sottogruppo ha pagato",
     "aliasOwes": "Sottogruppo Deve",
     "you": "tu",
-    "loading": "Caricamento statistiche..."
+    "loading": "Caricamento statistiche...",
+    "whoPaid": "Chi ha pagato"
   },
   "recurring": {
     "title": "Spese ricorrenti",
@@ -739,8 +756,8 @@
     "presetEveryTwoWeeks": "Ogni 2 settimane",
     "presetMonthly": "Mensile",
     "presetCustom": "Personalizzato",
-      "presetEveryNMonths": "Ogni N mesi",
-      "modeEveryNWeeks": "Ogni N settimane",
+    "presetEveryNMonths": "Ogni N mesi",
+    "modeEveryNWeeks": "Ogni N settimane",
     "weekdayMon": "Lun",
     "weekdayTue": "Mar",
     "weekdayWed": "Mer",
@@ -766,7 +783,7 @@
     "owedToYou": "Ti spetta",
     "someone": "qualcuno",
     "summaryLine": "{count} saldi · {amount} in totale",
-    "viewAll": "Vedi i saldi",
+    "viewAll": "Vedi regolamenti",
     "historyTitle": "Regolamenti recenti",
     "historyEmpty": "Nessun regolamento registrato",
     "confirmTitle": "Conferma regolamento",
@@ -1018,5 +1035,12 @@
   },
   "layout": {
     "userFallback": "Utente"
+  },
+  "balance": {
+    "youreOwed": "Ti devono",
+    "youOwe": "Devi",
+    "settled": "In pari",
+    "aliasOwed": "Devono a {name}",
+    "aliasOwes": "{name} deve"
   }
 }

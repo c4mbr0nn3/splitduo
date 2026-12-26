@@ -1,166 +1,141 @@
 <template>
-  <UCard
-    class="sd-surface"
-    :class="isSettlement ? '' : 'sd-surface-hover cursor-pointer'"
-    :ui="{ body: isSettlement ? 'p-3 sm:p-3.5' : 'p-4 sm:p-5' }"
+  <div
+    class="flex items-start pe-2 sm:pe-3 transition-colors"
+    :class="isSettlement ? '' : 'hover:bg-muted'"
   >
     <component
       :is="isSettlement ? 'div' : NuxtLink"
       v-bind="isSettlement ? {} : { to: `/groups/${expense.groupId}/expenses/${expense.id}/edit` }"
-      class="block"
+      class="flex min-w-0 flex-1 items-start gap-3 rounded-2xl py-2.5 sm:py-3 ps-4 pe-2 sm:ps-6 focus-visible:-outline-offset-2"
     >
-      <!-- Settlement: compact ledger entry -->
-      <template v-if="isSettlement">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2 min-w-0">
-            <h3
-              v-if="settlementHasReceiver"
-              class="flex items-center min-w-0 text-base font-medium text-highlighted"
-            >
-              <span class="truncate">{{ settlementFromName }}</span>
-              <UIcon
-                name="i-lucide-arrow-right"
-                class="size-4 shrink-0 text-muted self-center mx-0.5"
-                aria-hidden="true"
-              />
-              <span class="truncate">{{ settlementToName }}</span>
-            </h3>
-            <h3
-              v-else
-              class="text-base font-medium text-highlighted truncate"
-            >
-              {{ expense.title }}
-            </h3>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span class="text-lg font-semibold sd-tabular text-highlighted">
-              {{ formatCurrency(expense.amount) }}
-            </span>
-            <span
-              v-if="canWrite"
-              @click.stop
-            >
-              <UiButtonDropdown
-                icon-only
-                dropdown-icon="i-lucide-ellipsis-vertical"
-                size="md"
-                square
-                variant="ghost"
-                color="neutral"
-                :items="dropdownItems"
-                :disabled="isDeletingExpense"
-              />
-            </span>
-          </div>
+      <UserAvatar
+        :user="payer"
+        :person-slot="personSlot(expense.paidByUserId)"
+        size="lg"
+        class="mt-0.5 shrink-0"
+        aria-hidden="true"
+      />
+
+      <div class="min-w-0 flex-1">
+        <!-- The bases are in rem, so with enlarged text the amount drops below the title instead of squeezing it out -->
+        <div class="flex flex-wrap items-baseline justify-end gap-x-3">
+          <h3
+            v-if="isSettlement && settlementHasReceiver"
+            class="flex min-w-0 flex-[1_1_8rem] items-center gap-1.5 text-base leading-6 font-medium text-highlighted"
+          >
+            <span class="max-w-1/2 shrink-0 truncate">{{ settlementFromName }}</span>
+            <UIcon
+              name="i-lucide-arrow-right"
+              class="size-4 shrink-0 text-muted"
+              aria-hidden="true"
+            />
+            <span class="truncate">{{ settlementToName }}</span>
+          </h3>
+          <h3
+            v-else
+            class="flex-[1_1_8rem] truncate text-base leading-6 font-medium text-highlighted"
+          >
+            {{ expense.title }}
+          </h3>
+          <span class="shrink-0 font-semibold tabular-nums text-highlighted">
+            {{ formatCurrency(expense.amount) }}
+          </span>
         </div>
-        <div class="flex flex-wrap items-center gap-2 mt-1.5">
-          <p class="text-xs text-dimmed">
-            {{ formattedDate }}
-          </p>
+
+        <!-- Phones: payer and share, then the details on a line of their own.
+             From sm up all three sit on one line. -->
+        <div class="flex flex-wrap items-center gap-x-3 text-sm/4.5 text-toned sm:mt-0.5 sm:text-sm sm:flex-nowrap">
           <UBadge
-            color="info"
-            variant="subtle"
+            v-if="isSettlement"
+            color="neutral"
+            variant="soft"
             size="sm"
             icon="i-lucide-arrow-right-left"
           >
             {{ t('expenses.settlementBadge') }}
           </UBadge>
-          <UBadge
-            v-if="paymentModeName"
-            color="neutral"
-            variant="outline"
-            size="sm"
-          >
-            {{ paymentModeName }}
-          </UBadge>
-        </div>
-      </template>
+          <span
+            v-else
+            class="min-w-0 flex-[1_1_4rem] truncate text-xs/4.5 sm:flex-none sm:text-sm"
+          >{{ payerLabel }}</span>
 
-      <!-- Expense -->
-      <template v-else>
-        <!-- Row 1: date + payer · amount -->
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <p class="text-xs text-dimmed">
-              {{ formattedDate }}
-            </p>
-            <p class="text-sm text-muted mt-0.5">
-              {{ payerName }}
-            </p>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
+          <span
+            v-if="shareLabel"
+            class="max-w-full shrink-0 text-xs tabular-nums sm:order-last"
+          >{{ shareLabel }}</span>
+
+          <!-- From sm up this is one line high: details that do not fit wrap out of
+               sight whole, so none is cut in half. Most useful first. -->
+          <div
+            class="flex min-h-4 min-w-0 flex-wrap items-center gap-x-3 text-xs/4 text-muted sm:h-4 sm:flex-1 sm:overflow-hidden"
+            :class="isSettlement ? 'flex-1' : 'basis-full sm:basis-0'"
+          >
+            <span>{{ formattedDate }}</span>
             <span
-              class="size-2 rounded-full"
-              :class="youOwe ? 'bg-error' : 'bg-success'"
-              aria-hidden="true"
-            />
-            <span class="text-lg font-semibold sd-tabular text-highlighted">
-              {{ formatCurrency(expense.amount) }}
+              v-if="categoryName"
+              class="flex items-center gap-1"
+            >
+              <UIcon
+                :name="categoryIcon"
+                class="size-3.5 shrink-0"
+                aria-hidden="true"
+              />
+              {{ categoryName }}
             </span>
-          </div>
-        </div>
-
-        <!-- Row 2: title -->
-        <h3 class="text-base font-medium text-highlighted mt-2 truncate">
-          {{ expense.title }}
-        </h3>
-
-        <!-- Row 3: metadata -->
-        <div class="flex flex-wrap items-center gap-2 mt-3">
-          <UBadge
-            :color="categoryColor"
-            variant="subtle"
-            size="sm"
-          >
-            {{ categoryName }}
-          </UBadge>
-          <UBadge
-            v-if="paymentModeName"
-            color="neutral"
-            variant="outline"
-            size="sm"
-          >
-            {{ paymentModeName }}
-          </UBadge>
-          <UBadge
-            v-if="attachmentCount > 0"
-            color="neutral"
-            variant="outline"
-            size="sm"
-            icon="i-lucide-paperclip"
-            :title="t('expenses.attachments.hasAttachments')"
-          >
-            {{ attachmentCount }}
-          </UBadge>
-          <div class="w-full">
             <span
-              class="text-xs text-dimmed truncate max-w-[12rem] sm:max-w-[16rem]"
+              v-if="attachmentCount > 0"
+              class="flex items-center gap-1"
+              :title="t('expenses.attachments.hasAttachments')"
+            >
+              <UIcon
+                name="i-lucide-paperclip"
+                class="size-3.5 shrink-0"
+                aria-hidden="true"
+              />
+              <span class="sr-only">{{ t('expenses.attachments.hasAttachments') }}</span>
+              {{ attachmentCount }}
+            </span>
+            <span
+              v-if="paymentModeName"
+              class="hidden sm:inline"
+            >{{ paymentModeName }}</span>
+            <!-- Subgroup names rarely fit a phone, so there they shrink to a count -->
+            <span
+              v-if="!isSettlement && isAliasSplit"
+              class="flex items-center gap-1 sm:hidden"
               :title="splitLabel"
             >
-              {{ splitLabel }}
+              <UIcon
+                name="i-lucide-layers"
+                class="size-3.5 shrink-0"
+                aria-hidden="true"
+              />
+              <span aria-hidden="true">{{ splitCount }}</span>
+              <span class="sr-only">{{ splitLabel }}</span>
             </span>
+            <span
+              v-if="!isSettlement"
+              class="hidden min-w-16 flex-1 truncate sm:block"
+              :title="splitLabel"
+            >{{ splitLabel }}</span>
           </div>
         </div>
-      </template>
+      </div>
     </component>
-    <div
-      v-if="!isSettlement && canWrite"
-      class="flex items-center justify-end -mt-2"
-    >
-      <span @click.stop>
-        <UiButtonDropdown
-          icon-only
-          dropdown-icon="i-lucide-ellipsis-vertical"
-          size="md"
-          square
-          variant="ghost"
-          color="neutral"
-          :items="dropdownItems"
-          :disabled="isDeletingExpense"
-        />
-      </span>
-    </div>
-  </UCard>
+
+    <UiButtonDropdown
+      v-if="canWrite"
+      class="mt-1.5 sm:mt-2 shrink-0"
+      icon-only
+      dropdown-icon="i-lucide-ellipsis-vertical"
+      :menu-label="`${t('common.actions')}: ${expense.title}`"
+      size="sm"
+      variant="ghost"
+      color="neutral"
+      :items="dropdownItems"
+      :disabled="isDeletingExpense"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -177,15 +152,19 @@ interface Props {
   currentUser?: User | null
   currentUserAliasId?: string | null
   aliases?: DeepReadonly<Alias[]>
+  /** Short name that is unambiguous in this group; the full name is used without it */
+  payerName?: string
 }
 const props = withDefaults(defineProps<Props>(), {
   currentUser: null,
+  payerName: undefined,
 })
 
 const { getCategoryName } = useCategories()
 const { getPaymentModeName } = usePaymentModes()
 const modal = useModal()
 const { canWrite } = useGroupAccess(() => props.expense.groupId)
+const { personSlot } = useGroupPeople(() => props.expense.groupId)
 const { deleteExpense: deleteExpenseApi } = useExpenses(props.expense.groupId)
 
 const isDeletingExpense = ref(false)
@@ -196,8 +175,10 @@ const categoryName = computed(() => {
   return getCategoryName(Number(props.expense.categoryId))
 })
 
+// "Other" says nothing about how it was paid, and repeats next to the category "Other"
 const paymentModeName = computed(() => {
-  return getPaymentModeName(Number(props.expense.paymentModeId))
+  const name = getPaymentModeName(Number(props.expense.paymentModeId))
+  return name.toLowerCase() === 'other' ? '' : name
 })
 
 const isSettlement = computed(() => Number(props.expense.expenseTypeId) === 1)
@@ -217,40 +198,41 @@ const formattedDate = computed(() => {
   return formatDateString(props.expense.expenseDate)
 })
 
-const categoryColor = computed(() => {
-  const colors: Record<string, string> = {
-    groceries: 'success',
-    transportation: 'primary',
-    utilities: 'warning',
-    entertainment: 'secondary',
-    health: 'error',
-    education: 'info',
-    travel: 'secondary',
-    shopping: 'error',
-    housing: 'warning',
-    dining: 'warning',
-    other: 'neutral',
-    settlement: 'info',
-  }
-  return (colors[categoryName.value.toLowerCase()] || colors.other) as 'success' | 'error' | 'primary' | 'secondary' | 'info' | 'warning' | 'neutral'
-})
+const CATEGORY_ICONS: Record<string, string> = {
+  groceries: 'i-lucide-shopping-basket',
+  transportation: 'i-lucide-car',
+  utilities: 'i-lucide-plug',
+  entertainment: 'i-lucide-ticket',
+  health: 'i-lucide-heart-pulse',
+  education: 'i-lucide-graduation-cap',
+  travel: 'i-lucide-plane',
+  shopping: 'i-lucide-shopping-bag',
+  housing: 'i-lucide-house',
+  dining: 'i-lucide-utensils',
+}
 
-const youOwe = computed(() => {
-  if (props.currentUserAliasId && props.aliases?.length) {
-    const myAlias = props.aliases.find(a => a.id === props.currentUserAliasId)
-    const paidByMyAlias = myAlias?.members?.some(m => m.id === props.expense.paidByUserId)
-    return !paidByMyAlias
-  }
-  return props.currentUser && props.expense.paidByUserId !== props.currentUser.id
-})
+const categoryIcon = computed(() => CATEGORY_ICONS[categoryName.value.toLowerCase()] ?? 'i-lucide-tag')
 
-const payerName = computed(() => {
-  if (props.expense.paidByUserId === props.currentUser?.id) return t('expenses.you')
-  return `${props.expense.paidByUser.firstName} ${props.expense.paidByUser.lastName}`
+const payer = computed(() => ({ ...props.expense.paidByUser, id: props.expense.paidByUserId }))
+
+const payerLabel = computed(() => {
+  if (props.expense.paidByUserId === props.currentUser?.id) return t('expenses.paidByYou')
+  const { firstName, lastName } = props.expense.paidByUser
+  return t('expenses.paidByName', { name: props.payerName ?? `${firstName} ${lastName ?? ''}`.trim() })
 })
 
 const isAliasSplit = computed(() => {
   return Array.isArray(props.expense.aliasSplits) && props.expense.aliasSplits.length > 0
+})
+
+// What this expense costs the reader; empty when they have no part in it
+const shareLabel = computed(() => {
+  if (isSettlement.value) return ''
+  const share = isAliasSplit.value
+    ? props.expense.aliasSplits?.find(split => split.aliasId === props.currentUserAliasId)?.splitAmount
+    : props.expense.splits.find(split => split.userId === props.currentUser?.id)?.splitAmount
+  if (!Number(share)) return ''
+  return t(isAliasSplit.value ? 'expenses.aliasShare' : 'expenses.yourShare', { amount: formatCurrency(share ?? 0) })
 })
 
 const splitCount = computed(() => {
@@ -309,7 +291,6 @@ const dropdownItems = computed(() => {
     items.push({
       label: t('expenses.edit'),
       icon: 'i-lucide-edit-2',
-      color: 'info',
       onSelect: navigateToEdit,
     })
     items.push({
