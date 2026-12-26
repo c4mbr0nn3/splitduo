@@ -42,7 +42,7 @@ Vitest + happy-dom + @vue/test-utils + @nuxt/test-utils. No E2E (Playwright excl
 
 - Nuxt 4 (`^4.4.8`), Nuxt UI v4 (`^4.9.0`), TailwindCSS v4, **TypeScript** (`strict: true`, `verbatimModuleSyntax: true`)
 - Icons: Lucide + Simple Icons (`@iconify-json/*`)
-- ApexCharts (`apexcharts` + `vue3-apexcharts`) — group statistics charting. Tree-shaken via `vue3-apexcharts/core` in `plugins/apexcharts.client.ts`: only `bar` + `donut` chart types and `legend` + `toolbar` features are imported. Add new chart types/features there if a chart needs them.
+- ApexCharts (`apexcharts` + `vue3-apexcharts`) — group statistics charting. Tree-shaken via `vue3-apexcharts/core` in `plugins/apexcharts.client.ts`: only the `bar` chart type and the `toolbar` feature are imported. Add new chart types/features there if a chart needs them.
 - PWA (`@vite-pwa/nuxt`) — installable app, offline support, auto-update
 - uqr — QR code generation for 2FA
 - `openapi-typescript` — generates `app/types/api.d.ts` from OpenAPI spec (dev-only, zero runtime cost)
@@ -51,12 +51,12 @@ Vitest + happy-dom + @vue/test-utils + @nuxt/test-utils. No E2E (Playwright excl
 ## Structure
 
 - `app/types/` — `api.d.ts` (generated from OpenAPI spec via `pnpm gen:api`), `domain.ts` (friendlier aliases + envelope types + alias-mode unions + hand-write exceptions for `ImportAnalysis`/`KeyValue`/`BalanceSummary`/`BalanceSuggestion`)
-- `app/components/` — auto-imported, folder nesting = name prefix (`groups/ExpenseCard.vue` → `<GroupsExpenseCard />`). Subfolders: `admin/`, `button/`, `dashboard/`, `expenses/`, `groups/` (+ `members/`), `layout/`, `ui/` (primitives)
-- `app/composables/` — `api/base.ts` (useApi, incl. `getBlob` for binary downloads), `auth/` (useAuth, useAuthToken, use2FA), `resources/` (one per entity, incl. `useAliases`), `ui/` (useModal, useChartTheme), `utils/` (useNotifications, useErrorHandling, usePagination, useDebounceSearch), `index.ts` (barrel)
+- `app/components/` — auto-imported, folder nesting = name prefix (`groups/ExpenseCard.vue` → `<GroupsExpenseCard />`). Subfolders: `admin/`, `auth/`, `dashboard/`, `expenses/`, `groups/` (+ `members/`), `layout/`, `push/`, `recurring/`, `settings/`, `system/`, `ui/` (primitives)
+- `app/composables/` — `api/base.ts` (useApi, incl. `getBlob` for binary downloads), `auth/` (useAuth, useAuthToken, use2FA), `resources/` (one per entity, incl. `useAliases`, `useGroupPeople`), `ui/` (useModal, useChartTheme), `utils/` (useNotifications, useErrorHandling, usePagination, useDebounceSearch), `index.ts` (barrel)
 - `app/pages/` — file-based routing, nested folders = nested routes
 - `app/middleware/` — `auth.ts` (redirect to / if not authenticated), `admin.ts` (redirect to /dashboard if not admin)
 - `app/plugins/` — `auth.client.ts` (restores auth state on app start), `auth-refresh.client.ts` (proactive token refresh: timer + visibilitychange), `apexcharts.client.ts` (registers ApexCharts globally)
-- `app/utils/` — currency, date, enumUtils, jwt, userRoles, withMinDuration
+- `app/utils/` — currency, date, enumUtils, jwt, userRoles, withMinDuration, personColor, balanceTone, restoreLostFocus, focusFirstError
 
 ## API Layer
 
@@ -105,33 +105,79 @@ The frontend is fully TypeScript — no `.js`/`.jsx` source files. `tsconfig` (N
 - **`useState`/`useCookie`** need explicit generics when the initial value is `null` — `useState<User | null>('user', () => null)`, `useCookie<string | null>('auth-token', ...)`
 - **Run `pnpm typecheck`** before considering any frontend task done (in addition to `pnpm lint:fix`)
 
-## Styling
+## Design System
 
-- TailwindCSS v4 via Nuxt UI. Theme: primary=teal, secondary=rose, neutral=zinc (`app.config.ts`). Font: Geist (`main.css`).
-- Dark mode via Nuxt UI color mode (`<UColorModeButton />`)
-- No scoped styles, no CSS modules — utility classes only
-- **Mobile first**: design small screens first, enhance with `sm:`/`md:`/`lg:`. Never desktop-first.
+The app and the marketing site share one identity. The app is used daily on phones to answer "who owes what?" and to add an expense, so when expressiveness and clarity compete, clarity wins.
 
-## UI Design Rules
+### Principles
 
-- **Page vertical rhythm**: default pages use `py-6 px-4 sm:py-8`; auth pages are centered with `p-4` and no `py-*` page wrapper.
-- **Auth page layout**: `min-h-dvh flex items-center justify-center p-4`; card is `UCard class="w-full max-w-md"`.
-- **Page headers**: use `UiCardHeader`. Page title: `text-2xl font-bold text-primary`; card title: `text-lg font-semibold`.
-- **Buttons**:
-  - Primary CTA: default `UButton` (solid primary).
-  - Destructive CTA: `color="error"`.
-  - Secondary/neutral: `variant="outline"` or `variant="ghost"` with `color="neutral"`.
-  - Icon-only actions: `size="sm" square`; minimum adjacent gap `gap-2`, prefer `gap-3` near destructive actions.
-- **Form containers**: complex forms `UCard class="w-full max-w-2xl"`; auth forms `UCard class="w-full max-w-md"`.
-- **Semantic colors only**: use Nuxt UI tokens (`success`, `error`, `warning`, `info`, `primary`, `secondary`, `neutral`). Never use raw `text-green-600`, `text-red-600`, `bg-green-100`, `border-gray-*`, etc.
-- **Icons**: Lucide only (`i-lucide-*`). No Heroicons unless a Lucide equivalent is truly missing.
-- **Search input**: list-page search uses `class="w-full sm:w-64 md:w-80"`.
-- **Tables**: first `<UTable>` usage is `pages/admin/ai/index.vue` — define columns as a `computed` (so header labels follow locale switches via `$t()`), use the `#empty` slot for the empty state, and wire `UPagination` to the backend `pagination` envelope.
-- **Empty states**: `UiEmptyState` is used bare; if inside a card, the card uses `variant="ghost"` or `variant="soft"`, never `variant="outline"`.
-- **Toasts**: `useNotifications` passes `duration: 4000` and `position: 'top-center'` to every toast.
-- **Page loading/error**: use `UiLoadingSpinner` for loading and `UiEmptyState` + retry `UButton` for fetch failures.
-- **Safe-area**: default layout main content adds `pb-[env(safe-area-inset-bottom)]`; PWA update button clears safe-area insets.
-- **No global FAB**: navigation stays in `UHeader` drawer; keep existing group-page add-expense button.
+1. **The background carries the brand.** Bottle-green tinted surfaces, no neutral greys.
+2. **A saturated fill means a person.** `person-*` colours only fill an avatar, a share-bar segment or a chart mark that stands for that person, always under `text-ink`. Never use them for text, icons, borders, buttons or decoration. One exception, as on the website: in dark mode the main button and switched-on controls are mint, like person 1.
+3. **Meaning is text, never a fill.** Owed, owing, success and error are coloured text with a sign or a word, so they cannot be mistaken for a person.
+4. **Tone, not outlines.** Panels are borderless blocks with large radii. Shadows only on floating layers. No card inside a card: use spacing or a hairline.
+5. **Figures are the display type.** Gabarito (`font-display`) for headings and standalone amounts, Geist for everything else, including amounts in rows.
+
+### Theme files
+
+- `app/assets/css/main.css`: colour scales, person colours, the `--ui-*` values Nuxt UI reads, and `--sd-*` roles Nuxt UI lacks. Light and dark values are set side by side.
+- `app/app.config.ts`: component defaults. Change the look of a Nuxt UI component here, not page by page.
+- The page colour is repeated where CSS variables do not reach: `nuxt.config.ts` (theme-color, manifest), `app/app.vue`, `app/spa-loading-template.html`. Change them together.
+- Fonts are self-hosted packages. Do not load fonts from another site.
+
+| Role | Class |
+|---|---|
+| Page, hover, panel, pressed or track | `bg-default`, `bg-muted`, `bg-elevated`, `bg-accented` |
+| Floating layer, secondary button on a panel | `bg-raised` |
+| Field | `bg-well ring-field` |
+| Headings and figures, body, secondary, meta | `text-highlighted`, `text-default`, `text-toned`, `text-muted` |
+| Hairline | `border-default`, `divide-default` |
+| Links, focus, selected controls | `primary` |
+| Main button | `bg-cta text-on-cta` (the default `UButton`) |
+| Chart marks that are not people | `bg-chart`, or `markColor` from `useChartTheme` |
+
+`secondary` equals neutral; do not use it. Never use raw palette classes such as `text-green-600` or `border-gray-200`.
+
+### People
+
+- `useGroupPeople(groupId)`: call `registerPeople(ids)` where the complete member list is loaded and `personSlot(userId)` where a person is shown. The slot is the position among the group's members sorted by id, so every screen shows the same colour.
+- Slots repeat after eight people, so a name or initials always accompany the colour.
+- `<UserAvatar :person-slot>` inside a group. Without a slot (header, profile, admin, dashboard, people who left) it is neutral.
+- A subgroup is its people: overlapping member avatars, and a segment made of its members' colours without gaps.
+- Helpers: `personFill`, `personRing` (`utils/personColor.ts`).
+
+### Share bar
+
+`<UiShareBar>` shows a total cut into proportional parts. Use it only when the parts add up to a real total and the proportions are the message: a split, who paid. Do not use it for net balances, dashboard totals, every expense row, or decoration. Expense splits use `ExpensesSplitSummary`, which adds the unassigned part, the 100% mark and the message.
+
+### Money
+
+- Only a net balance is coloured (`balanceTone(n)`), with `+` or `−` and words such as "You owe". Amounts paid, shares and totals are `text-highlighted`.
+- Row amounts are right-aligned and never truncated; the name truncates.
+
+### Layout and components
+
+- **Mobile first**: design for phones, then add `sm:`/`md:`/`lg:`. Utility classes only, no scoped styles or CSS modules.
+- **Page**: `py-6 sm:py-8`, one `h1` through `UiCardHeader`. The side padding comes from the layout. Forms, profile and two-factor setup use `max-w-2xl`, admin home and Add Import `max-w-3xl`, lists and group pages the full width.
+- **Signed-out pages**: `AuthPage` (`components/auth/`) provides the logo, `h1`, panel and link below.
+- **Panel**: a bare `UCard`. Section heading inside: `h2` with `font-display text-xl font-semibold`; a section heading on the page itself is `text-2xl font-semibold tracking-tight`.
+- **List**: one panel with hairline rows (`divide-y divide-default`), not a stack of cards. The whole row is the link where it has one destination.
+- **Buttons**: one solid button per view, except that each expense waiting for approval has its own. Labels wrap through the theme, so do not override them per page. On a dialog the secondary button is `outline`, because `soft` has the dialog's own colour. Secondary `color="neutral" variant="soft"`, tertiary `ghost`, destructive `color="error" variant="soft"` and solid only in the confirm dialog. The main action on phones is `size="lg"` and full width. Main controls are at least 40px high.
+- **Badges**: neutral. Colour only for a status, always with words.
+- **Dialogs**: when a dialog can be tall, put its buttons in the body, so enlarged text cannot squeeze the fields between header and footer.
+- **Icons**: Lucide only (`i-lucide-*`).
+- **Loading, empty, error**: skeletons in the shape of the final layout, `UiEmptyState` without a box around it, and an error with Retry. A failed load must never look like empty data.
+- **Toasts**: `useNotifications` passes `duration: 4000` and `position: 'top-center'`. Errors in a form also stay as text in the form.
+- **App messages** (offline, update, install): `PwaMessage`, one at a time.
+- **Tables**: only where columns are compared, from `lg` up, with rows below that (`pages/admin/ai/index.vue`). Define columns as a `computed` so labels follow the language.
+- **Safe area**: the default layout adds `pb-[env(safe-area-inset-bottom)]`; anything fixed to the bottom does the same.
+- **No global FAB**: navigation stays in the `UHeader` drawer.
+
+### Accessibility
+
+- Text needs 4.5:1 in both themes, field borders and focus 3:1. Do not fade text with `opacity-*`; use `text-muted`.
+- Everything must work at 390px with 200% text: size columns in `rem`, let buttons and rows wrap, and check in Italian, which is longer.
+- Focus is a solid `primary` outline everywhere. When an action removes or disables the focused control, call `restoreLostFocus()`; after a refused form, focus the first field in error (`focusFirstError()` in the split forms).
+- Motion only shows a change of state, and stops with reduced motion.
 
 ## State
 
@@ -162,7 +208,6 @@ MCP servers are available for up-to-date Nuxt and Nuxt UI docs:
 - **Archived groups are read-only** — gate every group write control with `canWrite` from `useGroupAccess(groupId)`, and wrap group write pages in `<GroupsReadOnlyGate :group-id="groupId">`. Load the group through `useGroups`/`useBalances` first: both flags stay false until its status is known.
 - **Use `useApi()`** for all API calls — never call `$fetch` directly
 - **Use `useModal()`** for confirmation dialogs — don't create ad-hoc modals
-- **Mobile first** — design for small screens, enhance with responsive prefixes. Never desktop-first.
 - **Run `pnpm lint:fix`** before considering any frontend task done
 - **Error handling in event handlers** — resource composables already catch errors and show a toast. Event handlers that call composable methods should use `catch { // Error shown via toast }`, not `console.error` (redundant double-handling). See `NormalMembersList.vue` `confirmRoleChange` as the reference pattern.
 - **Name fallbacks in modal copy** — when interpolating a user's name into confirmation modal text, use `user.firstName || user.fullName || ''` to avoid rendering `undefined` when `firstName` is empty. See `NormalMembersList.vue` as the reference pattern.
@@ -171,4 +216,4 @@ MCP servers are available for up-to-date Nuxt and Nuxt UI docs:
 - **i18n — all user-facing strings via `$t()` / `useI18n()`** — never hardcode English in `.vue` files or composables. Use `$t('key')` in templates, `t('key')` from `useI18n()` in script. Locale files: `i18n/locales/en.json` + `it.json` (flat dotted keys, structurally identical). `@nuxtjs/i18n` v10 with `no_prefix` strategy, `lazy` loading. Nuxt UI v4 locale wired via `<UApp :locale="uiLocale">` in `app.vue` using `@nuxt/ui/locale`. Escape `@` in locale messages with `{'@'}` (ICU MessageFormat). No HTML in translation messages (use template-level tags instead).
 - **i18n — language switching** — `useUserSettings` syncs `uiLanguage` ↔ `setLocale()` on auth state change and settings update. `LanguageSwitcher.vue` (in `components/settings/`) calls `setLocale()` + `settings.update()` + `refreshToken()` — the backend re-issues the JWT with the new `lang` claim. `base.ts` sends `Accept-Language` header on every API request matching the active locale. Backend returns a new token in the settings update response when `uiLanguage` changes.
 - **Settlements** — confirm flow is a page (`settle/confirm`, query-param prefill), not a modal. Expense cards branch on `expense.expenseTypeId === 1`: compute the display title frontend-side from `paidByUser` + split/alias-split data (no backend field), badge it, and suppress the edit affordance (delete only).
-- **ApexCharts labels are HTML sinks** — `tooltip.x.formatter`, `tooltip.y.title.formatter`, `tooltip.y.formatter`, `legend.formatter` / `tooltipHoverFormatter`, and `tooltip.custom` all write HTML. ApexCharts' `nameAsHtml` only escapes when a formatter returns the raw label or raw + `": "`; `tooltip.y.formatter` is written unconditionally. Escape user-derived labels with `escapeHtml` (`app/utils/html.ts`), and keep `xaxis.categories` / `labels` raw because they render as SVG text. Donut slice labels use `tooltip.y.title.formatter`, not `tooltip.x`.
+- **ApexCharts labels are HTML sinks** — `tooltip.x.formatter`, `tooltip.y.title.formatter`, `tooltip.y.formatter`, `legend.formatter` / `tooltipHoverFormatter`, and `tooltip.custom` all write HTML. ApexCharts' `nameAsHtml` only escapes when a formatter returns the raw label or raw + `": "`; `tooltip.y.formatter` is written unconditionally. Escape user-derived labels with `escapeHtml` (`app/utils/html.ts`), and keep `xaxis.categories` / `labels` raw because they render as SVG text.
