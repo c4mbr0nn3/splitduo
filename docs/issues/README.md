@@ -14,6 +14,7 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | [08](08-translate-categories.md) | Category and payment mode names are always English | frontend | Low | seen in the app |
 | [09](09-stable-person-colours.md) | Person colours can change when members change | backend + frontend | Low | known design limit |
 | [10](10-receipt-upload-gaps.md) | Receipt upload: no gallery on phones, vague errors | frontend | Low | from code |
+| [11](11-recurring-approval-gaps.md) | Recurring approvals: subgroup names missing, no confirmation on reject | frontend + backend | Medium | partly seen |
 
 "From code" means nobody has reproduced it yet: do that first.
 
