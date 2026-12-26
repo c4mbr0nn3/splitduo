@@ -5,7 +5,7 @@
 2. Reject inside that dialog acts at once. Reject in the list asks for confirmation first.
 3. The reason why a schedule was paused comes from the server, and some reasons are always in English.
 
-Found by reading the code; 1 was also seen with simulated data.
+1 is reproduced; 2 and 3 were found by reading the code.
 
 ## Cause
 1. `ApproveRecurringDialog.vue` loads names once, when it is mounted, and only asks for subgroups if the selected expense uses them. The page mounts the dialog with a placeholder before anything is selected, so subgroups are never loaded.
