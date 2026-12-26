@@ -13,6 +13,7 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | [07](07-subgroup-stats-without-balances.md) | Stats of a subgroup group have no balances | backend + frontend | Low | seen in the app |
 | [08](08-translate-categories.md) | Category and payment mode names are always English | frontend | Low | seen in the app |
 | [09](09-stable-person-colours.md) | Person colours can change when members change | backend + frontend | Low | known design limit |
+| [10](10-receipt-upload-gaps.md) | Receipt upload: no gallery on phones, vague errors | frontend | Low | from code |
 
 "From code" means nobody has reproduced it yet: do that first.
 
