@@ -17,6 +17,7 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | [11](11-recurring-approval-gaps.md) | Recurring approvals: subgroup names missing, no confirmation on reject | frontend + backend | Medium | partly reproduced |
 | [12](12-recurring-list-fails-with-two-paused.md) | Recurring page breaks after pausing two templates | backend | High | reproduced |
 | [13](13-notifications-and-security-gaps.md) | Small gaps in notifications and account security | frontend | Low | from code |
+| [14](14-import-flow-gaps.md) | Failed and abandoned imports cannot be recovered | frontend + backend | Medium | partly reproduced |
 
 "From code" means nobody has reproduced it yet: do that first.
 
