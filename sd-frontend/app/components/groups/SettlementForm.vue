@@ -172,7 +172,6 @@
         :loading="loading"
         class="justify-center"
       >
-        <!-- In the slot, because the label prop cuts off text that does not fit -->
         {{ $t('settle.confirmButton') }}
       </UButton>
     </div>

@@ -19,7 +19,6 @@
           size="lg"
           :label="$t('groups.inviteUser')"
           class="min-w-0 flex-auto justify-center"
-          :ui="{ label: 'text-clip whitespace-normal wrap-anywhere' }"
         />
         <UButton
           v-if="group?.useAliases"
@@ -29,7 +28,6 @@
           color="neutral"
           variant="soft"
           class="min-w-0 flex-auto justify-center"
-          :ui="{ label: 'text-clip whitespace-normal wrap-anywhere' }"
           @click="openCreateModal"
         />
       </div>

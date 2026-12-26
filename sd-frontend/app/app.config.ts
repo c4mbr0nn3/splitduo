@@ -17,7 +17,9 @@ export default defineAppConfig({
 
     button: {
       slots: {
-        base: 'rounded-full font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+        // Long labels wrap rather than being cut off, which matters with enlarged text
+        label: 'text-clip whitespace-normal wrap-break-word',
+        base: 'max-w-full rounded-full font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
       },
       variants: {
         size: {
@@ -96,17 +98,18 @@ export default defineAppConfig({
 
     tabs: {
       slots: {
-        // Enlarged text has to stay readable, so the words win over the icon
+        // Enlarged text has to stay readable: first the icon goes, then the tabs stack
         root: '@container',
-        label: 'text-clip whitespace-normal wrap-anywhere',
+        label: 'text-clip whitespace-normal wrap-break-word',
         leadingIcon: '@max-[16rem]:hidden',
       },
       variants: {
         variant: {
           pill: {
-            list: 'rounded-full bg-elevated',
-            indicator: 'rounded-full shadow-none',
-            trigger: 'rounded-full',
+            list: 'rounded-full bg-elevated @max-[15rem]:flex-col @max-[15rem]:rounded-3xl',
+            // The library can only slide the indicator sideways, so stacked tabs color themselves
+            indicator: 'rounded-full shadow-none @max-[15rem]:hidden',
+            trigger: 'rounded-full @max-[15rem]:w-full @max-[15rem]:data-[state=active]:bg-inverted',
           },
         },
       },

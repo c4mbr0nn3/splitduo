@@ -19,11 +19,7 @@
       v-model="activeTab"
       :items="tabs"
       class="w-full"
-      :ui="{
-        list: 'bg-accented rounded-3xl @max-[15rem]:flex-col',
-        indicator: 'rounded-[1.25rem] @max-[15rem]:hidden',
-        trigger: 'rounded-[1.25rem] px-2 @max-[15rem]:data-[state=active]:bg-inverted',
-      }"
+      :ui="{ list: 'bg-accented rounded-3xl', indicator: 'rounded-[1.25rem]', trigger: 'rounded-[1.25rem] px-2' }"
       @update:model-value="formError = ''"
     >
       <template #totp>

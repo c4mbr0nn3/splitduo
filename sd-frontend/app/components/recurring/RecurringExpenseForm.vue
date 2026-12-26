@@ -253,7 +253,7 @@
           </UButton>
         </div>
 
-        <div class="mt-5 flex flex-col gap-1 sm:flex-row-reverse sm:gap-3">
+        <div class="mt-5 flex flex-col gap-1 sm:flex-row-reverse sm:justify-start sm:gap-3">
           <UButton
             type="submit"
             size="lg"
@@ -261,7 +261,6 @@
             :disabled="!canSubmit"
             class="justify-center"
           >
-            <!-- In the slot, because the label prop cuts off text that does not fit -->
             {{ submitLabel }}
           </UButton>
           <UButton
@@ -269,7 +268,7 @@
             variant="ghost"
             color="neutral"
             size="lg"
-            class="justify-center sm:me-auto"
+            class="justify-center"
             @click="emit('cancel')"
           />
         </div>

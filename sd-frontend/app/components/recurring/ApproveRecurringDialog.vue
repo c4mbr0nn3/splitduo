@@ -125,11 +125,10 @@
           </ul>
         </section>
       </div>
-    </template>
 
-    <template #footer>
-      <!-- On phones the buttons stack, with the main one on top -->
-      <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <!-- In the body, so that with enlarged text the buttons scroll away instead of covering the fields.
+           On phones they stack, with the main one on top. -->
+      <div class="mt-6 flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <UButton
           color="neutral"
           variant="ghost"

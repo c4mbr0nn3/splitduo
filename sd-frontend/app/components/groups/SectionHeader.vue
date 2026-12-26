@@ -37,7 +37,7 @@
         variant="soft"
         color="neutral"
         icon="i-lucide-users"
-        size="xs"
+        size="sm"
         :label="t('groups.memberCount', { count: Number(group.memberCount) }, Number(group.memberCount))"
         :to="`/groups/${group.id}/members`"
       />
@@ -46,7 +46,7 @@
         variant="soft"
         color="neutral"
         icon="i-lucide-repeat"
-        size="xs"
+        size="sm"
         :label="$t('recurring.title')"
         :to="`/groups/${group.id}/recurring`"
       />
@@ -57,7 +57,7 @@
           variant="soft"
           color="neutral"
           icon="i-lucide-layers"
-          size="xs"
+          size="sm"
           :label="$t('groups.aliasCount', { count: aliasCount }, aliasCount)"
           :to="`/groups/${group.id}/members`"
         />

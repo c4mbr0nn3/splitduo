@@ -56,7 +56,7 @@
           </UBadge>
           <span
             v-else
-            class="min-w-0 flex-[1_1_4rem] truncate text-xs/4.5 sm:flex-none sm:text-sm"
+            class="min-w-0 flex-[1_1_5.5rem] line-clamp-2 wrap-break-word text-xs/4.5 sm:line-clamp-1 sm:flex-none sm:text-sm"
           >{{ payerLabel }}</span>
 
           <span

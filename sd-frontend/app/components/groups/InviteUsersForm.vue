@@ -1,7 +1,8 @@
 <template>
   <UFormField
     :label="$t('groups.emailAddress')"
-    :help="isValidEmail ? undefined : $t('auth.validEmailRequired')"
+    :help="email && !isValidEmail ? $t('auth.validEmailRequired') : undefined"
+    required
   >
     <div class="flex flex-col gap-3 sm:flex-row sm:gap-2">
       <UInput
@@ -11,7 +12,6 @@
         class="w-full"
         @keydown.enter.prevent="onInvite"
       />
-      <!-- The faded main button still reads as active on a light panel, so disabled is a grey one -->
       <UButton
         icon="i-lucide-send"
         size="lg"

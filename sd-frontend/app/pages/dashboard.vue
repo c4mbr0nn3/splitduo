@@ -46,7 +46,7 @@
       </div>
 
       <UCard class="lg:col-span-7">
-        <div class="-mt-1.5 mb-2 flex items-center justify-between gap-3">
+        <div class="-mt-1.5 mb-2 flex flex-wrap items-center justify-between gap-x-3">
           <h2 class="min-w-0 font-display text-xl font-semibold text-highlighted">
             {{ $t('dashboard.recentGroups') }}
           </h2>

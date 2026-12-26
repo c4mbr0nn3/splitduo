@@ -95,7 +95,6 @@
             icon="i-lucide-pencil"
             @click="onEnterManually"
           >
-            <!-- In the slot, because the label prop cuts off text that does not fit -->
             {{ $t('expenses.scan.enterManually') }}
           </UButton>
           <UButton

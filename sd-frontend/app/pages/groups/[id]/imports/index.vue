@@ -16,7 +16,6 @@
         size="lg"
         :label="$t('imports.addImport')"
         class="w-full justify-center sm:w-auto"
-        :ui="{ label: 'text-clip whitespace-normal wrap-anywhere' }"
       />
     </div>
 

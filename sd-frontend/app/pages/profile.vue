@@ -113,7 +113,6 @@
               size="lg"
               class="justify-center"
               :label="$t('profile.saveChanges')"
-              :ui="WRAPPING_BUTTON"
               :loading="isSavingPersonalInfo"
               :disabled="isSavingPersonalInfo"
             />
@@ -198,7 +197,6 @@
               color="neutral"
               variant="soft"
               class="max-w-full"
-              :ui="WRAPPING_BUTTON"
               @click="isPasswordModalOpen = true"
             />
           </div>
@@ -219,7 +217,6 @@
               color="neutral"
               variant="soft"
               class="max-w-full"
-              :ui="WRAPPING_BUTTON"
               to="/settings/2fa/setup"
             />
           </div>
@@ -261,9 +258,6 @@ const { copy, copied } = useClipboard()
 const { uploadAvatar, deleteAvatar, isLoading: isAvatarLoading } = useUserAvatar()
 const { updateCurrentUser } = useUsers()
 const modal = useModal()
-
-// Enlarged labels wrap instead of being cut
-const WRAPPING_BUTTON = { label: 'text-clip whitespace-normal wrap-anywhere' }
 
 // Name on the left, control on the right. Enlarged text moves the control to its own line.
 const SETTING_ROW = {

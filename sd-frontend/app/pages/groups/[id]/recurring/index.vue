@@ -115,7 +115,6 @@
           <UButton
             :to="`/groups/${groupId}/recurring/add`"
             icon="i-lucide-plus"
-            size="lg"
           >
             {{ $t('recurring.newTemplate') }}
           </UButton>

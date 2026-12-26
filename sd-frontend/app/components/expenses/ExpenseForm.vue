@@ -380,7 +380,6 @@
               :disabled="!canSubmit"
               class="basis-full justify-center sm:basis-auto"
             >
-              <!-- In the slot, because the label prop cuts off text that does not fit -->
               {{ submitLabel }}
             </UButton>
           </UTooltip>
@@ -402,7 +401,7 @@
             variant="ghost"
             color="neutral"
             size="lg"
-            class="grow justify-center sm:me-auto sm:grow-0"
+            class="grow justify-center sm:grow-0"
             @click="goBack"
           />
         </div>

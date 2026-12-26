@@ -5,14 +5,15 @@
     mode="drawer"
   >
     <template #title>
-      <div class="flex min-w-0 items-center gap-2">
+      <!-- With enlarged text the name may not fit. It then wraps out of sight whole, never cut in half -->
+      <div class="flex h-7 min-w-0 flex-wrap items-center gap-x-2 overflow-hidden">
         <!-- The name is written next to it, so the mark needs no text of its own -->
         <img
           src="/logo.svg"
           class="size-7 shrink-0"
           alt=""
         >
-        <span class="truncate font-display text-xl font-semibold">SplitDuo</span>
+        <span class="font-display text-xl/7 font-semibold">SplitDuo</span>
       </div>
     </template>
     <UNavigationMenu

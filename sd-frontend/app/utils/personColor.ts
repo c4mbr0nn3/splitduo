@@ -44,7 +44,3 @@ export const personFill = (slot: number | null | undefined): string => {
 /** Ring class for a slot, used around photos. */
 export const personRing = (slot: number | null | undefined): string =>
   (slot ? PERSON_RINGS[slot - 1] : undefined) ?? 'ring-default'
-
-/** CSS color for a slot, for charts that cannot take a class. */
-export const personCssColor = (slot: number | null | undefined): string =>
-  slot ? `var(--color-person-${slot})` : 'var(--ui-border-accented)'
