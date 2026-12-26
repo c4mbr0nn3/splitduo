@@ -23,4 +23,5 @@
   <data name="AliasSetupAlreadyFinalized" xml:space="preserve"><value>La configurazione degli alias è già stata finalizzata</value></data>
   <data name="MultiPersonAliasRequired" xml:space="preserve"><value>È richiesto almeno un alias multi-persona prima di finalizzare</value></data>
   <data name="GroupArchived" xml:space="preserve"><value>Questo gruppo è archiviato. Disarchivialo per modificarlo.</value></data>
+  <data name="SingletonLockedAfterSetup" xml:space="preserve"><value>È possibile lasciare il proprio sottogruppo individuale solo prima che la configurazione sia finalizzata</value></data>
 </root>

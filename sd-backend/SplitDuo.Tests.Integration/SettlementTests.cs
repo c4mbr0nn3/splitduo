@@ -420,8 +420,8 @@ public class SettlementTests : IntegrationTest
         var (adminClient, groupId, adminId, user2Id, adminSingletonAliasId, user2SingletonAliasId, coupleAliasId) =
             await SetupFinalizedAliasGroupAsync();
 
-        // The finalized-alias setup assigns both members to the multi-person "Couple" alias,
-        // so each member's GroupMember.AliasId IS the Couple alias — the payer settles from
+        // The finalized-alias setup assigns the admin to the multi-person "Couple" alias,
+        // so their GroupMember.AliasId IS the Couple alias — the payer settles from
         // their current alias (Couple), the receiver is user2's singleton.
         var settlement = await adminClient.CreateSettlementAsync(groupId, new
         {
@@ -482,8 +482,10 @@ public class SettlementTests : IntegrationTest
 
         await adminClient.PostAsJsonAsync(
             $"/api/v1/aliases/{coupleAliasId}/members", new { userId = admin.Id }, ct);
+        // A third person completes "Couple", so user2 keeps a one-person alias to split with
+        var (_, partnerId, _) = await SeedSecondMemberAsync(adminClient, group.Id, "partner@localhost");
         await adminClient.PostAsJsonAsync(
-            $"/api/v1/aliases/{coupleAliasId}/members", new { userId = user2.Id }, ct);
+            $"/api/v1/aliases/{coupleAliasId}/members", new { userId = partnerId }, ct);
 
         var finalizeResponse = await adminClient.PostAsJsonAsync(
             $"/api/v1/groups/{group.Id}/aliases/finalize", new { }, ct);
