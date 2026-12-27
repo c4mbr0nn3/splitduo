@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { ref, reactive, readonly, nextTick } from 'vue'
 import ExpenseForm from './ExpenseForm.vue'
@@ -176,11 +176,16 @@ const mockGroup = { id: 'g1', name: 'Test Group', createdByUserId: 'u1', memberC
 
 // Mount form with members loaded + amount set. Returns wrapper.
 // defineModel state is passed via modelValue prop; interactions via DOM.
-async function mountWithMembers(amount = '100', model: object = reactive({ groupId: 'g1', amount, splits: [] })) {
+async function mountWithMembers(
+  amount = '100',
+  model: object = reactive({ groupId: 'g1', amount, splits: [] }),
+  options: { props?: Record<string, unknown>, attachTo?: HTMLElement } = {},
+) {
   fetchGroupMembersMock.mockResolvedValue(mockMembers)
   currentGroupRef.value ??= mockGroup as never
 
   const wrapper = mount(ExpenseForm, {
+    attachTo: options.attachTo,
     props: {
       title: 'Test Form',
       submitLabel: 'Submit',
@@ -188,6 +193,7 @@ async function mountWithMembers(amount = '100', model: object = reactive({ group
       // The form edits its model in place, so it needs the deep reactivity
       // that callers provide by binding a ref with v-model.
       modelValue: model,
+      ...options.props,
     },
     global: {
       mocks: { $t: (key: string) => key },
@@ -588,5 +594,288 @@ describe('ExpenseForm — saving a percentage split', () => {
     await typeExactAmounts(wrapper, '1')
 
     expect(await submit(wrapper)).toBeUndefined()
+  })
+})
+
+// ─── Entering several expenses in a row ─────────────────────────────────────
+
+describe('ExpenseForm — add and add more', () => {
+  const subgroups = [
+    { id: 'a1', name: 'One', members: [] },
+    { id: 'a2', name: 'Two', members: [] },
+  ]
+
+  let wrapper: Awaited<ReturnType<typeof mountWithMembers>>
+  let model: ReturnType<typeof filledModel>
+
+  const filledModel = (overrides: object = {}) => reactive({
+    groupId: 'g1', title: 'Dinner', description: '', amount: '90' as string | undefined, paidByUserId: undefined as string | undefined,
+    expenseDate: '2026-01-02', categoryId: 1 as number | undefined, paymentModeId: 1 as number | undefined,
+    splits: [] as { userId: string, included: boolean, splitAmount: number | null, splitPercentage?: number | null }[],
+    aliasSplits: [] as { aliasId: string, included: boolean, splitPercentage?: number | null }[],
+    ...overrides,
+  })
+
+  // Attached to the document, because focus and the submitting button need it
+  async function mountForSeveral(overrides: object = {}) {
+    model = filledModel(overrides)
+    wrapper = await mountWithMembers('90', model, { props: { showAddMore: true }, attachTo: document.body })
+    await flushPromises()
+  }
+
+  async function mountSubgroups() {
+    currentGroupRef.value = { ...mockGroup, useAliases: true, aliasSetupFinalized: true } as never
+    fetchAliasesMock.mockImplementationOnce(async () => {
+      aliasesRef.value = subgroups as never
+    })
+    await mountForSeveral()
+  }
+
+  const press = async (label: string) => {
+    await wrapper.findAll('button').find(b => b.text() === label)!.trigger('click')
+    await flushPromises()
+  }
+  const pressAdd = () => press('Submit')
+  const pressAddMore = () => press('expenses.addAndAddMore')
+  // The browser submits with the first submit button when Enter is pressed in a field
+  const pressEnter = async () => {
+    const form = wrapper.find('form').element as HTMLFormElement
+    form.requestSubmit(form.querySelector<HTMLButtonElement>('button[type="submit"]'))
+    await flushPromises()
+  }
+
+  const startNextExpense = async () => {
+    wrapper.vm.startNextExpense()
+    await flushPromises()
+  }
+
+  const amountInput = () => wrapper.find<HTMLInputElement>('input[placeholder="expenses.enterAmount"]')
+  const invalidFields = () => wrapper.findAll('[aria-invalid="true"]').map(field => field.attributes('name') ?? field.attributes('placeholder') ?? field.element.tagName)
+  const percentages = () => wrapper.findAll<HTMLInputElement>('input[placeholder="%"]').map(input => input.element.value)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    currentGroupRef.value = null
+    fetchGroupsMock.mockResolvedValue(undefined)
+    fetchGroupMock.mockResolvedValue(undefined)
+    aliasesRef.value = []
+    userRef.value = { id: 'u2' } as never
+  })
+
+  afterEach(() => {
+    wrapper.unmount()
+    userRef.value = null
+  })
+
+  it('shows the same errors as the main button and focuses the first', async () => {
+    await mountForSeveral({ title: '', amount: undefined })
+    await pressAdd()
+    const errorsOfAdd = invalidFields()
+    wrapper.unmount()
+
+    await mountForSeveral({ title: '', amount: undefined })
+    await pressAddMore()
+
+    expect(errorsOfAdd.length).toBeGreaterThan(0)
+    expect(invalidFields()).toEqual(errorsOfAdd)
+    expect(wrapper.text()).toContain('expenses.titleRequired')
+    expect(document.activeElement).toBe(amountInput().element)
+    expect(wrapper.emitted('addMore')).toBeUndefined()
+  })
+
+  it('asks for another expense only when that button is pressed', async () => {
+    await mountForSeveral()
+    await pressAddMore()
+
+    expect(wrapper.emitted('addMore')).toHaveLength(1)
+    expect(wrapper.emitted('submit')).toBeUndefined()
+  })
+
+  it('treats Enter as plain Add after a refused "Add & Add More"', async () => {
+    await mountForSeveral({ title: '' })
+    await pressAddMore()
+    expect(wrapper.text()).toContain('expenses.titleRequired')
+
+    model.title = 'Dinner'
+    await pressEnter()
+
+    expect(wrapper.emitted('submit')).toHaveLength(1)
+    expect(wrapper.emitted('addMore')).toBeUndefined()
+  })
+
+  it('starts the next expense with everyone included and the current user as payer', async () => {
+    await mountForSeveral()
+    model.paidByUserId = 'u3'
+    model.splits[0]!.included = false
+
+    await startNextExpense()
+
+    expect(model.paidByUserId).toBe('u2')
+    expect(model.splits.map(split => split.included)).toEqual([true, true, true])
+
+    await amountInput().trigger('focus')
+    await amountInput().setValue('30')
+    expect(model.splits.map(split => split.splitAmount)).toEqual([10, 10, 10])
+  })
+
+  it('falls back to the first member as payer when the current user is not in the list', async () => {
+    userRef.value = { id: 'outsider' } as never
+    await mountForSeveral()
+    model.paidByUserId = 'u3'
+
+    await startNextExpense()
+
+    expect(model.paidByUserId).toBe('u1')
+  })
+
+  it('keeps percentage mode and starts the next expense with equal percentages', async () => {
+    await mountForSeveral()
+    await switchMode(wrapper, 'percentage')
+    await wrapper.findAll('input[placeholder="%"]')[0]!.setValue('10')
+
+    await startNextExpense()
+
+    expect(percentages()).toEqual(['33.34', '33.33', '33.33'])
+    expect(wrapper.find<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(false)
+  })
+
+  it('does not bring back the amounts of the previous expense when leaving percentage mode', async () => {
+    await mountForSeveral()
+    await switchMode(wrapper, 'percentage')
+
+    await startNextExpense()
+    await switchMode(wrapper, 'amounts')
+
+    expect(model.splits.map(split => split.splitAmount)).toEqual([0, 0, 0])
+  })
+
+  it('includes every subgroup in the next expense', async () => {
+    await mountSubgroups()
+    model.aliasSplits[0]!.included = false
+
+    await startNextExpense()
+
+    expect(model.aliasSplits.map(split => split.included)).toEqual([true, true])
+    expect(model.paidByUserId).toBe('u2')
+  })
+
+  it('starts the next expense of a subgroup group with equal percentages', async () => {
+    await mountSubgroups()
+    await switchMode(wrapper, 'percentage')
+
+    await startNextExpense()
+
+    expect(percentages()).toEqual(['50.00', '50.00'])
+  })
+
+  it('no longer lists the receipts of the previous expense', async () => {
+    await mountForSeveral()
+    const fileInput = wrapper.find<HTMLInputElement>('input[type="file"]')
+    Object.defineProperty(fileInput.element, 'files', { value: [new File(['x'], 'dinner.pdf')] })
+    await fileInput.trigger('change')
+    expect(wrapper.text()).toContain('dinner.pdf')
+
+    await startNextExpense()
+
+    expect(wrapper.text()).not.toContain('dinner.pdf')
+  })
+
+  it('leaves the other fields blank, without errors, and folds the note away', async () => {
+    await mountForSeveral({ description: 'With wine' })
+    expect(wrapper.find('textarea').exists()).toBe(true)
+
+    await startNextExpense()
+
+    expect(model).toMatchObject({ groupId: 'g1', title: '', description: '' })
+    expect([model.amount, model.categoryId, model.paymentModeId]).toEqual([undefined, undefined, undefined])
+    expect(model.expenseDate).toBe(new Date().toISOString().split('T')[0])
+    expect(wrapper.find('textarea').exists()).toBe(false)
+    expect(invalidFields()).toEqual([])
+  })
+
+  it('shows no error when the next expense starts while a field has focus', async () => {
+    await mountForSeveral()
+    wrapper.find<HTMLInputElement>('input[placeholder="expenses.enterTitle"]').element.focus()
+
+    await startNextExpense()
+
+    expect(document.activeElement).toBe(amountInput().element)
+    expect(invalidFields()).toEqual([])
+  })
+
+  // Only `input`, as while typing: setValue also triggers `change`, which validates at once
+  const typeTitle = async (value: string) => {
+    const title = wrapper.find<HTMLInputElement>('input[placeholder="expenses.enterTitle"]')
+    title.element.focus()
+    title.element.value = value
+    await title.trigger('input')
+  }
+
+  it('shows no error when the title was emptied during the save and still has focus', async () => {
+    await mountForSeveral()
+    await typeTitle('')
+
+    await startNextExpense()
+
+    expect(invalidFields()).toEqual([])
+  })
+
+  it('shows no error from typing that was not validated yet when the next expense starts', async () => {
+    await mountForSeveral()
+    const title = wrapper.find<HTMLInputElement>('input[placeholder="expenses.enterTitle"]')
+    title.element.focus()
+    title.element.blur()
+    await flushPromises()
+    await typeTitle('Dinner and drinks')
+
+    await startNextExpense()
+    // Longer than the delay before typed input is validated (300 ms)
+    await new Promise(resolve => setTimeout(resolve, 400))
+    await flushPromises()
+
+    expect(invalidFields()).toEqual([])
+  })
+
+  it.each([
+    ['people', () => mountForSeveral(), ['60.00', '20.00', '20.00']],
+    ['subgroups', () => mountSubgroups(), ['60.00', '40.00']],
+  ])('keeps custom percentages of %s when the amount changes', async (_, mountGroup, custom) => {
+    await mountGroup()
+    await switchMode(wrapper, 'percentage')
+    for (const [i, input] of wrapper.findAll('input[placeholder="%"]').entries()) {
+      await input.setValue(custom[i])
+      await input.trigger('blur')
+    }
+
+    await amountInput().setValue('120')
+
+    expect(percentages()).toEqual(custom)
+  })
+
+  it('drops an error caused by editing while the previous expense was being saved', async () => {
+    await mountForSeveral()
+    const title = wrapper.find<HTMLInputElement>('input[placeholder="expenses.enterTitle"]')
+    title.element.focus()
+    await title.setValue('')
+    title.element.blur()
+    await flushPromises()
+    expect(invalidFields()).toEqual(['title'])
+
+    await startNextExpense()
+
+    expect(invalidFields()).toEqual([])
+  })
+
+  it('puts focus on an empty amount that can be typed in, even if it was being edited', async () => {
+    await mountForSeveral()
+    amountInput().element.focus()
+    await amountInput().setValue('90')
+
+    await startNextExpense()
+
+    expect(document.activeElement).toBe(amountInput().element)
+    expect(amountInput().element.value).toBe('')
+    await amountInput().setValue('5')
+    expect(amountInput().element.value).toBe('5')
   })
 })

@@ -5,7 +5,6 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | # | Issue | Area | Priority | Evidence |
 |---|---|---|---|---|
 | [03](03-recurring-split-starts-empty.md) | New recurring expense starts with nobody selected | frontend | Medium | reproduced |
-| [04](04-add-more-loses-split.md) | "Add & Add More" gives no feedback and loses the split | frontend | Medium | partly reproduced |
 | [05](05-failed-loads-look-empty.md) | Failed loads look like empty data | frontend | Medium | from code |
 | [07](07-subgroup-stats-without-balances.md) | Stats of a subgroup group have no balances | backend + frontend | Low | seen in the app |
 | [10](10-receipt-upload-gaps.md) | Receipt upload: no gallery on phones, vague errors | frontend | Low | from code |
@@ -14,6 +13,8 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | [14](14-import-flow-gaps.md) | Failed and abandoned imports cannot be recovered | frontend + backend | Medium | partly reproduced |
 | [15](15-sign-in-error-messages.md) | Unclear or wrong messages when signing in or using an email link | frontend | Medium | partly reproduced |
 | [16](16-email-change-discards-edits.md) | Changing a user's email discards unsaved edits | frontend | Low | reproduced |
+| [18](18-group-change-keeps-split-and-payer.md) | Changing group in a new expense keeps the old split and payer | frontend | Medium | reproduced in a test |
+| [19](19-percentage-before-amount-starts-at-zero.md) | Switching to percentages before typing an amount gives 0% | frontend | Low | reproduced in a test |
 
 "From code" means nobody has reproduced it yet: do that first.
 

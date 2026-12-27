@@ -32,6 +32,7 @@
       :group-id="preSelectedGroupId"
     >
       <ExpensesExpenseForm
+        ref="expenseForm"
         v-model="expenseFormData"
         :title="$t('expenses.addNew')"
         :submit-label="$t('expenses.addExpense')"
@@ -134,6 +135,7 @@ const getInitialFormData = (): ExpenseFormModel => ({
 
 // Form data state
 const expenseFormData = ref(getInitialFormData())
+const expenseForm = useTemplateRef('expenseForm')
 const stashedFiles = ref<File[]>([])
 
 // Loading states
@@ -223,10 +225,7 @@ const onAddMore = async (payload: { groupId: string, expenseData: Record<string,
       activeExpenseId.value = createdExpense.id
       await uploadAllAttachments()
       clearReceiptImage()
-      const resetData = getInitialFormData()
-      resetData.groupId = groupId
-      resetData.splitMode = expenseFormData.value.splitMode
-      expenseFormData.value = resetData
+      expenseForm.value?.startNextExpense()
     }
   }
   catch (error: unknown) {

@@ -26,6 +26,7 @@
 
     <UCard>
       <UForm
+        ref="form"
         :state="model"
         :validate="validate"
         @submit="onSubmit"
@@ -44,6 +45,7 @@
             >
               <!-- The sizes are capped by the screen width, so enlarged text does not cut the amount off -->
               <UInput
+                ref="amountField"
                 :model-value="displayValue('amount', model.amount)"
                 type="text"
                 inputmode="decimal"
@@ -385,14 +387,14 @@
           </UTooltip>
           <UButton
             v-if="showAddMore"
-            type="button"
+            type="submit"
+            :name="ADD_MORE_BUTTON"
             size="lg"
             color="neutral"
             variant="ghost"
             :loading="loading"
             :disabled="!canSubmit"
             class="grow justify-center sm:grow-0"
-            @click="onAddMore"
           >
             {{ $t('expenses.addAndAddMore') }}
           </UButton>
@@ -415,7 +417,7 @@
 </template>
 
 <script setup lang="ts">
-import type { FormErrorEvent } from '@nuxt/ui'
+import type { FormErrorEvent, FormSubmitEvent } from '@nuxt/ui'
 import type { GroupMember, CreateExpenseSplit, CreateExpenseAliasSplit, SplitMode } from '~/types/domain'
 
 const { t } = useI18n()
@@ -757,6 +759,13 @@ const assignShares = (splits: (ExpenseFormSplit | ExpenseFormAliasSplit)[], shar
   })
 }
 
+const assignEqualPercentages = (splits: (ExpenseFormSplit | ExpenseFormAliasSplit)[]): void => {
+  const percentages = equalPercentages(splits.length)
+  splits.forEach((s, i) => {
+    s.splitPercentage = percentages[i] ?? 0
+  })
+}
+
 // Rescale to target, but re-equalize if the current values were a fair-remainder
 // equal split (differ by ≤1 millicent) — otherwise proportional scaling would
 // turn [23.334, 23.333] into [35.001, 34.999] instead of [35, 35].
@@ -1077,6 +1086,12 @@ const handleAliasSplitToggle = (aliasId: string, included: boolean): void => {
 
 // Group members ---------------------------------------------------------------
 
+const applyDefaultPayer = (): void => {
+  if (model.value.paidByUserId) return
+  const currentUserMember = groupMembers.value.find(m => m.userId === user.value?.id)
+  model.value.paidByUserId = (currentUserMember ?? groupMembers.value[0])?.userId
+}
+
 const loadGroupData = async (groupId: string): Promise<void> => {
   if (!groupId) {
     groupMembers.value = []
@@ -1092,15 +1107,7 @@ const loadGroupData = async (groupId: string): Promise<void> => {
       await fetchAliases(groupId)
     }
 
-    if (!model.value.paidByUserId) {
-      const currentUserMember = members?.find(m => m.userId === user.value?.id)
-      if (currentUserMember) {
-        model.value.paidByUserId = user.value!.id
-      }
-      else if (members && members.length > 0) {
-        model.value.paidByUserId = members[0]!.userId
-      }
-    }
+    applyDefaultPayer()
   }
   catch (error: unknown) {
     console.error('Failed to load group members:', error)
@@ -1333,8 +1340,12 @@ const updateUserSplits = (): void => {
   )
 
   const included = model.value.splits.filter(s => s.included)
+  if (splitMode.value === 'percentage') {
+    // Only a new split gets defaults: percentages someone cleared by hand stay cleared
+    if (byId.size === 0) assignEqualPercentages(included)
+    return
+  }
   if (amountMillis.value === 0 || included.length === 0) return
-  if (splitMode.value === 'percentage') return
 
   const currentTotalMillis = included.reduce(
     (s, x) => s + toMillis(x.splitAmount ?? 0),
@@ -1364,8 +1375,12 @@ const updateAliasSplits = (): void => {
   )
 
   const included = model.value.aliasSplits.filter(s => s.included)
+  if (splitMode.value === 'percentage') {
+    // Only a new split gets defaults: percentages someone cleared by hand stay cleared
+    if (byId.size === 0) assignEqualPercentages(included)
+    return
+  }
   if (amountMillis.value === 0 || included.length === 0) return
-  if (splitMode.value === 'percentage') return
 
   const currentTotalMillis = included.reduce(
     (s, x) => s + toMillis(x.splitAmount ?? 0),
@@ -1388,8 +1403,14 @@ const updateAliasSplits = (): void => {
 
 // Submit ----------------------------------------------------------------------
 
-const onSubmit = async (): Promise<void> => {
-  emit('submit', buildExpensePayload())
+const ADD_MORE_BUTTON = 'addMore'
+
+// The pressed button is read from the event and never remembered, so a refused
+// "Add & Add More" cannot change what Enter does afterwards.
+const onSubmit = (event: FormSubmitEvent<unknown>): void => {
+  const isAddMore = event.submitter?.getAttribute('name') === ADD_MORE_BUTTON
+  if (isAddMore) emit('addMore', buildExpensePayload())
+  else emit('submit', buildExpensePayload())
 }
 
 const effectiveGroupId = computed(() => props.preSelectedGroupId || model.value.groupId)
@@ -1442,11 +1463,51 @@ const buildExpensePayload = (): CreateExpensePayload => {
   return payload
 }
 
-const onAddMore = (): void => {
-  const errors = validate()
-  if (errors.length > 0) return
-  emit('addMore', buildExpensePayload())
+const form = useTemplateRef('form')
+const amountField = useTemplateRef('amountField')
+
+/**
+ * Makes the form ready for another expense in the same group and split mode.
+ * The page calls this once the current expense is saved.
+ *
+ * Resets in place instead of remounting: the group, its people and its subgroups
+ * are already loaded, so the next expense needs no requests and never shows an
+ * empty split. New state in this component that belongs to one expense has to be
+ * reset here too.
+ */
+const startNextExpense = (): void => {
+  // Before the values are cleared: leaving a field validates it, and an empty one
+  // would show an error on an untouched form.
+  amountField.value?.inputRef?.focus()
+  // Fields can be edited during the save, and their validation may still be pending.
+  // Validating the whole form cancels it, which clearing the errors alone does not.
+  void form.value?.validate({ silent: true }).then(() => form.value?.clear())
+
+  Object.assign(model.value, {
+    title: '',
+    description: '',
+    amount: undefined,
+    paidByUserId: undefined,
+    expenseDate: new Date().toISOString().split('T')[0],
+    categoryId: undefined,
+    paymentModeId: undefined,
+    splits: [],
+    aliasSplits: [],
+  } satisfies ExpenseFormModel)
+  selectedFiles.value = []
+  exactAmountSnapshot.value = null
+  lastModifiedEntityId.value = null
+  isNoteShown.value = false
+  isSplitRefused.value = false
+  // The amount has focus, possibly since before the save, so it is being edited
+  onAmountFocus('amount', undefined)
+
+  // In the same tick, because rendering adds missing people to the split as not included
+  applyDefaultPayer()
+  updateSplits()
 }
+
+defineExpose({ startNextExpense })
 
 const goBack = (): void => {
   emit('cancel')
