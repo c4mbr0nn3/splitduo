@@ -119,6 +119,22 @@ public class DataSeederServiceTests : IDisposable
         Assert.Equal(1, await verifyContext.Users.CountAsync(TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task StartAsync_DemoData_GivesEveryMemberOfAGroupTheirOwnSlot()
+    {
+        _appOptions.SeedDemoData = true;
+        var seeder = CreateSeeder(Environments.Development);
+
+        await seeder.StartAsync(CancellationToken.None);
+
+        using var scope = _provider.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var members = await context.GroupMembers.ToListAsync(TestContext.Current.CancellationToken);
+        Assert.NotEmpty(members);
+        Assert.All(members.GroupBy(member => member.GroupId), group =>
+            Assert.Equal(Enumerable.Range(1, group.Count()), group.Select(member => member.PersonSlot ?? 0).Order()));
+    }
+
     private DataSeederService CreateSeeder(string environmentName)
     {
         var environment = Substitute.For<IHostEnvironment>();

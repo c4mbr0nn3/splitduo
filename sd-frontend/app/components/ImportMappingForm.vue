@@ -365,7 +365,7 @@ const loadGroupData = async () => {
         label: `${member.user.firstName} (${member.user.email || t('imports.noEmail')})`,
         user: { ...member.user, id: member.user.id ?? '' },
       }))
-      registerPeople(gm.map(member => member.user.id ?? ''))
+      registerPeople(gm)
     }
     else {
       groupMemberOptions.value = []

@@ -140,7 +140,7 @@
 </template>
 
 <script setup lang="ts">
-import type { Expense, AliasBalance, NormalBalance, UserBasicInfo } from '~/types/domain'
+import type { Expense, AliasBalance, GroupMember, NormalBalance, UserBasicInfo } from '~/types/domain'
 import type { Payer } from '~/components/groups/UserBalanceCard.vue'
 import type { ExpenseFilters } from '~/composables/resources/useExpenses'
 
@@ -159,10 +159,12 @@ const { expenses: rawExpenses, fetchExpenses, pagination: expensePagination } = 
 const expenses = computed(() => rawExpenses.value as unknown as Expense[])
 const { balanceSummary, fetchBalanceSummary, groupStats, fetchGroupStats, isAliasMode, fetchGroup } = useBalances(props.groupId)
 const { aliases, fetchAliases } = useAliases()
+const { fetchGroupMembers } = useGroups()
 const { categories } = useCategories()
 const { isAiEnabled } = useAiStatus()
 const { registerPeople, personSlot } = useGroupPeople(() => props.groupId)
 
+const groupMembers = ref<GroupMember[]>([])
 const currentPage = ref(Number(route.query.page) || 1)
 const showSkeleton = ref(true)
 const mobileFiltersOpen = ref(false)
@@ -353,13 +355,22 @@ const onExpenseDeleted = async () => {
   ])
 }
 
-// The summary lists every current member, which is what stable colors need
+// Subgroup balances leave out members without a subgroup, such as someone who left and was
+// invited again, but the list can still show expenses they paid
+const loadSubgroupGroupMembers = async () => {
+  try {
+    groupMembers.value = await fetchGroupMembers(props.groupId) ?? []
+  }
+  catch {
+    // Error shown via toast; only their color is missing
+  }
+}
+
 watch(summary, (value) => {
   if (!value) return
-  const memberIds = isAliasMode.value
-    ? (value.balances as AliasBalance[]).flatMap(b => (b.members as UserBasicInfo[]).map(member => member.id))
-    : (value.balances as NormalBalance[]).map(b => b.userId)
-  registerPeople(memberIds)
+  registerPeople(isAliasMode.value
+    ? [...(value.balances as AliasBalance[]).flatMap(b => b.members), ...groupMembers.value]
+    : (value.balances as NormalBalance[]).map(b => b.user))
 })
 
 watch(currentPage, async (newPage) => {
@@ -375,7 +386,7 @@ onMounted(async () => {
         fetchExpensesSafely({ ...activeFilters.value, page: currentPage.value }),
       ])
       if (isAliasMode.value) {
-        await fetchAliases(props.groupId)
+        await Promise.all([fetchAliases(props.groupId), loadSubgroupGroupMembers()])
       }
       await fetchBalanceSummary()
       await fetchGroupStats()

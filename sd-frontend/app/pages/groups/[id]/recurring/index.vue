@@ -196,7 +196,7 @@ const members = ref<GroupMember[]>([])
 const loadMembers = async (): Promise<void> => {
   try {
     members.value = await fetchGroupMembers(groupId) || []
-    registerPeople(members.value.map(member => member.userId))
+    registerPeople(members.value)
   }
   catch {
     // Error shown via toast; the page works without names

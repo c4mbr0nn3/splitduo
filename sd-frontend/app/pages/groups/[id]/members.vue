@@ -212,6 +212,7 @@ interface MemberWithRole {
   lastName?: string | null
   hasAvatar?: boolean
   role: string
+  personSlot?: number | string | null
 }
 
 const { t } = useI18n()
@@ -249,6 +250,11 @@ const isGroupAdmin = computed(() => {
 
 const { canWrite } = useGroupAccess(groupId)
 const { registerPeople } = useGroupPeople(groupId)
+// Subgroups also list members whose account was deleted, which the member list leaves out
+watch([members, aliases], () => registerPeople([
+  ...aliases.value.flatMap(alias => alias.members ?? []),
+  ...members.value,
+]))
 // Admin controls are all writes, so an archived group offers none of them.
 const canManage = computed(() => isGroupAdmin.value && canWrite.value)
 
@@ -312,9 +318,9 @@ const loadGroupMembers = async () => {
           lastName: item.user?.lastName,
           hasAvatar: item.user?.hasAvatar ?? false,
           role: item.role || 'member',
+          personSlot: item.personSlot,
         }
       })
-      registerPeople(members.value.map(member => member.id).filter(Boolean))
     }
     else {
       members.value = []

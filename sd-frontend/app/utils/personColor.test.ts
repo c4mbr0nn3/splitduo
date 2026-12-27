@@ -1,34 +1,34 @@
 import { describe, it, expect } from 'vitest'
-import { assignPersonSlots, personFill, PERSON_COLOR_COUNT } from './personColor'
-
-describe('assignPersonSlots', () => {
-  it('gives the same slots whatever order the ids arrive in', () => {
-    expect(assignPersonSlots(['c', 'a', 'b'])).toEqual(assignPersonSlots(['b', 'c', 'a']))
-  })
-
-  it('gives every person their own slot up to the number of colors', () => {
-    const ids = Array.from({ length: PERSON_COLOR_COUNT }, (_, i) => `user-${i}`)
-
-    expect(new Set(Object.values(assignPersonSlots(ids))).size).toBe(PERSON_COLOR_COUNT)
-  })
-
-  it('starts over when there are more people than colors', () => {
-    const ids = Array.from({ length: PERSON_COLOR_COUNT + 1 }, (_, i) => `user-${i}`)
-
-    expect(assignPersonSlots(ids)['user-8']).toBe(1)
-  })
-
-  it('counts a repeated id once', () => {
-    expect(assignPersonSlots(['a', 'a', 'b'])).toEqual({ a: 1, b: 2 })
-  })
-})
+import { personFill, personRing } from './personColor'
 
 describe('personFill', () => {
   it('puts ink text on a person color', () => {
     expect(personFill(2)).toBe('bg-person-2 text-ink')
   })
 
-  it.each([null, undefined, 99])('is neutral for slot %s', (slot) => {
+  it.each([
+    [8, 'bg-person-8 text-ink'],
+    [9, 'bg-person-1 text-ink'],
+    [16, 'bg-person-8 text-ink'],
+    [17, 'bg-person-1 text-ink'],
+  ])('starts over after eight colors: slot %i is %s', (slot, classes) => {
+    expect(personFill(slot)).toBe(classes)
+  })
+
+  it.each([null, undefined, 0])('is neutral for slot %s', (slot) => {
     expect(personFill(slot)).toBe('bg-accented text-toned')
+  })
+})
+
+describe('personRing', () => {
+  it.each([
+    [8, 'ring-person-8'],
+    [9, 'ring-person-1'],
+  ])('starts over after eight colors: slot %i is %s', (slot, ring) => {
+    expect(personRing(slot)).toBe(ring)
+  })
+
+  it.each([null, undefined, 0])('is neutral for slot %s', (slot) => {
+    expect(personRing(slot)).toBe('ring-default')
   })
 })

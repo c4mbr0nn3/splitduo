@@ -189,8 +189,8 @@ public class DataSeederService(
         await context.SaveChangesAsync();
 
         context.GroupMembers.AddRange(
-            new GroupMemberBuilder().Group(group1.Id).User(alice.Id).Role(GroupRole.Admin).Build(),
-            new GroupMemberBuilder().Group(group1.Id).User(bob.Id).Role(GroupRole.Member).Build()
+            new GroupMemberBuilder().Group(group1.Id).User(alice.Id).Role(GroupRole.Admin).Slot(1).Build(),
+            new GroupMemberBuilder().Group(group1.Id).User(bob.Id).Role(GroupRole.Member).Slot(2).Build()
         );
         await context.SaveChangesAsync();
 
@@ -245,9 +245,9 @@ public class DataSeederService(
         await context.SaveChangesAsync();
 
         context.GroupMembers.AddRange(
-            new GroupMemberBuilder().Group(group2.Id).User(alice.Id).Role(GroupRole.Admin).Build(),
-            new GroupMemberBuilder().Group(group2.Id).User(clara.Id).Role(GroupRole.Member).Build(),
-            new GroupMemberBuilder().Group(group2.Id).User(sam.Id).Role(GroupRole.Member).Build()
+            new GroupMemberBuilder().Group(group2.Id).User(alice.Id).Role(GroupRole.Admin).Slot(1).Build(),
+            new GroupMemberBuilder().Group(group2.Id).User(clara.Id).Role(GroupRole.Member).Slot(2).Build(),
+            new GroupMemberBuilder().Group(group2.Id).User(sam.Id).Role(GroupRole.Member).Slot(3).Build()
         );
         await context.SaveChangesAsync();
 
@@ -289,10 +289,10 @@ public class DataSeederService(
         await context.SaveChangesAsync();
 
         context.GroupMembers.AddRange(
-            new GroupMemberBuilder().Group(group3.Id).User(alice.Id).Role(GroupRole.Admin).Build(),
-            new GroupMemberBuilder().Group(group3.Id).User(bob.Id).Role(GroupRole.Member).Build(),
-            new GroupMemberBuilder().Group(group3.Id).User(clara.Id).Role(GroupRole.Member).Build(),
-            new GroupMemberBuilder().Group(group3.Id).User(jamie.Id).Role(GroupRole.Member).Build()
+            new GroupMemberBuilder().Group(group3.Id).User(alice.Id).Role(GroupRole.Admin).Slot(1).Build(),
+            new GroupMemberBuilder().Group(group3.Id).User(bob.Id).Role(GroupRole.Member).Slot(2).Build(),
+            new GroupMemberBuilder().Group(group3.Id).User(clara.Id).Role(GroupRole.Member).Slot(3).Build(),
+            new GroupMemberBuilder().Group(group3.Id).User(jamie.Id).Role(GroupRole.Member).Slot(4).Build()
         );
         await context.SaveChangesAsync();
 
@@ -348,12 +348,12 @@ public class DataSeederService(
 
         // 6 members, each linked to their alias
         context.GroupMembers.AddRange(
-            new GroupMemberBuilder().Group(group4.Id).User(alice.Id).Role(GroupRole.Admin).Alias(aliasA.Id).Build(),
-            new GroupMemberBuilder().Group(group4.Id).User(bob.Id).Role(GroupRole.Member).Alias(aliasA.Id).Build(),
-            new GroupMemberBuilder().Group(group4.Id).User(clara.Id).Role(GroupRole.Member).Alias(aliasA.Id).Build(),
-            new GroupMemberBuilder().Group(group4.Id).User(sam.Id).Role(GroupRole.Member).Alias(aliasB.Id).Build(),
-            new GroupMemberBuilder().Group(group4.Id).User(jamie.Id).Role(GroupRole.Member).Alias(aliasB.Id).Build(),
-            new GroupMemberBuilder().Group(group4.Id).User(tom.Id).Role(GroupRole.Member).Alias(aliasC.Id).Build()
+            new GroupMemberBuilder().Group(group4.Id).User(alice.Id).Role(GroupRole.Admin).Alias(aliasA.Id).Slot(1).Build(),
+            new GroupMemberBuilder().Group(group4.Id).User(bob.Id).Role(GroupRole.Member).Alias(aliasA.Id).Slot(2).Build(),
+            new GroupMemberBuilder().Group(group4.Id).User(clara.Id).Role(GroupRole.Member).Alias(aliasA.Id).Slot(3).Build(),
+            new GroupMemberBuilder().Group(group4.Id).User(sam.Id).Role(GroupRole.Member).Alias(aliasB.Id).Slot(4).Build(),
+            new GroupMemberBuilder().Group(group4.Id).User(jamie.Id).Role(GroupRole.Member).Alias(aliasB.Id).Slot(5).Build(),
+            new GroupMemberBuilder().Group(group4.Id).User(tom.Id).Role(GroupRole.Member).Alias(aliasC.Id).Slot(6).Build()
         );
         await context.SaveChangesAsync();
 
@@ -506,7 +506,7 @@ public class DataSeederService(
     {
         private int _groupId, _userId;
         private GroupRole _role = GroupRole.Member;
-        private int? _aliasId;
+        private int? _aliasId, _personSlot;
 
         public GroupMemberBuilder Group(int v)
         {
@@ -532,7 +532,16 @@ public class DataSeederService(
             return this;
         }
 
-        public GroupMember Build() => new() { GroupId = _groupId, UserId = _userId, Role = _role, AliasId = _aliasId };
+        public GroupMemberBuilder Slot(int v)
+        {
+            _personSlot = v;
+            return this;
+        }
+
+        public GroupMember Build() => new()
+        {
+            GroupId = _groupId, UserId = _userId, Role = _role, AliasId = _aliasId, PersonSlot = _personSlot
+        };
     }
 
     private sealed class ExpenseBuilder

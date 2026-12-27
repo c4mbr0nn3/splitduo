@@ -9,7 +9,6 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | [05](05-failed-loads-look-empty.md) | Failed loads look like empty data | frontend | Medium | from code |
 | [06](06-expenses-tab-loads-twice.md) | Expenses tab loads its data twice | frontend | Low | from code |
 | [07](07-subgroup-stats-without-balances.md) | Stats of a subgroup group have no balances | backend + frontend | Low | seen in the app |
-| [09](09-stable-person-colours.md) | Person colours can change when members change | backend + frontend | Low | known design limit |
 | [10](10-receipt-upload-gaps.md) | Receipt upload: no gallery on phones, vague errors | frontend | Low | from code |
 | [11](11-recurring-approval-gaps.md) | Recurring approvals: subgroup names missing, no confirmation on reject | frontend + backend | Medium | partly reproduced |
 | [13](13-notifications-and-security-gaps.md) | Small gaps in notifications and account security | frontend | Low | from code |

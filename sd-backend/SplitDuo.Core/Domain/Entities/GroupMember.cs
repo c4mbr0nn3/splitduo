@@ -17,6 +17,12 @@ public class GroupMember : AuditableAndSoftDeletableEntity
     [Column("role_id")] public int RoleId { get; set; } = (int)GroupRole.Member;
     [Column("alias_id")] public int? AliasId { get; set; }
 
+    /// <summary>
+    /// 1-based number that decides the person's color in this group; it never changes while they are a member.
+    /// Nullable so that an app version from before this column can still insert members after a rollback.
+    /// </summary>
+    [Column("person_slot")] public int? PersonSlot { get; set; }
+
     [ForeignKey(nameof(GroupId))] public virtual Group Group { get; set; } = null!;
     [ForeignKey(nameof(UserId))] public virtual User User { get; set; } = null!;
     [ForeignKey(nameof(AliasId))] public virtual Alias? Alias { get; set; }

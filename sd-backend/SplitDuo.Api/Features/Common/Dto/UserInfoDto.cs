@@ -15,4 +15,9 @@ public class UserBasicInfoDto
     public string FirstName { get; set; } = "";
     public string? LastName { get; set; }
     public bool HasAvatar { get; set; }
+    /// <summary>
+    /// Decides the person's color in the group. Only set where the response lists a group's members;
+    /// null on expenses and settlements, which know the user but not their membership.
+    /// </summary>
+    public int? PersonSlot { get; set; }
 }

@@ -139,9 +139,10 @@ The app and the marketing site share one identity. The app is used daily on phon
 
 ### People
 
-- `useGroupPeople(groupId)`: call `registerPeople(ids)` where the complete member list is loaded and `personSlot(userId)` where a person is shown. The slot is the position among the group's members sorted by id, so every screen shows the same colour.
-- Slots repeat after eight people, so a name or initials always accompany the colour.
-- `<UserAvatar :person-slot>` inside a group. Without a slot (header, profile, admin, dashboard, people who left) it is neutral.
+- Everyone in a group has a slot number stored on their membership, so their colour does not change when others join or leave. The API returns it as `personSlot`; never work it out from a list of ids.
+- `useGroupPeople(groupId)`: call `registerPeople(people)` with everyone the page has loaded, and `personSlot(userId)` where a person is shown. Each call replaces the previous list. In a group with subgroups, register the subgroups' members and the member list together: each can miss someone the other has.
+- Slots have no upper limit. `personFill` and `personRing` wrap around after eight colours, so a name or initials always accompany the colour.
+- `<UserAvatar :person-slot>` inside a group. Without a slot (header, profile, admin, dashboard, people who left, a missing `personSlot`) it is neutral.
 - A subgroup is its people: overlapping member avatars, and a segment made of its members' colours without gaps.
 - Helpers: `personFill`, `personRing` (`utils/personColor.ts`).
 

@@ -7912,6 +7912,8 @@ export interface components {
             role?: string;
             /** Format: int64 */
             joinedAt?: number | string;
+            /** Format: int32 */
+            personSlot?: null | number | string;
         };
         GroupStatsDto: {
             /** Format: int32 */
@@ -8322,6 +8324,8 @@ export interface components {
             firstName?: string;
             lastName?: null | string;
             hasAvatar?: boolean;
+            /** Format: int32 */
+            personSlot?: null | number | string;
         };
         UserDto: {
             id?: string;

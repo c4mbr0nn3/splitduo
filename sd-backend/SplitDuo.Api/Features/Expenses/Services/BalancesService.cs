@@ -428,20 +428,20 @@ public class BalancesService(
         var groupMembers = await unitOfWork.GroupMembers
             .Where(gm => gm.GroupId == groupId && gm.DeletedAt == null)
             .Include(gm => gm.User)
-            .Select(gm => gm.User)
             .ToListAsync();
 
         var balances = new Dictionary<int, BalanceDto>();
 
-        var balanceMemberIds = groupMembers.Select(m => m.Id).ToList();
+        var balanceMemberIds = groupMembers.Select(gm => gm.UserId).ToList();
         var avatarUserIds = await unitOfWork.UserAvatars
             .Where(a => balanceMemberIds.Contains(a.UserId))
             .Select(a => a.UserId)
             .ToHashSetAsync();
 
         // Initialize balances for all group members
-        foreach (var member in groupMembers)
+        foreach (var membership in groupMembers)
         {
+            var member = membership.User;
             balances[member.Id] = new BalanceDto
             {
                 UserId = member.Guid.ToString(),
@@ -450,7 +450,8 @@ public class BalancesService(
                     Id = member.Guid.ToString(),
                     FirstName = member.FirstName,
                     LastName = member.LastName,
-                    HasAvatar = avatarUserIds.Contains(member.Id)
+                    HasAvatar = avatarUserIds.Contains(member.Id),
+                    PersonSlot = membership.PersonSlot
                 },
                 Balance = 0,
                 TotalPaid = 0,
@@ -468,7 +469,7 @@ public class BalancesService(
             .ThenInclude(es => es.User)
             .ToListAsync();
 
-        var memberIds = groupMembers.Select(gm => gm.Id).ToHashSet();
+        var memberIds = groupMembers.Select(gm => gm.UserId).ToHashSet();
 
         foreach (var expense in expenses)
         {
@@ -581,7 +582,8 @@ public class BalancesService(
                     Id = m.User.Guid.ToString(),
                     FirstName = m.User.FirstName,
                     LastName = m.User.LastName,
-                    HasAvatar = aliasAvatarUserIds.Contains(m.UserId)
+                    HasAvatar = aliasAvatarUserIds.Contains(m.UserId),
+                    PersonSlot = m.PersonSlot
                 }).ToList()
             };
         }

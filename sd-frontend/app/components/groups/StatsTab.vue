@@ -169,11 +169,9 @@ const hasActivity = computed(() =>
   Number(groupStats.value?.expenseCount ?? 0) > 0
   || balances.value.some(balance => Math.round(Number(balance.balance) * 100) !== 0))
 
-// The stats list every current member, which is what stable colors need
 watch(balances, (list) => {
-  registerPeople(isAliasMode.value
-    ? (list as AliasBalance[]).flatMap(balance => balance.members.map(member => member.id ?? ''))
-    : (list as NormalBalance[]).map(balance => balance.userId))
+  // Told apart by shape: the stats can arrive before the group, and so before isAliasMode is known
+  registerPeople(list.flatMap(balance => 'members' in balance ? balance.members : balance.user))
 })
 
 // fetchGroup populates currentGroup, which isAliasMode depends on

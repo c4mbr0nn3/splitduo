@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SplitDuo.Api.Features.Common.Dto;
 using SplitDuo.Api.Features.Groups.Dto;
+using SplitDuo.Api.Features.Groups.Services;
 using SplitDuo.Api.Features.Invitations.Dto;
 using SplitDuo.Api.Features.Users.Validation;
 using SplitDuo.Core.Common;
@@ -100,7 +101,8 @@ public class InvitationsService(
             {
                 GroupId = group.Id,
                 UserId = existingUser.Id,
-                Role = GroupRole.Member
+                Role = GroupRole.Member,
+                PersonSlot = await PersonSlotHelper.GetLowestFreeSlotAsync(unitOfWork, group.Id)
             };
 
             unitOfWork.GroupMembers.Add(groupMember);
@@ -136,7 +138,8 @@ public class InvitationsService(
                         HasAvatar = hasAvatar
                     },
                     Role = GroupRole.Member.ToString().ToLowerInvariant(),
-                    JoinedAt = groupMember.CreatedAt
+                    JoinedAt = groupMember.CreatedAt,
+                    PersonSlot = groupMember.PersonSlot
                 }
             });
         }
@@ -553,7 +556,8 @@ public class InvitationsService(
                 {
                     GroupId = pending.GroupId,
                     UserId = user.Id,
-                    Role = GroupRole.Member
+                    Role = GroupRole.Member,
+                    PersonSlot = await PersonSlotHelper.GetLowestFreeSlotAsync(unitOfWork, pending.GroupId)
                 };
 
                 unitOfWork.GroupMembers.Add(groupMember);

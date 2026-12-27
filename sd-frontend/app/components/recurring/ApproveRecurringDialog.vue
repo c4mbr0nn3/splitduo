@@ -174,7 +174,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { user } = useAuth()
-const { personSlot } = useGroupPeople(() => props.groupId)
+const { registerPeople, personSlot } = useGroupPeople(() => props.groupId)
 
 const isOpen = defineModel<boolean>('open', { default: true })
 
@@ -233,6 +233,8 @@ onMounted(async () => {
   if (!isAliasMode.value) return
   try {
     aliases.value = await fetchAliases(props.groupId) || []
+    // Subgroups also list members whose account was deleted, which the member list leaves out
+    registerPeople([...aliases.value.flatMap(alias => alias.members ?? []), ...props.members])
   }
   catch {
     // Names fall back to "Unknown member" — non-fatal
