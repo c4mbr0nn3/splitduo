@@ -9,9 +9,8 @@
     <template #action>
       <UButton
         :to="`/groups/${groupId}`"
-        variant="outline"
-        size="sm"
-        class="mt-4"
+        color="neutral"
+        variant="soft"
       >
         {{ $t('groups.backToGroup') }}
       </UButton>

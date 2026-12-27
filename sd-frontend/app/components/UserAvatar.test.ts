@@ -21,11 +21,11 @@ vi.mock('~/composables/resources/useUserAvatar', () => ({
 // shown, the <img> when a blob URL is set.
 const fallback = (wrapper: ReturnType<typeof mountAvatar>) => wrapper.find('[role="img"]')
 
-function mountAvatar(user: { id: string } & Record<string, unknown>, size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl') {
+function mountAvatar(user: { id: string } & Record<string, unknown>, personSlot?: number) {
   return mount(UserAvatar, {
     props: {
       user,
-      ...(size ? { size } : {}),
+      ...(personSlot ? { personSlot } : {}),
     },
     global: {
       mocks: { $t: (key: string) => key },
@@ -44,7 +44,6 @@ describe('UserAvatar', () => {
 
     expect(fallback(wrapper).exists()).toBe(true)
     expect(fallback(wrapper).text()).toBe('JD')
-    expect(fallback(wrapper).attributes('style')).toContain('background-color:')
   })
 
   it('renders initials from firstName and lastName', () => {
@@ -71,23 +70,23 @@ describe('UserAvatar', () => {
     expect(fallback(wrapper).text()).toBe('?')
   })
 
-  it('derives the fallback color deterministically from the user id', () => {
-    const first = mountAvatar({ id: 'user-1', firstName: 'John', lastName: 'Doe' })
-    const second = mountAvatar({ id: 'user-1', firstName: 'Jane', lastName: 'Smith' })
+  it('fills the fallback with the color of the person in the group', () => {
+    const wrapper = mountAvatar({ id: 'user-1', firstName: 'John', lastName: 'Doe' }, 2)
 
-    const firstStyle = fallback(first).attributes('style')
-    const secondStyle = fallback(second).attributes('style')
-    expect(firstStyle).toBe(secondStyle)
-    expect(firstStyle).toContain('background-color:')
+    expect(fallback(wrapper).html()).toContain('bg-person-2')
   })
 
-  it('derives different fallback colors for different user ids', () => {
-    const first = mountAvatar({ id: 'user-1', firstName: 'John', lastName: 'Doe' })
-    const second = mountAvatar({ id: 'user-2', firstName: 'Jane', lastName: 'Smith' })
+  it('gives two people in a group different colors', () => {
+    const first = mountAvatar({ id: 'user-1', firstName: 'John', lastName: 'Doe' }, 1)
+    const second = mountAvatar({ id: 'user-2', firstName: 'John', lastName: 'Doe' }, 2)
 
-    const firstStyle = fallback(first).attributes('style')
-    const secondStyle = fallback(second).attributes('style')
-    expect(firstStyle).not.toBe(secondStyle)
+    expect(fallback(first).html()).not.toBe(fallback(second).html())
+  })
+
+  it('is neutral outside a group', () => {
+    const wrapper = mountAvatar({ id: 'user-1', firstName: 'John', lastName: 'Doe' })
+
+    expect(fallback(wrapper).html()).not.toContain('bg-person-')
   })
 
   it('fetches the avatar blob URL when hasAvatar is true', async () => {

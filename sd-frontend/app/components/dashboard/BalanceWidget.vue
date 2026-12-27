@@ -1,68 +1,78 @@
 <template>
-  <UCard
-    class="sd-surface"
-    :ui="{ body: 'p-4 sm:p-5' }"
-  >
-    <!-- Header row: section label + groups badge -->
-    <div class="flex items-center justify-between gap-2 mb-4">
-      <h2 class="text-lg font-semibold text-highlighted">
-        {{ label }}
-      </h2>
-      <UBadge
-        color="neutral"
-        variant="soft"
-        size="sm"
-        icon="i-lucide-users"
-        :label="groupsLabel"
-      />
-    </div>
-
-    <!-- Hero: net balance -->
-    <div class="flex items-center gap-3">
+  <section>
+    <!-- Lead total: the first thing to read on the page -->
+    <template v-if="lead">
       <div
-        class="size-12 rounded-full flex items-center justify-center shrink-0"
-        :class="netTint"
+        v-if="groups > 0"
+        class="mb-5 flex items-baseline justify-between gap-3 text-sm"
       >
-        <UIcon
-          :name="netIcon"
-          class="size-6"
-          :class="netText"
-        />
+        <h2 class="min-w-0 font-medium text-toned">
+          {{ label }}
+        </h2>
+        <span class="shrink-0 text-muted">{{ groupsLabel }}</span>
+      </div>
+      <p class="text-base font-medium text-toned">
+        {{ statement }}
+      </p>
+      <p
+        class="font-display mt-1 text-[length:min(2.25rem,11vw)] leading-tight whitespace-nowrap sm:text-5xl font-semibold tracking-tight"
+        :class="balanceTone(net)"
+      >
+        {{ netAmount }}
+      </p>
+    </template>
+
+    <!-- Second total: same facts, one compact row -->
+    <div
+      v-else
+      class="flex flex-wrap items-baseline-last justify-between gap-x-4"
+    >
+      <div class="min-w-0">
+        <h2 class="text-sm font-medium text-toned">
+          {{ label }}
+          <span class="font-normal text-muted">({{ groups }})</span>
+        </h2>
+        <p class="mt-0.5 font-medium text-highlighted">
+          {{ statement }}
+        </p>
       </div>
       <p
-        class="text-3xl font-bold sd-tabular truncate min-w-0"
-        :class="netText"
+        class="shrink-0 font-display text-2xl font-semibold tracking-tight"
+        :class="balanceTone(net)"
       >
-        {{ netPrefix }}{{ formatCurrency(net) }}
+        {{ netAmount }}
       </p>
     </div>
 
-    <USeparator class="my-4" />
-
-    <!-- Sub stats -->
-    <div class="grid grid-cols-2 gap-4">
-      <div>
-        <p class="text-xs text-dimmed mb-1">
-          {{ $t('dashboard.youOwe') }}
-        </p>
-        <p class="font-semibold sd-tabular text-error truncate">
-          {{ formatCurrency(youOwe) }}
-        </p>
-      </div>
-      <div class="text-right">
-        <p class="text-xs text-dimmed mb-1">
-          {{ $t('dashboard.youreOwed') }}
-        </p>
-        <p class="font-semibold sd-tabular text-success truncate">
+    <!-- With only one side the breakdown would just repeat the net figure -->
+    <dl
+      v-if="youOwe > 0 && youreOwed > 0"
+      class="flex flex-wrap gap-x-6 gap-y-1 text-sm"
+      :class="lead ? 'mt-4' : 'mt-2'"
+    >
+      <div class="flex gap-1.5">
+        <dt class="text-muted">
+          {{ $t('balance.youreOwed') }}
+        </dt>
+        <dd class="font-medium text-default">
           {{ formatCurrency(youreOwed) }}
-        </p>
+        </dd>
       </div>
-    </div>
-  </UCard>
+      <div class="flex gap-1.5">
+        <dt class="text-muted">
+          {{ $t('balance.youOwe') }}
+        </dt>
+        <dd class="font-medium text-default">
+          {{ formatCurrency(youOwe) }}
+        </dd>
+      </div>
+    </dl>
+  </section>
 </template>
 
 <script setup lang="ts">
-import { formatCurrency } from '~/utils/currency'
+import { balanceTone } from '~/utils/balanceTone'
+import { formatCurrency, formatSignedCurrency } from '~/utils/currency'
 
 const { t } = useI18n()
 
@@ -71,29 +81,21 @@ interface Props {
   groups: number
   youOwe: number
   youreOwed: number
+  lead?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { lead: false })
 
-const net = computed(() => Number(props.youreOwed) - Number(props.youOwe))
-const netPrefix = computed(() => net.value > 0 ? '+' : '')
+// Rounded to cents, so float noise never shows a sign in front of €0.00
+const net = computed(() => Math.round((props.youreOwed - props.youOwe) * 100) / 100)
+
+const statement = computed(() => {
+  if (net.value > 0) return t('balance.youreOwed')
+  if (net.value < 0) return t('balance.youOwe')
+  return t('balance.settled')
+})
+
+const netAmount = computed(() => formatSignedCurrency(net.value))
 
 const groupsLabel = computed(() => t('dashboard.groupsCount', { count: props.groups }, props.groups))
-
-// Tone: positive=success, negative=error, zero=primary (teal)
-const netTint = computed(() => {
-  if (net.value > 0) return 'bg-success/10'
-  if (net.value < 0) return 'bg-error/10'
-  return 'bg-primary/10'
-})
-const netText = computed(() => {
-  if (net.value > 0) return 'text-success'
-  if (net.value < 0) return 'text-error'
-  return 'text-primary'
-})
-const netIcon = computed(() => {
-  if (net.value > 0) return 'i-lucide-trending-up'
-  if (net.value < 0) return 'i-lucide-trending-down'
-  return 'i-lucide-scale'
-})
 </script>

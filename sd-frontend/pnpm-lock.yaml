@@ -189,6 +189,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/gabarito':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/geist':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@iconify-json/lucide':
         specifier: ^1.2.169
         version: 1.2.169
@@ -699,6 +705,12 @@ packages:
     resolution: {integrity: sha512-M/rz+q5wlYp4F/lb7fb6Z+BdHu8A7NDOU6EBX+JZx62VlvQkYs2l3kCM/AyyNd1pu8BEwWMgTfwC6K78FmTJGw==}
     peerDependencies:
       vue: '>=3.3.0'
+
+  '@fontsource-variable/gabarito@5.3.1':
+    resolution: {integrity: sha512-jQLTDOGzJ/45XxKIVjtjzznNn9Q2f5X8LAYkFTrjP0jPd9BYL6RAxTkbLUCQ6r5S0z0Ebmvjqw9654qzN96EHQ==}
+
+  '@fontsource-variable/geist@5.3.1':
+    resolution: {integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -6541,6 +6553,10 @@ snapshots:
       '@floating-ui/dom': 1.8.1
       '@floating-ui/utils': 0.2.13
       vue: 3.5.48(typescript@6.0.3)
+
+  '@fontsource-variable/gabarito@5.3.1': {}
+
+  '@fontsource-variable/geist@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

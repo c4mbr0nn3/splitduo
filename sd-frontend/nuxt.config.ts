@@ -15,15 +15,11 @@ export default defineNuxtConfig({
       link: [
         { rel: 'manifest', href: '/manifest.webmanifest' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon-180x180.png' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        {
-          rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap',
-        },
       ],
       meta: [
-        { name: 'theme-color', content: '#14b8a6' },
+        // Until app.vue takes over with the user's saved theme, follow the system
+        { key: 'theme-color-light', name: 'theme-color', content: '#f2f8f6', media: '(prefers-color-scheme: light)' },
+        { key: 'theme-color-dark', name: 'theme-color', content: '#08201d', media: '(prefers-color-scheme: dark)' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
@@ -32,12 +28,21 @@ export default defineNuxtConfig({
     },
   },
 
-  css: ['~/assets/css/main.css'],
+  css: [
+    '@fontsource-variable/geist',
+    '@fontsource-variable/gabarito',
+    '~/assets/css/main.css',
+  ],
 
   colorMode: {
     storage: 'cookie',
     // @ts-expect-error cookieKey is a valid @nuxtjs/color-mode option but missing from its types
     cookieKey: 'nuxt-color-mode',
+  },
+
+  // Fonts ship with the app, so nothing is requested from a third party
+  ui: {
+    fonts: false,
   },
 
   runtimeConfig: {
@@ -111,7 +116,7 @@ export default defineNuxtConfig({
       // NOTE: the SPA shell (/index.html) is deliberately NOT precached —
       // it is served via a NetworkFirst 'app-shell' runtime cache in sw.ts
       // (a null-revision precache entry would pin a stale shell forever).
-      globPatterns: ['_nuxt/**/*.{js,css}'],
+      globPatterns: ['_nuxt/**/*.{js,css}', '_nuxt/**/*-latin-wght-normal*.woff2'],
     },
     devOptions: {
       enabled: true,
@@ -126,8 +131,8 @@ export default defineNuxtConfig({
       lang: 'en',
       dir: 'ltr',
       categories: ['finance', 'productivity'],
-      theme_color: '#14b8a6',
-      background_color: '#FAFAFA',
+      theme_color: '#08201d',
+      background_color: '#08201d',
       display: 'standalone',
       display_override: ['standalone', 'minimal-ui'],
       icons: [

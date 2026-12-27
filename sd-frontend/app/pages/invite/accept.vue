@@ -4,6 +4,7 @@ import type { ValidateInvitationResponse } from '~/types/domain'
 const { t, locale } = useI18n()
 const route = useRoute()
 const { validateInvitationToken, acceptInvitation } = useInvitations()
+const { user } = useAuth()
 
 const token = ref(typeof route.query.token === 'string' ? route.query.token : '')
 
@@ -12,6 +13,7 @@ const isTokenValid = ref(false)
 const invitationData = ref<ValidateInvitationResponse | null>(null)
 const isSubmitting = ref(false)
 const acceptSuccess = ref(false)
+const formError = ref('')
 
 const form = ref({
   firstName: '',
@@ -30,6 +32,18 @@ const passwordRules = computed(() => {
     digit: /[0-9]/.test(password),
     special: /[!@#$%^&*()_+\-=[\]{}|;:,.<>?]/.test(password),
   }
+})
+
+const passwordChecklist = computed(() => {
+  const rules = passwordRules.value
+  if (!rules) return []
+  return [
+    { label: t('auth.atLeast8Chars'), met: rules.length },
+    { label: t('auth.oneUppercase'), met: rules.uppercase },
+    { label: t('auth.oneLowercase'), met: rules.lowercase },
+    { label: t('auth.oneDigit'), met: rules.digit },
+    { label: t('auth.oneSpecialChar'), met: rules.special },
+  ]
 })
 
 const passwordValidationError = computed(() => {
@@ -64,6 +78,17 @@ const isFormValid = computed(() => {
   )
 })
 
+const pageTitle = computed(() => {
+  if (isValidating.value) return t('auth.createYourAccount')
+  if (!isTokenValid.value) return t('auth.invalidOrExpiredInvitation')
+  if (acceptSuccess.value) return t('auth.accountCreated')
+  return invitationData.value
+    ? t('auth.joinGroupOnSplitDuo', { groupName: invitationData.value.groupName })
+    : t('auth.createYourAccount')
+})
+
+const showsForm = computed(() => !isValidating.value && isTokenValid.value && !acceptSuccess.value)
+
 const validateToken = async () => {
   if (!token.value) {
     isValidating.value = false
@@ -88,6 +113,7 @@ const handleSubmit = async () => {
   if (!isFormValid.value || isSubmitting.value) return
 
   isSubmitting.value = true
+  formError.value = ''
 
   try {
     await acceptInvitation({
@@ -111,10 +137,11 @@ const handleSubmit = async () => {
     }, 2000)
   }
   catch {
-    // Error shown via toast
+    formError.value = t('toasts.invitations.accountCreateFailed')
   }
   finally {
     isSubmitting.value = false
+    void restoreLostFocus()
   }
 }
 
@@ -132,211 +159,199 @@ definePageMeta({
 </script>
 
 <template>
-  <div class="min-h-dvh flex items-center justify-center p-4">
-    <UCard class="w-full max-w-md sd-surface">
-      <template #header>
-        <UiCardHeader
-          :title="$t('auth.createYourAccount')"
-          :subtitle="invitationData ? $t('auth.joinGroupOnSplitDuo', { groupName: invitationData.groupName }) : 'SplitDuo'"
-        />
-      </template>
-
-      <!-- Validating Token -->
-      <div
-        v-if="isValidating"
-        class="flex flex-col items-center justify-center py-8 space-y-4"
+  <AuthPage
+    :title="pageTitle"
+    :subtitle="showsForm && invitationData ? $t('auth.createYourAccount') : null"
+  >
+    <!-- Validating Token -->
+    <div
+      v-if="isValidating"
+      class="space-y-5"
+    >
+      <p
+        role="status"
+        class="text-sm text-muted"
       >
-        <USkeleton class="h-8 w-8 rounded-full" />
-        <p class="text-sm text-muted">
-          {{ $t('auth.validatingInvitation') }}
-        </p>
-      </div>
+        {{ $t('auth.validatingInvitation') }}
+      </p>
+      <USkeleton
+        v-for="field in 3"
+        :key="field"
+        class="h-11 w-full rounded-xl"
+      />
+    </div>
 
-      <!-- Invalid Token -->
-      <div
-        v-else-if="!isTokenValid"
-        class="space-y-4"
+    <!-- Invalid Token -->
+    <div
+      v-else-if="!isTokenValid"
+      role="alert"
+      class="space-y-2"
+    >
+      <p class="text-highlighted">
+        {{ $t('auth.invitationLinkExpired') }}
+      </p>
+      <p class="text-sm text-muted">
+        {{ $t('auth.askAdminNewInvitation') }}
+      </p>
+    </div>
+
+    <!-- Success -->
+    <div
+      v-else-if="acceptSuccess"
+      role="alert"
+      class="space-y-2"
+    >
+      <p class="text-highlighted">
+        {{ $t('auth.accountCreatedSuccess') }}
+      </p>
+      <!-- Someone still signed in to another account lands on its dashboard instead -->
+      <p
+        v-if="!user"
+        class="text-sm text-muted"
       >
-        <div class="flex justify-center">
-          <UIcon
-            name="i-lucide-x-circle"
-            class="size-12 text-error"
-          />
-        </div>
+        {{ $t('auth.redirectingToLogin') }}
+      </p>
+    </div>
 
-        <div class="text-center space-y-2">
-          <h4 class="text-lg font-semibold">
-            {{ $t('auth.invalidOrExpiredInvitation') }}
-          </h4>
-          <p class="text-sm text-muted">
-            {{ $t('auth.invitationLinkExpired') }}
-          </p>
-          <p class="text-sm text-muted">
-            {{ $t('auth.askAdminNewInvitation') }}
-          </p>
-        </div>
-
-        <div class="flex justify-center pt-4">
-          <NuxtLink
-            to="/"
-            class="text-sm text-muted hover:text-primary transition-colors"
-          >
-            {{ $t('auth.goToLogin') }}
-          </NuxtLink>
-        </div>
-      </div>
-
-      <!-- Success -->
-      <div
-        v-else-if="acceptSuccess"
-        class="space-y-4"
+    <!-- Registration Form -->
+    <template v-else>
+      <UAlert
+        v-if="user && invitationData"
+        color="neutral"
+        variant="soft"
+        icon="i-lucide-info"
+        :title="$t('auth.invitationOtherAccount', { current: user.email, invited: invitationData.email })"
+        class="mb-5"
+        :ui="{ title: 'wrap-anywhere' }"
+      />
+      <!-- Not a live region: the toast shown with it is already announced -->
+      <UAlert
+        v-if="formError"
+        color="error"
+        variant="soft"
+        icon="i-lucide-circle-alert"
+        :title="formError"
+        class="mb-5"
+      />
+      <UForm
+        :state="form"
+        class="space-y-5"
+        @submit.prevent="handleSubmit"
       >
-        <div class="flex justify-center">
-          <UIcon
-            name="i-lucide-check-circle-2"
-            class="size-12 text-success"
-          />
-        </div>
-
-        <div class="text-center space-y-2">
-          <h4 class="text-lg font-semibold">
-            {{ $t('auth.accountCreated') }}
-          </h4>
-          <p class="text-sm text-muted">
-            {{ $t('auth.accountCreatedSuccess') }}
-          </p>
-          <p class="text-sm text-muted">
-            {{ $t('auth.redirectingToLogin') }}
-          </p>
-        </div>
-      </div>
-
-      <!-- Registration Form -->
-      <div
-        v-else
-        class="space-y-4"
-      >
-        <UForm
-          :state="form"
-          class="space-y-4"
-          @submit.prevent="handleSubmit"
+        <!-- Plain text rather than a disabled field, which would cut a long address -->
+        <dl>
+          <dt class="text-sm font-medium text-highlighted">
+            {{ $t('auth.email') }}
+          </dt>
+          <dd class="mt-1 wrap-anywhere text-highlighted">
+            {{ invitationData?.email }}
+          </dd>
+        </dl>
+        <!-- Never sent: it tells password managers which account the new password belongs to -->
+        <input
+          type="text"
+          autocomplete="username"
+          :value="invitationData?.email"
+          readonly
+          hidden
         >
-          <UFormField
-            :label="$t('auth.email')"
-            name="email"
-          >
-            <UInput
-              :model-value="invitationData?.email"
-              type="email"
-              disabled
-              class="w-full"
-            />
-          </UFormField>
 
-          <UFormField
-            :label="$t('auth.firstName')"
-            name="firstName"
+        <UFormField
+          :label="$t('auth.firstName')"
+          name="firstName"
+          required
+        >
+          <UInput
+            v-model="form.firstName"
+            :placeholder="$t('auth.enterFirstName')"
             required
-          >
-            <UInput
-              v-model="form.firstName"
-              :placeholder="$t('auth.enterFirstName')"
-              required
-              class="w-full"
-              :disabled="isSubmitting"
-            />
-          </UFormField>
+            class="w-full"
+            :disabled="isSubmitting"
+          />
+        </UFormField>
 
-          <UFormField
-            :label="$t('auth.lastName')"
-            name="lastName"
+        <UFormField
+          :label="$t('auth.lastName')"
+          name="lastName"
+          required
+        >
+          <UInput
+            v-model="form.lastName"
+            :placeholder="$t('auth.enterLastName')"
             required
-          >
-            <UInput
-              v-model="form.lastName"
-              :placeholder="$t('auth.enterLastName')"
-              required
-              class="w-full"
-              :disabled="isSubmitting"
-            />
-          </UFormField>
+            class="w-full"
+            :disabled="isSubmitting"
+          />
+        </UFormField>
 
-          <UFormField
-            :label="$t('auth.password')"
-            name="password"
+        <UFormField
+          :label="$t('auth.password')"
+          name="password"
+          required
+          :error="passwordValidationError"
+          :help="$t('auth.passwordRequirements')"
+        >
+          <UInput
+            v-model="form.password"
+            type="password"
+            :placeholder="$t('auth.createPassword')"
+            autocomplete="new-password"
             required
-            :error="passwordValidationError"
+            class="w-full"
+            :disabled="isSubmitting"
+          />
+          <!-- In the error slot because an error hides the help text, and the list matters most while a rule is still unmet -->
+          <template
+            v-if="passwordChecklist.length"
+            #error
           >
-            <UInput
-              v-model="form.password"
-              type="password"
-              :placeholder="$t('auth.createPassword')"
-              autocomplete="new-password"
-              required
-              class="w-full"
-              :disabled="isSubmitting"
-            />
-            <template
-              v-if="passwordRules"
-              #help
-            >
-              <div class="text-xs mt-1 space-y-0.5">
-                <p :class="passwordRules.length ? 'text-success' : 'text-muted'">
-                  {{ passwordRules.length ? '\u2713' : '\u2022' }} {{ $t('auth.atLeast8Chars') }}
-                </p>
-                <p :class="passwordRules.uppercase ? 'text-success' : 'text-muted'">
-                  {{ passwordRules.uppercase ? '\u2713' : '\u2022' }} {{ $t('auth.oneUppercase') }}
-                </p>
-                <p :class="passwordRules.lowercase ? 'text-success' : 'text-muted'">
-                  {{ passwordRules.lowercase ? '\u2713' : '\u2022' }} {{ $t('auth.oneLowercase') }}
-                </p>
-                <p :class="passwordRules.digit ? 'text-success' : 'text-muted'">
-                  {{ passwordRules.digit ? '\u2713' : '\u2022' }} {{ $t('auth.oneDigit') }}
-                </p>
-                <p :class="passwordRules.special ? 'text-success' : 'text-muted'">
-                  {{ passwordRules.special ? '\u2713' : '\u2022' }} {{ $t('auth.oneSpecialChar') }}
-                </p>
-              </div>
-            </template>
-          </UFormField>
+            <ul class="space-y-1 text-sm">
+              <li
+                v-for="rule in passwordChecklist"
+                :key="rule.label"
+                :class="rule.met ? 'text-success' : 'text-muted'"
+              >
+                {{ rule.met ? '\u2713' : '\u2022' }} {{ rule.label }}
+              </li>
+            </ul>
+          </template>
+        </UFormField>
 
-          <UFormField
-            :label="$t('auth.confirmPassword')"
-            name="confirmPassword"
+        <UFormField
+          :label="$t('auth.confirmPassword')"
+          name="confirmPassword"
+          required
+          :error="confirmPasswordError"
+        >
+          <UInput
+            v-model="form.confirmPassword"
+            type="password"
+            :placeholder="$t('auth.confirmYourPassword')"
+            autocomplete="new-password"
             required
-            :error="confirmPasswordError"
-          >
-            <UInput
-              v-model="form.confirmPassword"
-              type="password"
-              :placeholder="$t('auth.confirmYourPassword')"
-              autocomplete="new-password"
-              required
-              class="w-full"
-              :disabled="isSubmitting"
-            />
-          </UFormField>
+            class="w-full"
+            :disabled="isSubmitting"
+          />
+        </UFormField>
 
-          <div class="flex flex-col gap-3 pt-2">
-            <UButton
-              type="submit"
-              size="lg"
-              class="w-full"
-              :loading="isSubmitting"
-              :disabled="isSubmitting || !isFormValid"
-            >
-              {{ $t('auth.createAccount') }}
-            </UButton>
+        <UButton
+          type="submit"
+          size="lg"
+          block
+          :label="$t('auth.createAccount')"
+          :loading="isSubmitting"
+          :disabled="isSubmitting || !isFormValid"
+        />
+      </UForm>
+    </template>
 
-            <NuxtLink
-              to="/"
-              class="text-center text-sm text-muted hover:text-primary transition-colors"
-            >
-              {{ $t('auth.alreadyHaveAccount') }}
-            </NuxtLink>
-          </div>
-        </UForm>
-      </div>
-    </UCard>
-  </div>
+    <template #footer>
+      <UButton
+        to="/"
+        :label="user ? $t('nav.dashboard') : showsForm ? $t('auth.alreadyHaveAccount') : $t('auth.goToLogin')"
+        color="neutral"
+        variant="ghost"
+      />
+    </template>
+  </AuthPage>
 </template>

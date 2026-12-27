@@ -18,6 +18,7 @@ const { showSuccess, showError } = useNotifications()
 const api = useApi()
 
 const isChangingPassword = ref(false)
+const currentPasswordInput = useTemplateRef('currentPasswordInput')
 
 const passwordForm = ref({
   currentPassword: '',
@@ -102,6 +103,10 @@ const handlePasswordChange = async () => {
     const errorMessage = (err?.data as Record<string, unknown> | undefined)?.['error'] as Record<string, unknown> | undefined
     const message = errorMessage?.message as string | undefined
     showError(message || (err?.message as string) || t('changePassword.failedMessage'))
+    // The fields are disabled while the request runs, so they can only take focus afterwards
+    isChangingPassword.value = false
+    await nextTick()
+    currentPasswordInput.value?.inputRef?.focus()
   }
   finally {
     isChangingPassword.value = false
@@ -112,20 +117,16 @@ const handlePasswordChange = async () => {
 <template>
   <UModal
     v-model:open="isOpen"
+    :title="$t('changePassword.title')"
+    :description="$t('changePassword.subtitle')"
+    :close="false"
     :dismissible="!isChangingPassword"
     @update:open="(value) => { if (!value) closePasswordModal() }"
   >
-    <template #header>
-      <UiCardHeader
-        :title="$t('changePassword.title')"
-        :subtitle="$t('changePassword.subtitle')"
-      />
-    </template>
-
     <template #body>
       <UForm
         :state="passwordForm"
-        class="space-y-4 w-full"
+        class="w-full space-y-5"
         @submit.prevent="handlePasswordChange"
       >
         <UFormField
@@ -134,6 +135,7 @@ const handlePasswordChange = async () => {
           required
         >
           <UInput
+            ref="currentPasswordInput"
             v-model="passwordForm.currentPassword"
             type="password"
             :placeholder="$t('changePassword.enterCurrentPassword')"
@@ -148,6 +150,7 @@ const handlePasswordChange = async () => {
           :label="$t('changePassword.newPassword')"
           name="newPassword"
           required
+          :help="$t('changePassword.passwordRequirements')"
           :error="passwordValidationError"
         >
           <UInput
@@ -159,11 +162,6 @@ const handlePasswordChange = async () => {
             class="w-full"
             :disabled="isChangingPassword"
           />
-          <template #help>
-            <p class="text-xs text-muted mt-1">
-              {{ $t('changePassword.passwordRequirements') }}
-            </p>
-          </template>
         </UFormField>
 
         <UFormField
@@ -183,21 +181,19 @@ const handlePasswordChange = async () => {
           />
         </UFormField>
       </UForm>
-    </template>
 
-    <template #footer>
-      <div class="flex gap-2 w-full">
+      <!-- Not in the footer slot: with enlarged text a fixed footer would leave no room
+           for the fields on a phone -->
+      <div class="mt-6 flex flex-wrap justify-end gap-3">
         <UButton
           color="neutral"
-          variant="outline"
+          variant="ghost"
           :disabled="isChangingPassword"
-          class="ml-auto"
           @click="closePasswordModal"
         >
           {{ $t('changePassword.cancel') }}
         </UButton>
         <UButton
-          color="primary"
           :loading="isChangingPassword"
           :disabled="isChangingPassword || !isPasswordFormValid"
           @click="handlePasswordChange"

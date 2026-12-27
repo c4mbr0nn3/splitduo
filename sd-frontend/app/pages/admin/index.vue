@@ -1,5 +1,5 @@
 <template>
-  <div class="py-6 sm:py-8">
+  <div class="mx-auto w-full max-w-3xl py-6 sm:py-8">
     <UiCardHeader
       size="lg"
       :title="$t('admin.title')"
@@ -8,47 +8,47 @@
       <template #actions>
         <UBadge
           color="neutral"
-          variant="subtle"
+          variant="soft"
+          class="mt-2 shrink-0"
         >
           v{{ appVersion }}
         </UBadge>
       </template>
     </UiCardHeader>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <NuxtLink
-        v-for="card in adminCards"
-        :key="card.to"
-        :to="card.to"
-        class="group block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      >
-        <UCard
-          class="sd-surface sd-surface-hover h-full"
-          :ui="{ body: 'p-5 sm:p-6' }"
+    <!-- Rows run edge to edge, so the panel has no padding of its own -->
+    <UCard :ui="{ body: 'p-0 sm:p-0' }">
+      <ul class="divide-y divide-default">
+        <li
+          v-for="card in adminCards"
+          :key="card.to"
+          class="@container transition-colors first:rounded-t-3xl last:rounded-b-3xl hover:bg-muted"
         >
-          <div class="flex items-start gap-4">
-            <div class="size-11 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-              <UIcon
-                :name="card.icon"
-                class="size-5.5 text-primary"
-              />
-            </div>
+          <NuxtLink
+            :to="card.to"
+            class="flex min-h-16 items-center gap-4 rounded-3xl px-4 py-4 focus-visible:-outline-offset-2 sm:px-6"
+          >
+            <!-- With enlarged text the words need the room more than the icons do -->
+            <UIcon
+              :name="card.icon"
+              class="size-5 shrink-0 text-toned @max-[16rem]:hidden"
+            />
             <div class="min-w-0 flex-1">
-              <h2 class="text-lg font-semibold text-highlighted">
+              <h2 class="font-semibold text-highlighted">
                 {{ $t(card.titleKey) }}
               </h2>
-              <p class="text-sm text-muted mt-1">
+              <p class="mt-0.5 text-sm text-toned">
                 {{ $t(card.subtitleKey) }}
               </p>
             </div>
             <UIcon
               name="i-lucide-chevron-right"
-              class="size-5 text-dimmed mt-2 transition-transform duration-200 group-hover:translate-x-1"
+              class="size-5 shrink-0 text-muted @max-[16rem]:hidden"
             />
-          </div>
-        </UCard>
-      </NuxtLink>
-    </div>
+          </NuxtLink>
+        </li>
+      </ul>
+    </UCard>
   </div>
 </template>
 

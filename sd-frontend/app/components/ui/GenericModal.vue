@@ -13,6 +13,8 @@ interface Props {
   confirmColor?: ButtonColor | ''
   cancelColor?: ButtonColor
   loading?: boolean
+  /** Focused when the dialog closes, instead of whatever had focus when it opened */
+  returnFocusTo?: HTMLElement | null
 }
 const props = withDefaults(defineProps<Props>(), {
   subtitle: '',
@@ -25,6 +27,7 @@ const props = withDefaults(defineProps<Props>(), {
   confirmColor: '',
   cancelColor: 'neutral',
   loading: false,
+  returnFocusTo: null,
 })
 
 const { t } = useI18n()
@@ -57,6 +60,12 @@ const handleConfirm = async () => {
   isProcessing.value = false
 }
 
+const restoreFocus = (event: Event) => {
+  if (!props.returnFocusTo) return
+  event.preventDefault()
+  props.returnFocusTo.focus()
+}
+
 // Handle escape key and overlay click
 const handleClose = () => {
   if (!isProcessing.value) {
@@ -68,33 +77,29 @@ const handleClose = () => {
 <template>
   <UModal
     v-model:open="isOpen"
+    :close="false"
+    :content="{ onCloseAutoFocus: restoreFocus }"
     :dismissible="!isProcessing && !loading"
     @update:open="(value) => { if (!value) handleClose() }"
   >
-    <template #header>
-      <div class="flex items-start gap-3">
-        <div
+    <!-- The title and description slots, not #header: only these name the dialog for screen readers -->
+    <template #title>
+      <span class="flex items-start gap-3">
+        <UIcon
           v-if="icon"
-          class="shrink-0"
-        >
-          <UIcon
-            :name="icon"
-            :class="`text-${actualIconColor}`"
-            class="size-6"
-          />
-        </div>
-        <div class="flex-1 min-w-0">
-          <h3 class="text-lg font-semibold">
-            {{ title }}
-          </h3>
-          <p
-            v-if="subtitle"
-            class="text-sm text-muted"
-          >
-            {{ subtitle }}
-          </p>
-        </div>
-      </div>
+          :name="icon"
+          :class="`text-${actualIconColor}`"
+          class="mt-0.5 size-6 shrink-0"
+        />
+        <span class="min-w-0">{{ title }}</span>
+      </span>
+    </template>
+
+    <template
+      v-if="subtitle"
+      #description
+    >
+      {{ subtitle }}
     </template>
 
     <template #body>
@@ -106,10 +111,10 @@ const handleClose = () => {
     </template>
 
     <template #footer>
-      <div class="flex gap-2 w-full">
+      <div class="flex gap-3 w-full">
         <UButton
           :color="cancelColor"
-          variant="outline"
+          variant="ghost"
           :disabled="isProcessing || loading"
           class="ml-auto"
           @click="handleCancel"

@@ -3,8 +3,7 @@
     :items="dropdownItems"
     icon-only
     dropdown-icon="i-lucide-ellipsis-vertical"
-    size="sm"
-    variant="outline"
+    variant="soft"
     color="neutral"
   />
 </template>
@@ -95,7 +94,6 @@ const dropdownItems = computed(() => [
   {
     label: t('groups.editGroup'),
     icon: 'i-lucide-edit-2',
-    color: 'info',
     onSelect: navigateToEdit,
     disabled: isArchived.value,
   },

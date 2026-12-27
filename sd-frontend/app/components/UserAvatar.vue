@@ -9,30 +9,15 @@
   >
     <template #default>
       <span
-        class="h-full w-full rounded-full flex items-center justify-center"
-        :style="{ backgroundColor: color.bg, color: color.fg }"
+        class="h-full w-full rounded-full flex items-center justify-center font-semibold text-[0.8em]"
+        :class="personFill(personSlot)"
       >{{ initials }}</span>
     </template>
   </UAvatar>
 </template>
 
 <script setup lang="ts">
-// 12 color pairs, all verified ≥4.5:1 contrast against white (AD7 — inline
-// styles, not Tailwind tokens).
-const AVATAR_PALETTE = [
-  { bg: '#1e40af', fg: '#ffffff' },
-  { bg: '#075985', fg: '#ffffff' },
-  { bg: '#155e75', fg: '#ffffff' },
-  { bg: '#065f46', fg: '#ffffff' },
-  { bg: '#166534', fg: '#ffffff' },
-  { bg: '#3f6212', fg: '#ffffff' },
-  { bg: '#854d0e', fg: '#ffffff' },
-  { bg: '#9a3412', fg: '#ffffff' },
-  { bg: '#9f1239', fg: '#ffffff' },
-  { bg: '#86198f', fg: '#ffffff' },
-  { bg: '#6b21a8', fg: '#ffffff' },
-  { bg: '#3730a3', fg: '#ffffff' },
-] as const satisfies { bg: string, fg: string }[]
+import { personFill, personRing } from '~/utils/personColor'
 
 interface UserLike {
   id: string
@@ -46,17 +31,8 @@ interface UserLike {
 interface Props {
   user: UserLike
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl'
-}
-
-// djb2 hash → deterministic palette index for a user id
-function getAvatarColor(userId: string): { bg: string, fg: string } {
-  let hash = 5381
-  for (let i = 0; i < userId.length; i++) {
-    hash = ((hash << 5) + hash) + userId.charCodeAt(i)
-  }
-  const index = (hash >>> 0) % AVATAR_PALETTE.length
-  // Index is always in range; fallback only satisfies noUncheckedIndexedAccess
-  return AVATAR_PALETTE[index] ?? { bg: '#1e40af', fg: '#ffffff' }
+  /** The person's color in the group being shown. Leave out outside a group: the avatar is then neutral. */
+  personSlot?: number | null
 }
 
 function getInitials(user: UserLike): string {
@@ -74,6 +50,7 @@ function getInitials(user: UserLike): string {
 
 const props = withDefaults(defineProps<Props>(), {
   size: 'md',
+  personSlot: null,
 })
 
 const { getAvatarUrl } = useUserAvatar()
@@ -81,10 +58,11 @@ const { getAvatarUrl } = useUserAvatar()
 // Blob URL of the user's avatar image (caller must revoke)
 const src = ref<string | null>(null)
 
-const ui = {
-  root: 'ring-1 ring-[var(--sd-surface-border)]',
-  fallback: 'font-semibold uppercase tracking-wide',
-}
+// A photo hides the fill, so the person's color moves to a ring around it
+const ui = computed(() => ({
+  root: src.value && props.personSlot ? `ring-2 ${personRing(props.personSlot)}` : '',
+  fallback: 'font-semibold uppercase',
+}))
 
 const displayName = computed(() =>
   props.user.fullName?.trim()
@@ -94,8 +72,6 @@ const displayName = computed(() =>
 )
 
 const initials = computed(() => getInitials(props.user))
-
-const color = computed(() => getAvatarColor(props.user.id))
 
 function revokeSrc() {
   if (src.value) {

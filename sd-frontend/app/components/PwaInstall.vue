@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useOnline } from '@vueuse/core'
+
 const deferredPrompt = ref<BeforeInstallPromptEvent | null>(null)
 const isInstalled = ref(false)
 
@@ -6,6 +8,13 @@ interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
+
+// One message at a time, so they never pile up on a phone: offline, then update, then install
+const { $pwa } = useNuxtApp()
+const isOnline = useOnline()
+const isVisible = computed(() =>
+  !!deferredPrompt.value && !isInstalled.value && isOnline.value && !$pwa?.needRefresh,
+)
 
 const isStandalone = (): boolean =>
   window.matchMedia('(display-mode: standalone)').matches
@@ -50,18 +59,15 @@ onBeforeUnmount(() => {
 
 <template>
   <ClientOnly>
-    <div
-      v-if="deferredPrompt && !isInstalled"
-      class="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-[calc(1.5rem+env(safe-area-inset-left))] z-50"
-    >
+    <PwaMessage :visible="isVisible">
       <UButton
         icon="i-lucide-download"
-        color="secondary"
+        color="neutral"
+        variant="soft"
         size="lg"
-        class="rounded-full shadow-[var(--sd-card-shadow)] hover:shadow-[var(--sd-card-shadow-hover)] transition-shadow"
         :label="$t('pwa.installApp')"
         @click="installApp"
       />
-    </div>
+    </PwaMessage>
   </ClientOnly>
 </template>

@@ -12,9 +12,8 @@
     >
       <template #action>
         <UButton
-          color="primary"
-          variant="outline"
-          size="sm"
+          color="neutral"
+          variant="soft"
           @click="retryLoad"
         >
           {{ $t('groups.retry') }}
@@ -23,55 +22,45 @@
     </UiEmptyState>
 
     <template v-else>
-      <UiCardHeader
-        :title="$t('groups.groupDetails')"
-        back-to="/groups"
-        class="mb-6"
+      <GroupsSectionHeader
+        :group="group"
+        :alias-count="group?.useAliases ? aliasCount : null"
+        :is-exporting="isExporting"
+        :is-archiving="isArchiving"
+        @export="handleExport"
+        @archive="confirmArchiveGroup"
+        @unarchive="handleUnarchiveGroup"
       />
 
-      <UCard
-        class="sd-surface"
-        :ui="{ body: 'p-4 sm:p-6' }"
+      <!-- Read-only notice for archived groups -->
+      <UAlert
+        v-if="group?.status === 'archived'"
+        class="mt-4"
+        color="neutral"
+        variant="soft"
+        icon="i-lucide-archive"
+        :title="$t('groups.readOnlyBanner')"
+      />
+
+      <GroupsTabsNav
+        :group-id="groupId"
+        class="my-4 sm:mt-6"
+      />
+      <Transition
+        name="sd-fade"
+        mode="out-in"
       >
-        <template #header>
-          <GroupsSectionHeader
-            :group="group"
-            :alias-count="group?.useAliases ? aliasCount : null"
-            :is-exporting="isExporting"
-            :is-archiving="isArchiving"
-            @export="handleExport"
-            @archive="confirmArchiveGroup"
-            @unarchive="handleUnarchiveGroup"
-          />
-        </template>
-
-        <!-- Read-only notice for archived groups -->
-        <UAlert
-          v-if="group?.status === 'archived'"
-          class="mb-4"
-          color="neutral"
-          variant="soft"
-          icon="i-lucide-archive"
-          :title="$t('groups.readOnlyBanner')"
+        <GroupsExpensesTab
+          v-if="activeTab === 'expenses'"
+          :key="'expenses'"
+          :group-id="groupId"
         />
-
-        <GroupsTabsNav :group-id="groupId" />
-        <Transition
-          name="sd-fade"
-          mode="out-in"
-        >
-          <GroupsExpensesTab
-            v-if="activeTab === 'expenses'"
-            :key="'expenses'"
-            :group-id="groupId"
-          />
-          <GroupsStatsTab
-            v-else-if="activeTab === 'stats'"
-            :key="'stats'"
-            :group-id="groupId"
-          />
-        </Transition>
-      </UCard>
+        <GroupsStatsTab
+          v-else-if="activeTab === 'stats'"
+          :key="'stats'"
+          :group-id="groupId"
+        />
+      </Transition>
     </template>
   </div>
 </template>

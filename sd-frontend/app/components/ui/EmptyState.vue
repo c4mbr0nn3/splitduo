@@ -1,19 +1,24 @@
 <template>
-  <div class="text-center py-10 sd-fade-in">
+  <div class="text-center py-10">
     <UIcon
       :name="icon"
       :class="iconClass"
     />
-    <h3 class="mt-4 text-base font-semibold text-highlighted">
+    <h2 class="mt-4 font-display text-xl font-semibold text-highlighted text-balance">
       {{ title }}
-    </h3>
+    </h2>
     <p
       v-if="subtitle"
-      class="mt-1 text-sm text-muted"
+      class="mt-1 text-sm text-muted text-balance"
     >
       {{ subtitle }}
     </p>
-    <slot name="action" />
+    <div
+      v-if="$slots.action"
+      class="mt-5"
+    >
+      <slot name="action" />
+    </div>
   </div>
 </template>
 
@@ -26,6 +31,6 @@ interface Props {
 }
 withDefaults(defineProps<Props>(), {
   subtitle: null,
-  iconClass: 'size-12 text-dimmed mx-auto',
+  iconClass: 'size-10 text-muted mx-auto',
 })
 </script>

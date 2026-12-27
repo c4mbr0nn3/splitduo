@@ -3,20 +3,20 @@
     title="SplitDuo"
     to="/dashboard"
     mode="drawer"
-    class="shadow-xs"
   >
     <template #title>
-      <div class="flex items-center gap-1">
+      <!-- With enlarged text the name may not fit. It then wraps out of sight whole, never cut in half -->
+      <div class="flex h-7 min-w-0 flex-wrap items-center gap-x-2 overflow-hidden">
+        <!-- The name is written next to it, so the mark needs no text of its own -->
         <img
           src="/logo.svg"
-          class="size-6"
-          alt="SplitDuo"
+          class="size-7 shrink-0"
+          alt=""
         >
-        <span class="text-lg font-bold">SplitDuo</span>
+        <span class="font-display text-xl/7 font-semibold">SplitDuo</span>
       </div>
     </template>
     <UNavigationMenu
-
       :items="navigationItems"
     />
     <template #right>
@@ -30,40 +30,32 @@
     </template>
 
     <template #body>
-      <UCard
-        class="flex flex-col flex-1"
-        variant="soft"
-        :ui="{ body: 'flex-1' }"
-      >
-        <template #header>
-          <div class="flex items-center">
-            <UserAvatar
-              v-if="user"
-              :user="user"
-              size="xl"
-            />
-            <div class="ml-3">
-              <div class="text-base font-medium text-primary">
-                {{ user?.firstName || $t('layout.userFallback') }} {{ user?.lastName || '' }}
-              </div>
-              <div class="text-sm text-dimmed">
-                {{ user?.email || '' }}
-              </div>
-            </div>
+      <div class="flex flex-1 flex-col">
+        <div class="flex items-center gap-3">
+          <UserAvatar
+            v-if="user"
+            :user="user"
+            size="xl"
+          />
+          <div class="min-w-0">
+            <p class="font-semibold text-highlighted truncate">
+              {{ user?.firstName || $t('layout.userFallback') }} {{ user?.lastName || '' }}
+            </p>
+            <p class="text-sm text-muted truncate">
+              {{ user?.email || '' }}
+            </p>
           </div>
-        </template>
+        </div>
         <UNavigationMenu
-          variant="link"
+          class="mt-6"
           orientation="vertical"
           :items="navigationItems"
-          :ui="{ list: 'flex flex-col space-y-3' }"
+          :ui="{ list: 'space-y-1', link: 'px-4 py-3 text-base' }"
         />
-        <template #footer>
-          <div class="flex flex-col space-y-4">
-            <LayoutLogoutButton />
-          </div>
-        </template>
-      </UCard>
+        <div class="mt-auto pt-8">
+          <LayoutLogoutButton class="-ms-4" />
+        </div>
+      </div>
     </template>
   </UHeader>
 </template>

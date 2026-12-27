@@ -1,65 +1,62 @@
 <template>
-  <div class="space-y-6">
-    <UCard
-      variant="outline"
-      class="sd-surface"
-    >
-      <div class="space-y-4">
-        <div class="flex items-center gap-2 min-w-0">
-          <UIcon
-            name="i-lucide-users"
-            class="size-5 text-secondary shrink-0"
-          />
-          <h4 class="text-base font-semibold text-highlighted">
-            {{ $t('members.title') }}
-          </h4>
-        </div>
-
-        <div class="space-y-1">
+  <div>
+    <!-- Rows run edge to edge, so the panel has no padding of its own -->
+    <UCard :ui="{ body: 'p-0 sm:p-0' }">
+      <ul class="divide-y divide-default">
+        <li
+          v-for="member in members"
+          :key="member.id"
+        >
           <GroupsMembersRow
-            v-for="member in members"
-            :key="member.id"
             :member="member"
+            :person-slot="personSlot(member.id)"
             :current-user-id="currentUserId"
           >
             <template
               v-if="isGroupAdmin && member.id !== currentUserId"
               #actions
             >
-              <span @click.stop>
-                <UiButtonDropdown
-                  :items="getRoleItems(member)"
-                  icon-only
-                  dropdown-icon="i-lucide-ellipsis-vertical"
-                  size="sm"
-                  square
-                  variant="ghost"
-                  color="neutral"
-                />
-              </span>
+              <UiButtonDropdown
+                :items="getRoleItems(member)"
+                icon-only
+                dropdown-icon="i-lucide-ellipsis-vertical"
+                :menu-label="`${$t('common.actions')}: ${memberName(member)}`"
+                size="sm"
+                variant="ghost"
+                color="neutral"
+              />
             </template>
           </GroupsMembersRow>
-        </div>
-      </div>
+        </li>
+      </ul>
     </UCard>
 
-    <div
+    <section
       v-if="isGroupAdmin && pendingInvitations.length"
-      class="space-y-2"
+      class="mt-8"
     >
-      <USeparator />
-      <h3 class="text-sm font-medium text-muted">
+      <h2 class="font-display text-xl font-semibold text-highlighted">
         {{ $t('members.pendingInvitations') }}
-      </h3>
-      <GroupsMembersPendingInvitationCard
-        v-for="invitation in pendingInvitations"
-        :key="invitation.id"
-        :invitation="invitation"
-        :invitation-loading="invitationLoading"
-        @resend="$emit('resend', $event)"
-        @revoke="$emit('revoke', $event)"
-      />
-    </div>
+      </h2>
+      <UCard
+        class="mt-3"
+        :ui="{ body: 'p-0 sm:p-0' }"
+      >
+        <ul class="divide-y divide-default">
+          <li
+            v-for="invitation in pendingInvitations"
+            :key="invitation.id"
+          >
+            <GroupsMembersPendingInvitationCard
+              :invitation="invitation"
+              :invitation-loading="invitationLoading"
+              @resend="$emit('resend', $event)"
+              @revoke="$emit('revoke', $event)"
+            />
+          </li>
+        </ul>
+      </UCard>
+    </section>
   </div>
 </template>
 
@@ -100,7 +97,11 @@ const emit = defineEmits<{
 }>()
 
 const { changeMemberRole } = useGroups()
+const { personSlot } = useGroupPeople(() => props.groupId)
 const modal = useModal()
+
+const memberName = (member: FlattenedMember) =>
+  member.fullName || `${member.firstName} ${member.lastName || ''}`.trim()
 
 const getRoleItems = (member: FlattenedMember) => {
   const items = []
@@ -109,7 +110,6 @@ const getRoleItems = (member: FlattenedMember) => {
     items.push({
       label: t('members.promoteToAdmin'),
       icon: 'i-lucide-arrow-up-circle',
-      color: 'success',
       onSelect: () => confirmRoleChange(member, 'admin'),
     })
   }
@@ -117,7 +117,6 @@ const getRoleItems = (member: FlattenedMember) => {
     items.push({
       label: t('members.demoteToMember'),
       icon: 'i-lucide-arrow-down-circle',
-      color: 'warning',
       onSelect: () => confirmRoleChange(member, 'member'),
     })
   }

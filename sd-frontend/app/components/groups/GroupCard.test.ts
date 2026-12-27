@@ -59,4 +59,16 @@ describe('GroupCard', () => {
     expect(document.body.innerHTML).toContain('groups.unarchive')
     expect(document.body.innerHTML).not.toContain('groups.edit')
   })
+
+  it('warns about unsettled balances on archived groups only', () => {
+    const active = mountCard({ group: group({ netBalance: -10 }) })
+    const archived = mountCard({ group: group({ netBalance: -10, status: 'archived' }) })
+
+    expect(active.text()).not.toContain('groups.unsettledWarning')
+    expect(archived.text()).toContain('groups.unsettledWarning')
+  })
+
+  it('keeps the menu button outside the link, so both work by keyboard', () => {
+    expect(mountCard().find('a button').exists()).toBe(false)
+  })
 })

@@ -1,26 +1,37 @@
 <template>
-  <div class="flex flex-col items-center justify-center py-6 sm:py-8">
-    <UiLoadingSpinner
+  <div>
+    <!-- The form brings its own page padding; the other states get theirs here -->
+    <div
       v-if="pageLoading"
-      :text="$t('recurring.loading')"
-    />
-
-    <UiEmptyState
-      v-else-if="loadError"
-      icon="i-lucide-repeat"
-      :title="$t('groups.unableToLoad')"
+      class="flex flex-col items-center py-6 sm:py-8"
     >
-      <template #action>
-        <UButton
-          color="primary"
-          variant="outline"
-          size="sm"
-          @click="retryLoad"
-        >
-          {{ $t('groups.retry') }}
-        </UButton>
-      </template>
-    </UiEmptyState>
+      <ExpensesExpenseFormSkeleton />
+    </div>
+
+    <div
+      v-else-if="loadError"
+      class="py-6 sm:py-8"
+    >
+      <UiCardHeader
+        :title="$t('recurring.editTemplate')"
+        size="lg"
+        :back-to="`/groups/${groupId}/recurring`"
+      />
+      <UiEmptyState
+        icon="i-lucide-circle-alert"
+        :title="$t('groups.unableToLoad')"
+      >
+        <template #action>
+          <UButton
+            color="neutral"
+            variant="soft"
+            @click="retryLoad"
+          >
+            {{ $t('groups.retry') }}
+          </UButton>
+        </template>
+      </UiEmptyState>
+    </div>
 
     <GroupsReadOnlyGate
       v-else
@@ -59,6 +70,7 @@ const isUpdating = ref(false)
 const retryLoad = async (): Promise<void> => {
   loadError.value = false
   await loadTemplate()
+  await restoreLostFocus()
 }
 
 const loadTemplate = async (): Promise<void> => {

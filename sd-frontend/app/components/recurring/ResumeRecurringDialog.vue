@@ -2,68 +2,73 @@
   <UModal
     v-model:open="isOpen"
     :dismissible="!isSubmitting"
+    :content="dialogLabels"
   >
     <template #header>
-      <div class="flex items-start gap-3">
-        <UIcon
-          name="i-lucide-pause-circle"
-          class="size-6 text-warning shrink-0 mt-0.5"
-        />
-        <div class="flex-1 min-w-0">
-          <h3 class="text-lg font-semibold">
-            {{ $t('recurring.resume.missedTitle', { count: missedCount }, missedCount) }}
-          </h3>
-          <p class="text-sm text-muted truncate">
-            {{ template.title }}
-          </p>
-        </div>
+      <div class="min-w-0">
+        <h2
+          :id="titleId"
+          class="font-display text-xl font-semibold text-highlighted text-balance"
+        >
+          {{ $t('recurring.resume.missedTitle', { count: missedCount }, missedCount) }}
+        </h2>
+        <p class="mt-1 text-sm text-muted wrap-break-word">
+          {{ template.title }}
+        </p>
       </div>
     </template>
 
     <template #body>
       <div class="space-y-3">
-        <p class="text-sm text-toned">
+        <p
+          :id="descriptionId"
+          class="text-base text-default"
+        >
           {{ $t('recurring.resume.missedContent', { count: missedCount }, missedCount) }}
         </p>
         <ul
           v-if="missedDates.length"
-          class="text-xs text-muted space-y-1 sd-tabular"
+          class="divide-y divide-default text-sm text-toned tabular-nums"
         >
           <li
             v-for="date in missedDates"
             :key="date"
+            class="py-2"
           >
             {{ formatDateString(date) }}
           </li>
         </ul>
       </div>
-    </template>
 
-    <template #footer>
-      <div class="flex flex-col gap-2 w-full sm:flex-row sm:justify-end">
+      <!-- In the body, so that with enlarged text the buttons scroll away instead of covering the dates.
+           On phones they stack, with the main one on top. -->
+      <div class="mt-6 flex w-full flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
         <UButton
           color="neutral"
           variant="ghost"
           :disabled="isSubmitting"
-          class="w-full sm:w-auto"
-          :label="$t('recurring.resume.cancel')"
+          class="justify-center"
           @click="close"
-        />
+        >
+          {{ $t('recurring.resume.cancel') }}
+        </UButton>
         <UButton
           color="neutral"
           variant="outline"
           :disabled="isSubmitting"
-          class="w-full sm:w-auto"
-          :label="$t('recurring.resume.backfillButton')"
+          class="justify-center"
           @click="resume('backfill')"
-        />
+        >
+          {{ $t('recurring.resume.backfillButton') }}
+        </UButton>
         <UButton
           :loading="isSubmitting"
           :disabled="isSubmitting"
-          class="w-full sm:w-auto"
-          :label="$t('recurring.resume.skipButton')"
+          class="justify-center"
           @click="resume('skip')"
-        />
+        >
+          {{ $t('recurring.resume.skipButton') }}
+        </UButton>
       </div>
     </template>
   </UModal>
@@ -71,6 +76,7 @@
 
 <script setup lang="ts">
 import type { DeepReadonly } from 'vue'
+import type { ModalProps } from '@nuxt/ui'
 import type { RecurringExpenseTemplate, ResumeStrategy } from '~/types/domain'
 
 const props = defineProps<{
@@ -85,6 +91,12 @@ const emit = defineEmits<{
 const isOpen = defineModel<boolean>('open', { default: true })
 
 const isSubmitting = ref(false)
+
+// A custom header does not name the dialog for screen readers, so it is linked by id
+const titleId = useId()
+const descriptionId = useId()
+// The modal passes these on to its element, but its types only list its own options
+const dialogLabels = { 'aria-labelledby': titleId, 'aria-describedby': descriptionId } as ModalProps['content']
 
 const missedCount = computed(() => Number(props.template.missedCount) || 0)
 

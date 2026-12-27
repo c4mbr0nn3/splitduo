@@ -41,7 +41,14 @@ const handleSubmit = async () => {
   }
   finally {
     isSubmitting.value = false
+    void restoreLostFocus()
   }
+}
+
+const tryAnotherEmail = () => {
+  emailSent.value = false
+  form.value.email = ''
+  void restoreLostFocus()
 }
 
 useHead({
@@ -54,99 +61,76 @@ definePageMeta({
 </script>
 
 <template>
-  <div class="min-h-dvh flex items-center justify-center p-4">
-    <UCard class="w-full max-w-md sd-surface">
-      <template #header>
-        <UiCardHeader
-          :title="$t('auth.forgotPasswordTitle')"
-          :subtitle="$t('auth.forgotPasswordSubtitle')"
-        />
-      </template>
-      <div v-if="!emailSent">
-        <UForm
-          :state="form"
-          class="space-y-4"
-          @submit.prevent="handleSubmit"
-        >
-          <UFormField
-            :label="$t('auth.emailAddress')"
-            name="email"
-            required
-            :error="emailError"
-          >
-            <UInput
-              v-model="form.email"
-              type="email"
-              :placeholder="$t('auth.enterEmail')"
-              autocomplete="email"
-              required
-              :disabled="isSubmitting"
-              class="w-full"
-            />
-          </UFormField>
-
-          <div class="flex flex-col gap-3 pt-2">
-            <UButton
-              type="submit"
-              size="lg"
-              class="w-full"
-              :loading="isSubmitting"
-              :disabled="isSubmitting || !isFormValid"
-            >
-              {{ $t('auth.sendResetLink') }}
-            </UButton>
-
-            <NuxtLink
-              to="/"
-              class="text-center text-sm text-muted hover:text-primary transition-colors"
-            >
-              {{ $t('auth.backToLogin') }}
-            </NuxtLink>
-          </div>
-        </UForm>
-      </div>
-
-      <div
-        v-else
-        class="space-y-4"
+  <AuthPage
+    :title="emailSent ? $t('auth.checkYourEmail') : $t('auth.forgotPasswordTitle')"
+    :subtitle="emailSent ? null : $t('auth.forgotPasswordSubtitle')"
+  >
+    <UForm
+      v-if="!emailSent"
+      :state="form"
+      class="space-y-5"
+      @submit.prevent="handleSubmit"
+    >
+      <UFormField
+        :label="$t('auth.emailAddress')"
+        name="email"
+        required
+        :error="emailError"
       >
-        <div class="flex justify-center">
-          <UIcon
-            name="i-lucide-mail-check"
-            class="size-12 text-success"
-          />
-        </div>
+        <UInput
+          v-model="form.email"
+          type="email"
+          :placeholder="$t('auth.enterEmail')"
+          autocomplete="email"
+          required
+          :disabled="isSubmitting"
+          class="w-full"
+        />
+      </UFormField>
 
-        <div class="text-center space-y-2">
-          <h4 class="text-lg font-semibold">
-            {{ $t('auth.checkYourEmail') }}
-          </h4>
-          <p class="text-sm text-muted">
-            <span>{{ $t('auth.resetInstructionsSent', { email: form.email }) }}</span>
-          </p>
-          <p class="text-sm text-muted">
-            {{ $t('auth.linkExpiresIn1Hour') }}
-          </p>
-        </div>
+      <UButton
+        type="submit"
+        size="lg"
+        block
+        :label="$t('auth.sendResetLink')"
+        :loading="isSubmitting"
+        :disabled="isSubmitting || !isFormValid"
+      />
+    </UForm>
 
-        <div class="flex flex-col gap-2 pt-4">
-          <UButton
-            size="lg"
-            variant="outline"
-            class="w-full"
-            @click="() => { emailSent = false; form.email = '' }"
-          >
-            {{ $t('auth.tryAnotherEmail') }}
-          </UButton>
-
-          <NuxtLink
-            to="/"
-            class="text-center text-sm text-muted hover:text-primary transition-colors"
-          >
-            {{ $t('auth.backToLogin') }}
-          </NuxtLink>
-        </div>
+    <div
+      v-else
+      class="space-y-5"
+    >
+      <div
+        role="alert"
+        class="space-y-2"
+      >
+        <p class="wrap-anywhere text-highlighted">
+          {{ $t('auth.resetInstructionsSent', { email: form.email }) }}
+        </p>
+        <p class="text-sm text-muted">
+          {{ $t('auth.linkExpiresIn1Hour') }}
+        </p>
       </div>
-    </UCard>
-  </div>
+
+      <UButton
+        size="lg"
+        color="neutral"
+        variant="soft"
+        block
+        :label="$t('auth.tryAnotherEmail')"
+        @click="tryAnotherEmail"
+      />
+    </div>
+
+    <template #footer>
+      <UButton
+        to="/"
+        :label="$t('auth.backToLogin')"
+        color="neutral"
+        variant="ghost"
+      />
+    </template>
+  </AuthPage>
 </template>

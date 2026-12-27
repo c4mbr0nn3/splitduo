@@ -1,131 +1,154 @@
 <template>
   <div class="py-6 sm:py-8">
-    <UCard>
-      <template #header>
-        <UiCardHeader
-          :title="group?.name || $t('imports.title')"
-          :subtitle="$t('imports.subtitle')"
-          :back-to="`/groups/${groupId}`"
-        />
-      </template>
+    <div class="mb-6 flex flex-wrap items-start gap-x-4 gap-y-5">
+      <UiCardHeader
+        class="min-w-full sm:min-w-0"
+        :title="$t('imports.imports')"
+        :subtitle="group?.name"
+        :back-to="`/groups/${groupId}`"
+        size="lg"
+      />
+      <!-- With no imports yet, the empty state below offers the same action -->
+      <UButton
+        v-if="canWrite && !isEmpty"
+        :to="`/groups/${groupId}/imports/add`"
+        icon="i-lucide-upload"
+        size="lg"
+        :label="$t('imports.addImport')"
+        class="w-full justify-center sm:w-auto"
+      />
+    </div>
 
-      <div>
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-semibold text-primary">
-            {{ $t('imports.imports') }}
-          </h3>
-          <UButton
-            v-if="canWrite"
-            :label="$t('imports.addImport')"
-            icon="i-lucide-upload"
-            size="sm"
-            @click="navigateTo(`/groups/${groupId}/imports/add`)"
-          />
-        </div>
-        <UiLoadingSpinner
-          v-if="isLoading"
-          :text="$t('common.loading')"
-        />
-        <div v-else-if="imports.length">
-          <div class="space-y-4">
-            <UCard
-              v-for="importItem in imports"
-              :key="importItem.fileHash"
-            >
-              <div class="flex items-start justify-between">
-                <div class="flex-1">
-                  <div class="flex flex-col gap-1 mb-2">
-                    <div class="flex justify-between items-center gap-2 mb-1">
-                      <UBadge
-                        :label="getImportTypeLabel(Number(importItem.importTypeId))"
-                        color="primary"
-                        variant="soft"
-                        icon="i-lucide-folder"
-                      />
-                      <UBadge
-                        :label="getStatusLabel(Number(importItem.importStatusId))"
-                        :variant="getStatusVariant(Number(importItem.importStatusId))"
-                        :color="getStatusColor(Number(importItem.importStatusId))"
-                        icon="i-lucide-info"
-                      />
-                    </div>
-                    <h3 class="font-medium">
-                      {{ importItem.fileName }}
-                    </h3>
-                  </div>
-                  <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-sm text-muted">
-                    <div>
-                      <span class="font-medium">{{ $t('imports.records') }}</span>
-                      {{ importItem.recordsCount }}
-                    </div>
-                    <div>
-                      <span class="font-medium">{{ $t('imports.importDate') }}</span>
-                      {{ formatDateString(importItem.importDate) }}
-                    </div>
-                    <div v-if="importItem.duration">
-                      <span class="font-medium">{{ $t('imports.duration') }}</span>
-                      {{ formatDuration(Number(importItem.duration)) }}
-                    </div>
-                  </div>
-                  <UAlert
-                    v-if="importItem.errorDetails && importItem.importStatusId === 4"
-                    color="error"
-                    :title="$t('imports.importFailed')"
-                    :description="importItem.errorDetails"
-                    variant="subtle"
-                    icon="i-lucide-triangle-alert"
-                    class="mt-4"
-                  />
-                  <UAlert
-                    v-if="importItem.importStatusId === 5"
-                    color="warning"
-                    :title="$t('imports.configurationRequired')"
-                    :description="$t('imports.configurationDescription')"
-                    variant="subtle"
-                    icon="i-lucide-settings"
-                    class="mt-4"
-                  >
-                    <template
-                      v-if="canWrite"
-                      #actions
-                    >
-                      <UButton
-                        :label="$t('imports.configure')"
-                        color="warning"
-                        variant="outline"
-                        size="xs"
-                        icon="i-lucide-settings"
-                        @click="continueImport(importItem)"
-                      />
-                    </template>
-                  </UAlert>
-                </div>
-              </div>
-            </UCard>
+    <div
+      v-if="isListPending"
+      role="status"
+    >
+      <span class="sr-only">{{ $t('common.loading') }}</span>
+      <UCard :ui="{ body: 'p-0 sm:p-0' }">
+        <div class="divide-y divide-default">
+          <div
+            v-for="i in 3"
+            :key="i"
+            class="flex min-h-16 items-start justify-between gap-4 px-4 py-4 sm:px-6"
+          >
+            <div class="min-w-0 flex-1 space-y-2">
+              <USkeleton class="h-5 w-56 max-w-full" />
+              <USkeleton class="h-4 w-40 max-w-full" />
+            </div>
+            <USkeleton class="h-6 w-20 rounded-full" />
           </div>
         </div>
-        <UiEmptyState
-          v-else
-          icon="i-lucide-file-text"
-          :title="$t('imports.noImportsFound')"
-          :subtitle="$t('imports.noImportsSubtitle')"
-        />
-      </div>
+      </UCard>
+    </div>
 
-      <template #footer>
-        <div
-          v-if="Number(pagination.totalPages) > 1"
-          class="flex justify-center"
-        >
-          <UPagination
-            v-model:page="currentPage"
-            :items-per-page="Number(pagination.limit)"
-            :total="Number(pagination.total)"
-            :sibling-count="1"
-          />
-        </div>
+    <UiEmptyState
+      v-else-if="loadFailed"
+      icon="i-lucide-circle-alert"
+      :title="$t('toasts.imports.loadFailed')"
+    >
+      <template #action>
+        <UButton
+          color="neutral"
+          variant="soft"
+          :label="$t('common.retry')"
+          @click="retryLoad"
+        />
       </template>
+    </UiEmptyState>
+
+    <!-- Rows run edge to edge, so the panel has no padding of its own -->
+    <UCard
+      v-else-if="imports.length"
+      :ui="{ body: 'p-0 sm:p-0' }"
+    >
+      <ul class="divide-y divide-default">
+        <li
+          v-for="importItem in imports"
+          :key="importItem.id"
+          class="px-4 py-4 sm:px-6"
+        >
+          <!-- The basis is in rem, so with enlarged text the status drops below the name -->
+          <div class="flex flex-wrap items-start gap-x-4 gap-y-1.5">
+            <div class="min-w-0 flex-[1_1_11rem]">
+              <h2 class="font-medium text-highlighted wrap-anywhere">
+                {{ importItem.fileName }}
+              </h2>
+              <p class="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted">
+                <span>{{ getImportTypeLabel(Number(importItem.importTypeId)) }}</span>
+                <span>{{ $t('imports.records') }} {{ importItem.recordsCount }}</span>
+                <span>
+                  <span class="sr-only">{{ $t('imports.importDate') }}</span>
+                  {{ formatDateString(importItem.importDate) }}
+                </span>
+                <span v-if="importItem.duration">{{ $t('imports.duration') }} {{ formatDuration(Number(importItem.duration)) }}</span>
+              </p>
+            </div>
+            <UBadge
+              class="shrink-0"
+              :label="getStatusLabel(Number(importItem.importStatusId))"
+              :variant="getStatusVariant(Number(importItem.importStatusId))"
+              :color="getStatusColor(Number(importItem.importStatusId))"
+            />
+          </div>
+
+          <p
+            v-if="importItem.errorDetails && importItem.importStatusId === 4"
+            class="mt-2 text-sm text-error wrap-anywhere"
+          >
+            {{ importItem.errorDetails }}
+          </p>
+
+          <div
+            v-if="importItem.importStatusId === 5"
+            class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-3"
+          >
+            <p class="min-w-0 flex-[1_1_14rem] text-sm text-toned">
+              {{ $t('imports.configurationDescription') }}
+            </p>
+            <UButton
+              v-if="canWrite"
+              :label="$t('imports.configure')"
+              :aria-label="`${$t('imports.configure')}: ${importItem.fileName}`"
+              color="neutral"
+              variant="soft"
+              size="sm"
+              @click="continueImport(importItem)"
+            />
+          </div>
+        </li>
+      </ul>
     </UCard>
+
+    <UiEmptyState
+      v-else
+      icon="i-lucide-file-text"
+      :title="$t('imports.noImportsFound')"
+      :subtitle="$t('imports.noImportsSubtitle')"
+    >
+      <template
+        v-if="canWrite"
+        #action
+      >
+        <UButton
+          :to="`/groups/${groupId}/imports/add`"
+          :label="$t('imports.addImport')"
+          icon="i-lucide-upload"
+        />
+      </template>
+    </UiEmptyState>
+
+    <!-- Stays while a page loads or fails, so the control in use does not disappear -->
+    <div
+      v-if="Number(pagination.totalPages) > 1"
+      class="mt-4 flex justify-center"
+    >
+      <UPagination
+        v-model:page="currentPage"
+        :items-per-page="Number(pagination.limit)"
+        :total="Number(pagination.total)"
+        :sibling-count="1"
+      />
+    </div>
   </div>
 </template>
 
@@ -142,6 +165,11 @@ const { imports, fetchImports, pagination, isLoading } = useImportExport(groupId
 
 const group = computed(() => currentGroup.value)
 const currentPage = ref(1)
+const hasLoaded = ref(false)
+// After a failed load an empty list does not mean there are no imports
+const loadFailed = ref(false)
+const isListPending = computed(() => isLoading.value || !hasLoaded.value)
+const isEmpty = computed(() => !isListPending.value && !loadFailed.value && imports.value.length === 0)
 
 // Import status mapping (based on backend ImportStatus enum)
 const importStatusMap = computed<Record<number, { label: string, color: 'neutral' | 'info' | 'success' | 'error' | 'warning', variant: 'soft' }>>(() => ({
@@ -181,15 +209,33 @@ const continueImport = (importItem: ImportStatus): void => {
   navigateTo(`/groups/${groupId}/imports/add?continue=${importItem.id}`)
 }
 
-watch(currentPage, async (newPage) => {
-  await fetchImports({ page: newPage })
-}, { immediate: false })
+const loadImports = async () => {
+  try {
+    await fetchImports({ page: currentPage.value })
+    loadFailed.value = false
+  }
+  catch {
+    // Error shown via toast
+    loadFailed.value = true
+  }
+  finally {
+    hasLoaded.value = true
+  }
+}
+
+const retryLoad = async () => {
+  await loadImports()
+  await restoreLostFocus()
+}
+
+watch(currentPage, loadImports)
 
 onMounted(async () => {
   if (groupId) {
     await Promise.all([
-      fetchGroup(groupId),
-      fetchImports({ page: 1 }),
+      // The list is useful without the group's name; the error is shown via toast
+      fetchGroup(groupId).catch(() => {}),
+      loadImports(),
     ])
   }
 })

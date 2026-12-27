@@ -1,150 +1,208 @@
 <template>
   <UiLoadingSpinner
-    v-if="isLoadingGroup && !group"
+    v-if="isPageLoading"
     :text="$t('groups.loadingGroupDetails')"
   />
   <GroupsReadOnlyGate
     v-else
     :group-id="groupId"
   >
-    <div class="py-6 sm:py-8">
-      <!-- Step Indicator -->
-      <div class="overflow-x-auto pb-2 mb-4">
-        <div class="flex items-center gap-2 sm:gap-4">
-          <template
-            v-for="(step, i) in steps"
+    <div class="mx-auto w-full max-w-3xl py-6 sm:py-8">
+      <!-- The header's own arrow always leaves the page; this one goes back one step -->
+      <div class="mb-6 flex items-start gap-2">
+        <UButton
+          v-if="currentStep !== 'importing'"
+          icon="i-lucide-arrow-left"
+          color="neutral"
+          variant="ghost"
+          square
+          class="-ms-2.5"
+          :aria-label="$t('common.back')"
+          @click="currentStep === 'upload' ? leaveImport() : onBack()"
+        />
+        <UiCardHeader
+          :title="$t('imports.addImportTitle')"
+          :subtitle="group ? $t('imports.importExpensesFrom', { name: group.name }) : null"
+          size="lg"
+          class="min-w-0"
+        />
+      </div>
+
+      <UiEmptyState
+        v-if="loadFailed"
+        icon="i-lucide-circle-alert"
+        :title="$t('groups.unableToLoad')"
+      >
+        <template #action>
+          <UButton
+            color="neutral"
+            variant="soft"
+            :label="$t('common.retry')"
+            @click="retryLoad"
+          />
+        </template>
+      </UiEmptyState>
+
+      <template v-else>
+        <ol class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-2">
+          <li
+            v-for="step in steps"
             :key="step.id"
+            :aria-current="step.active ? 'step' : undefined"
+            class="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium"
+            :class="step.active ? 'bg-inverted text-inverted' : 'bg-elevated text-toned'"
           >
-            <div class="flex items-center gap-2">
-              <UBadge
-                :label="step.label"
-                :color="step.active ? 'primary' : (step.done ? 'success' : 'neutral')"
-                :variant="step.active ? 'solid' : 'soft'"
+            {{ step.label }}
+            <template v-if="step.done">
+              <UIcon
+                name="i-lucide-check"
+                class="size-4 shrink-0"
               />
-            </div>
-            <div
-              v-if="i < steps.length - 1"
-              class="h-px w-6 sm:w-12 bg-[var(--sd-surface-border)]"
+              <span class="sr-only">{{ $t('imports.completed') }}</span>
+            </template>
+          </li>
+        </ol>
+
+        <!-- The panel changes without a page load, which a screen reader would not notice -->
+        <p
+          class="sr-only"
+          role="status"
+        >
+          {{ currentStep === 'upload' ? '' : getPageTitle() }}
+        </p>
+
+        <ImportAnalysisResults
+          v-if="currentStep === 'analysis'"
+          :analysis-results="analysisResultsForTemplate"
+        />
+
+        <ImportMappingForm
+          v-else-if="currentStep === 'configure'"
+          :analysis-results="analysisResultsForTemplate"
+          :group-id="groupId"
+          :is-importing="isImporting"
+          @submit="onMappingSubmit"
+        >
+          <template #actions>
+            <UButton
+              :label="$t('imports.back')"
+              color="neutral"
+              variant="ghost"
+              size="lg"
+              icon="i-lucide-arrow-left"
+              class="justify-center sm:-ms-2"
+              @click="onBack"
+            />
+            <UButton
+              :label="$t('imports.cancel')"
+              color="neutral"
+              variant="ghost"
+              size="lg"
+              class="justify-center sm:ms-auto"
+              :disabled="isImporting"
+              @click="onCancel"
             />
           </template>
-        </div>
-      </div>
+        </ImportMappingForm>
 
-      <!-- Step 2: Analysis Results (no extra card — it provides its own) -->
-      <div v-if="currentStep === 'analysis'">
-        <ImportAnalysisResults :analysis-results="analysisResultsForTemplate" />
-      </div>
-
-      <!-- Other steps: wrapped in card -->
-      <UCard v-else>
-        <template #header>
-          <div class="flex flex-col">
-            <h2 class="text-xl font-semibold text-primary">
-              {{ getPageTitle() }}
-            </h2>
-            <p class="text-sm text-muted">
-              {{ getPageDescription() }}
-            </p>
-          </div>
-        </template>
-
-        <!-- Step 1: File Upload -->
-        <div
-          v-if="currentStep === 'upload'"
-          class="space-y-6"
-        >
-          <USelect
-            v-if="!isAliasMode"
-            v-model="selectedImportType"
-            :items="importTypeOptions"
-            option-attribute="label"
-            value-attribute="value"
-            :placeholder="$t('imports.selectImportType')"
-            class="w-full"
-          />
-          <UBadge
-            v-else
-            label="SplitDuo Alias"
-            color="primary"
-            variant="soft"
-            size="lg"
-            class="w-full justify-center py-2"
-          />
-          <UAlert
-            v-if="analysisError"
-            color="error"
-            variant="soft"
-            :title="$t('imports.analysisFailed.title')"
-            :description="$t('imports.analysisFailed.description')"
-          />
-          <UFileUpload
-            v-model="selectedFile"
-            :accept="acceptedFileTypes"
-            :multiple="false"
-            :label="$t('imports.dragDrop')"
-            :description="fileFormatDescription"
-            layout="list"
-          />
-        </div>
-
-        <!-- Step 3: Mapping Configuration -->
-        <div
-          v-else-if="currentStep === 'configure'"
-          class="space-y-6"
-        >
-          <ImportMappingForm
-            :analysis-results="analysisResultsForTemplate"
-            :group-id="groupId"
-            :is-importing="isImporting"
-            @submit="onMappingSubmit"
-          />
-        </div>
-
-        <!-- Step 4: Import in Progress -->
-        <div
-          v-else-if="currentStep === 'importing'"
-          class="space-y-6"
-        >
-          <div class="text-center py-8">
+        <UCard v-else-if="currentStep === 'importing'">
+          <div class="py-8 text-center">
             <UIcon
               name="i-lucide-loader-2"
-              class="animate-spin text-primary mx-auto mb-4"
-              size="48"
+              class="mx-auto size-10 animate-spin text-muted"
             />
-            <h3 class="text-lg font-semibold mb-2">
+            <h2 class="mt-4 font-display text-xl font-semibold text-highlighted text-balance">
               {{ $t('imports.importInProgress') }}
-            </h3>
-            <p class="text-muted">
+            </h2>
+            <p class="mt-1 text-sm text-toned text-balance">
               {{ $t('imports.importInProgressDescription') }}
             </p>
           </div>
-        </div>
-      </UCard>
+        </UCard>
 
-      <!-- Navigation (always visible) -->
-      <div class="mt-4 flex items-center justify-between">
-        <!-- Back Button -->
-        <UButton
-          v-if="currentStep !== 'upload'"
-          :label="$t('imports.back')"
-          variant="ghost"
-          icon="i-lucide-arrow-left"
-          @click="onBack"
-        />
-        <div v-else />
+        <UCard v-else>
+          <div class="space-y-5">
+            <UFormField
+              v-if="!isAliasMode"
+              :label="$t('imports.importType')"
+            >
+              <USelect
+                v-model="selectedImportType"
+                :items="importTypeOptions"
+                :placeholder="$t('imports.selectImportType')"
+                class="w-full"
+              />
+            </UFormField>
+            <!-- A group with subgroups accepts one format, so there is nothing to choose -->
+            <div v-else>
+              <p class="text-sm text-toned">
+                {{ $t('imports.importType') }}
+              </p>
+              <p class="font-medium text-highlighted">
+                {{ getImportTypeLabel() }}
+              </p>
+            </div>
 
-        <!-- Action Buttons -->
-        <div class="flex items-center gap-3">
+            <UFileUpload
+              v-model="selectedFile"
+              :accept="acceptedFileTypes"
+              :multiple="false"
+              :label="$t('imports.dragDrop')"
+              :description="fileFormatDescription"
+              layout="list"
+              :ui="{
+                base: 'min-h-40 rounded-2xl border-field bg-well p-3',
+                wrapper: 'px-0',
+                label: 'text-highlighted',
+                description: 'max-w-full wrap-break-word text-balance',
+                file: 'rounded-2xl border-0 bg-raised py-2.5 ps-4 text-sm',
+                fileName: 'whitespace-normal wrap-anywhere',
+              }"
+            />
+
+            <UAlert
+              v-if="analysisError"
+              role="alert"
+              color="error"
+              variant="soft"
+              icon="i-lucide-circle-alert"
+              :title="$t('imports.analysisFailed.title')"
+              :description="$t('imports.analysisFailed.description')"
+            />
+          </div>
+        </UCard>
+
+        <!-- Reversed on phones, so the main button comes first. The mapping form holds its own row,
+             because its main button submits the form. -->
+        <div
+          v-if="currentStep !== 'configure'"
+          class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-3"
+        >
+          <UButton
+            v-if="currentStep === 'analysis'"
+            :label="$t('imports.back')"
+            :color="hasNoData ? 'primary' : 'neutral'"
+            :variant="hasNoData ? 'solid' : 'ghost'"
+            size="lg"
+            icon="i-lucide-arrow-left"
+            class="justify-center"
+            :class="hasNoData ? 'max-sm:order-last' : 'sm:-ms-2'"
+            @click="onBack"
+          />
           <UButton
             :label="$t('imports.cancel')"
+            color="neutral"
             variant="ghost"
+            size="lg"
+            class="justify-center sm:ms-auto"
             :disabled="isAnalyzing || isImporting"
             @click="onCancel"
           />
           <UButton
             v-if="currentStep === 'upload'"
             :label="$t('imports.analyzeFile')"
-            icon="i-lucide-search"
+            size="lg"
+            class="justify-center"
             :loading="isAnalyzing"
             :disabled="!canAnalyze"
             @click="onAnalyze"
@@ -152,11 +210,15 @@
           <UButton
             v-else-if="currentStep === 'analysis'"
             :label="$t('imports.next')"
-            icon="i-lucide-arrow-right-circle"
+            :color="hasNoData ? 'neutral' : 'primary'"
+            :variant="hasNoData ? 'soft' : 'solid'"
+            size="lg"
+            trailing-icon="i-lucide-arrow-right"
+            class="justify-center"
             @click="currentStep = 'configure'"
           />
         </div>
-      </div>
+      </template>
     </div>
   </GroupsReadOnlyGate>
 </template>
@@ -168,10 +230,11 @@ const { t } = useI18n()
 const route = useRoute()
 const groupId = String(route.params.id)
 
-const { currentGroup, fetchGroup, isLoading: isLoadingGroup } = useGroups()
+const { currentGroup, fetchGroup } = useGroups()
 const importExport = useImportExport(groupId)
 const { analyzeFile, importWithMapping, fetchImports, isAnalyzing, isImporting, clearAnalysis } = importExport
 const { showError } = useNotifications()
+const { goBack: leaveImport } = useSmartBack(`/groups/${groupId}/imports`)
 
 // Unwrap readonly refs for template binding (readonly arrays can't bind to mutable props)
 const analysisResults = computed(() => {
@@ -193,9 +256,18 @@ const selectedFile = ref<File | null>(null)
 const analysisError = ref<string | null>(null)
 type Step = 'upload' | 'analysis' | 'configure' | 'importing'
 const currentStep = ref<Step>('upload')
+const isPageLoading = ref(true)
+// Which formats a group accepts depends on its data, so the form needs it
+const loadFailed = ref(false)
 
 // Template-safe computed (avoids `|` filter syntax in template)
 const analysisResultsForTemplate = computed(() => analysisResults.value as ImportAnalysis | null)
+
+// A file without anything to map: choosing another one is the sensible next move
+const hasNoData = computed(() => {
+  const { aliases = [], members = [], categories = [], paymentModes = [] } = analysisResults.value ?? {}
+  return aliases.length + members.length + categories.length + paymentModes.length === 0
+})
 
 const isAliasMode = computed(() => !!group.value?.useAliases)
 
@@ -287,6 +359,8 @@ const onAnalyze = async () => {
   catch (error: unknown) {
     console.error('Analysis failed:', error)
     analysisError.value = error instanceof Error ? error.message : String(error)
+    // The button was disabled while the file was sent, which drops its focus
+    await restoreLostFocus()
   }
 }
 
@@ -337,16 +411,6 @@ const getPageTitle = () => {
   }
 }
 
-const getPageDescription = () => {
-  switch (currentStep.value) {
-    case 'upload': return t('imports.importExpensesFrom', { name: group.value?.name })
-    case 'analysis': return t('imports.reviewWhatWasFound')
-    case 'configure': return t('imports.configureHowToMap')
-    case 'importing': return t('imports.yourImportIsProcessing')
-    default: return t('imports.importExpensesFrom', { name: group.value?.name })
-  }
-}
-
 const getImportTypeLabel = () => {
   return importTypeOptions.find(opt => opt.value === selectedImportType.value)?.label || t('imports.unknown')
 }
@@ -375,9 +439,32 @@ onBeforeUnmount(() => {
   clearAnalysis()
 })
 
+// The button that changed the step is gone in the next one
+watch(currentStep, () => restoreLostFocus())
+
+const loadGroup = async () => {
+  try {
+    await fetchGroup(groupId)
+    loadFailed.value = false
+  }
+  catch {
+    // Error shown via toast
+    loadFailed.value = true
+  }
+  finally {
+    isPageLoading.value = false
+  }
+}
+
+const retryLoad = async () => {
+  await loadGroup()
+  await restoreLostFocus()
+}
+
 onMounted(async () => {
   if (groupId) {
-    await fetchGroup(groupId)
+    await loadGroup()
+    if (loadFailed.value) return
 
     if (isAliasMode.value) {
       selectedImportType.value = 4

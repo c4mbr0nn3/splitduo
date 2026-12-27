@@ -5,89 +5,130 @@
       :title="$t('groups.title')"
       :subtitle="$t('groups.subtitle')"
       class="mb-6"
-    />
-
-    <!-- Search Controls -->
-    <div class="flex items-center gap-3 mb-6 w-full">
-      <UInput
-        v-model="searchInput"
-        icon="i-lucide-search"
-        :placeholder="$t('groups.search')"
-        class="w-full sm:w-64 md:w-80"
-      />
-      <UButton
-        icon="i-lucide-refresh-cw"
-        variant="ghost"
-        :loading="isLoadingGroups"
-        @click="refreshGroups"
-      />
-      <UButton
-        to="/groups/add"
-        icon="i-lucide-plus"
-        square
-        class="sm:hidden"
-      />
-      <UButton
-        to="/groups/add"
-        icon="i-lucide-plus"
-        :label="$t('groups.newGroup')"
-        class="hidden sm:inline-flex"
-      />
-    </div>
-
-    <!-- Active / Archived toggle (drives ?status=; refreshes via watch below) -->
-    <UTabs
-      v-model="statusTab"
-      :content="false"
-      :items="statusTabs"
-      class="mb-6"
-    />
-
-    <!-- Loading State -->
-    <div
-      v-if="showSkeleton"
-      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6"
     >
-      <GroupsGroupCardSkeleton
-        v-for="i in 6"
-        :key="i"
+      <!-- With no groups at all, the empty state below offers the same action -->
+      <template
+        v-if="!hasNoGroups"
+        #actions
+      >
+        <UButton
+          to="/groups/add"
+          icon="i-lucide-plus"
+          square
+          class="shrink-0 sm:hidden"
+          :aria-label="$t('groups.newGroup')"
+        />
+        <UButton
+          to="/groups/add"
+          icon="i-lucide-plus"
+          :label="$t('groups.newGroup')"
+          class="hidden shrink-0 sm:inline-flex"
+        />
+      </template>
+    </UiCardHeader>
+
+    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <!-- Active / Archived toggle (drives ?status=; refreshes via watch below) -->
+      <UTabs
+        v-model="statusTab"
+        :content="false"
+        :items="statusTabs"
+        class="w-full sm:w-80"
       />
+
+      <div class="flex items-center gap-2">
+        <UInput
+          v-model="searchInput"
+          icon="i-lucide-search"
+          :placeholder="$t('groups.search')"
+          :aria-label="$t('groups.search')"
+          class="w-full sm:w-64 md:w-80"
+        />
+        <UButton
+          icon="i-lucide-refresh-cw"
+          color="neutral"
+          variant="ghost"
+          square
+          :aria-label="$t('common.refresh')"
+          :loading="isLoadingGroups"
+          @click="refreshGroups"
+        />
+      </div>
     </div>
 
-    <!-- Empty State -->
+    <!-- Rows run edge to edge, so the panel has no padding of its own -->
+    <UCard
+      v-if="isListPending || filteredGroups.length > 0"
+      :ui="{ body: 'p-0 sm:p-0' }"
+    >
+      <p
+        v-if="isListPending"
+        class="sr-only"
+        role="status"
+      >
+        {{ $t('common.loading') }}
+      </p>
+      <div
+        v-if="isListPending"
+        class="divide-y divide-default"
+      >
+        <GroupsGroupCardSkeleton
+          v-for="i in 6"
+          :key="i"
+        />
+      </div>
+      <ul
+        v-else
+        class="divide-y divide-default"
+      >
+        <li
+          v-for="group in filteredGroups"
+          :key="group.id"
+        >
+          <GroupsGroupCard
+            :group="group"
+            :is-deleting="isDeletingGroup"
+            :is-archiving="isArchivingGroup"
+            @delete="confirmDeleteGroup"
+            @archive="confirmArchiveGroup"
+            @unarchive="handleUnarchiveGroup"
+          />
+        </li>
+      </ul>
+    </UCard>
+
     <UiEmptyState
-      v-else-if="filteredGroups.length === 0"
+      v-else-if="loadFailed"
+      icon="i-lucide-users"
+      :title="$t('dashboard.recurringFailed')"
+    >
+      <template #action>
+        <UButton
+          color="neutral"
+          variant="soft"
+          :label="$t('common.retry')"
+          @click="retryLoad"
+        />
+      </template>
+    </UiEmptyState>
+
+    <UiEmptyState
+      v-else
       :icon="isArchivedStatus ? 'i-lucide-archive' : 'i-lucide-users'"
       :title="emptyTitle"
       :subtitle="emptySubtitle"
     >
-      <template #action>
-        <!-- Creating a group always lands in the active tab, so the action is meaningless here -->
+      <template
+        v-if="hasNoGroups"
+        #action
+      >
         <UButton
-          v-if="!isArchivedStatus"
           :label="$t('dashboard.createFirstGroup')"
           icon="i-lucide-plus"
           @click="createNewGroup"
         />
       </template>
     </UiEmptyState>
-
-    <!-- Groups Grid -->
-    <div
-      v-else
-      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6"
-    >
-      <GroupsGroupCard
-        v-for="group in filteredGroups"
-        :key="group.id"
-        :group="group"
-        :is-deleting="isDeletingGroup"
-        :is-archiving="isArchivingGroup"
-        @delete="confirmDeleteGroup"
-        @archive="confirmArchiveGroup"
-        @unarchive="handleUnarchiveGroup"
-      />
-    </div>
   </div>
 </template>
 
@@ -102,6 +143,8 @@ const route = useRoute()
 const router = useRouter()
 
 const showSkeleton = ref(true)
+// After a failed load an empty list does not mean the user has no groups
+const loadFailed = ref(false)
 const modal = useModal()
 
 // Search functionality
@@ -137,12 +180,16 @@ watch(() => route.query.status, () => {
   void refreshGroups()
 })
 
-// Computed
+// Until the other tab's request succeeds, `groups` still holds the previous tab's
+// list. Showing it under the new tab would call active groups archived.
+const tabGroups = computed(() =>
+  groups.value.filter(group => (group.status === 'archived') === isArchivedStatus.value))
+
 const filteredGroups = computed(() => {
-  if (!debouncedSearchQuery.value) return groups.value
+  if (!debouncedSearchQuery.value) return tabGroups.value
 
   const query = debouncedSearchQuery.value.toLowerCase()
-  return groups.value.filter((group) => {
+  return tabGroups.value.filter((group) => {
     return (
       group.name.toLowerCase().includes(query)
       || (group.description && group.description.toLowerCase().includes(query))
@@ -150,13 +197,21 @@ const filteredGroups = computed(() => {
   })
 })
 
+// An empty list says nothing about the user's groups until its request is done
+const isListPending = computed(() =>
+  showSkeleton.value || (isLoadingGroups.value && tabGroups.value.length === 0))
+
+// Only the active tab can tell: creating a group always lands there
+const hasNoGroups = computed(() =>
+  !isListPending.value && !loadFailed.value && !isArchivedStatus.value && tabGroups.value.length === 0)
+
 const emptyTitle = computed(() => {
-  if (debouncedSearchQuery.value) return t('groups.notFound')
+  if (debouncedSearchQuery.value && tabGroups.value.length > 0) return t('groups.notFound')
   return isArchivedStatus.value ? t('groups.emptyArchived') : t('groups.noGroupsYet')
 })
 
 const emptySubtitle = computed(() => {
-  if (debouncedSearchQuery.value) return t('groups.noMatch')
+  if (debouncedSearchQuery.value && tabGroups.value.length > 0) return t('groups.noMatch')
   return isArchivedStatus.value ? t('groups.emptyArchivedHint') : t('groups.createFirst')
 })
 
@@ -164,10 +219,17 @@ const emptySubtitle = computed(() => {
 const refreshGroups = async () => {
   try {
     await fetchGroups(isArchivedStatus.value ? { status: 'archived' } : {})
+    loadFailed.value = false
   }
   catch (error: unknown) {
+    loadFailed.value = true
     console.error('Failed to refresh groups:', error)
   }
+}
+
+const retryLoad = async () => {
+  await refreshGroups()
+  await restoreLostFocus()
 }
 
 // Fetch groups on component mount
@@ -210,6 +272,7 @@ const deleteGroup = async (groupId: string) => {
   }
   finally {
     isDeletingGroup.value = false
+    await restoreLostFocus()
   }
 }
 
@@ -254,6 +317,7 @@ const toggleArchive = async (
   }
   finally {
     isArchivingGroup.value = false
+    await restoreLostFocus()
   }
 }
 

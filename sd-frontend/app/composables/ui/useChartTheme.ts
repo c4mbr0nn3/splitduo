@@ -1,29 +1,42 @@
-const getCssColor = (name: string): string => {
-  if (!import.meta.client) return ''
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+interface ChartTheme {
+  mode: 'dark' | 'light'
+  markColor: string
+  labelColor: string
+  gridColor: string
+  fontFamily: string
+  /** In px, because charts do not understand rem; follows the reader's text size */
+  fontSize: string
 }
 
+const LABEL_SIZE_REM = 0.75
+
+const readTheme = (mode: ChartTheme['mode']): ChartTheme => {
+  const root = getComputedStyle(document.documentElement)
+  const cssVariable = (name: string) => root.getPropertyValue(name).trim()
+  return {
+    mode,
+    markColor: cssVariable('--sd-chart'),
+    labelColor: cssVariable('--ui-text-toned'),
+    gridColor: cssVariable('--ui-border'),
+    fontFamily: cssVariable('--font-sans'),
+    fontSize: `${Math.round(LABEL_SIZE_REM * (parseFloat(root.fontSize) || 16))}px`,
+  }
+}
+
+/**
+ * The app's design tokens as plain values, for charts that cannot take a class.
+ */
 export default function useChartTheme() {
   const colorMode = useColorMode()
+  const currentMode = () => colorMode.value === 'dark' ? 'dark' : 'light'
 
-  // Interleave primary and secondary shades for distinct adjacent slices in multi-series charts
-  const palette: ComputedRef<string[]> = computed(() => [
-    getCssColor('--ui-color-primary-500'),
-    getCssColor('--ui-color-secondary-500'),
-    getCssColor('--ui-color-primary-300'),
-    getCssColor('--ui-color-secondary-300'),
-    getCssColor('--ui-color-primary-700'),
-    getCssColor('--ui-color-secondary-700'),
-    getCssColor('--ui-color-primary-400'),
-    getCssColor('--ui-color-secondary-400'),
-    getCssColor('--ui-color-primary-600'),
-    getCssColor('--ui-color-secondary-600'),
-    getCssColor('--ui-color-primary-200'),
-  ])
+  const chartTheme = shallowRef(readTheme(currentMode()))
 
-  const primaryColor: ComputedRef<string> = computed(() => getCssColor('--ui-color-primary-500'))
+  // Read after the flush: only then does <html> carry the new theme's class, and
+  // reading earlier would return the colors of the theme being left.
+  watch(currentMode, (mode) => {
+    chartTheme.value = readTheme(mode)
+  }, { flush: 'post' })
 
-  const themeMode: ComputedRef<'dark' | 'light'> = computed(() => colorMode.value === 'dark' ? 'dark' : 'light')
-
-  return { palette, primaryColor, themeMode }
+  return { chartTheme: readonly(chartTheme) }
 }

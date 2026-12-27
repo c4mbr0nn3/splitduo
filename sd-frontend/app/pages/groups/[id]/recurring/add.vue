@@ -1,40 +1,53 @@
 <template>
-  <UiLoadingSpinner
-    v-if="pageLoading"
-    :text="$t('recurring.loading')"
-  />
+  <div>
+    <!-- The form brings its own page padding; the other states get theirs here -->
+    <div
+      v-if="pageLoading"
+      class="flex flex-col items-center py-6 sm:py-8"
+    >
+      <ExpensesExpenseFormSkeleton />
+    </div>
 
-  <UiEmptyState
-    v-else-if="loadError"
-    icon="i-lucide-repeat"
-    :title="$t('groups.unableToLoad')"
-  >
-    <template #action>
-      <UButton
-        color="primary"
-        variant="outline"
-        size="sm"
-        @click="retryLoad"
+    <div
+      v-else-if="loadError"
+      class="py-6 sm:py-8"
+    >
+      <UiCardHeader
+        :title="$t('recurring.addNew')"
+        size="lg"
+        :back-to="`/groups/${groupId}/recurring`"
+      />
+      <UiEmptyState
+        icon="i-lucide-circle-alert"
+        :title="$t('groups.unableToLoad')"
       >
-        {{ $t('groups.retry') }}
-      </UButton>
-    </template>
-  </UiEmptyState>
+        <template #action>
+          <UButton
+            color="neutral"
+            variant="soft"
+            @click="onRetry"
+          >
+            {{ $t('groups.retry') }}
+          </UButton>
+        </template>
+      </UiEmptyState>
+    </div>
 
-  <GroupsReadOnlyGate
-    v-else
-    :group-id="groupId"
-  >
-    <RecurringExpenseForm
-      v-model="formData"
-      :title="$t('recurring.addNew')"
-      :submit-label="$t('recurring.createTemplate')"
+    <GroupsReadOnlyGate
+      v-else
       :group-id="groupId"
-      :loading="isCreating"
-      @submit="onSubmit"
-      @cancel="goBack"
-    />
-  </GroupsReadOnlyGate>
+    >
+      <RecurringExpenseForm
+        v-model="formData"
+        :title="$t('recurring.addNew')"
+        :submit-label="$t('recurring.createTemplate')"
+        :group-id="groupId"
+        :loading="isCreating"
+        @submit="onSubmit"
+        @cancel="goBack"
+      />
+    </GroupsReadOnlyGate>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -63,6 +76,11 @@ const retryLoad = async (): Promise<void> => {
   finally {
     pageLoading.value = false
   }
+}
+
+const onRetry = async (): Promise<void> => {
+  await retryLoad()
+  await restoreLostFocus()
 }
 
 const getInitialFormData = (): RecurringFormModel => ({

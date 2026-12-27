@@ -1,26 +1,20 @@
 <template>
-  <UCard variant="outline">
-    <div class="space-y-3 sm:space-y-4">
-      <div class="flex items-start justify-between gap-2 sm:gap-3">
-        <div class="min-w-0 space-y-2 flex-1">
-          <USkeleton class="h-5 sm:h-6 w-3/4" />
-          <USkeleton class="h-3 sm:h-4 w-1/2" />
-        </div>
-        <USkeleton class="w-8 h-8 rounded flex-shrink-0" />
+  <div class="flex min-h-16 items-start justify-between gap-4 py-4 ps-4 pe-13 sm:ps-6 sm:pe-14">
+    <div class="min-w-0 flex-1">
+      <div class="flex h-6 items-center">
+        <USkeleton class="h-5 w-48 max-w-full" />
       </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <USkeleton class="h-5 w-24 rounded-full" />
-        <USkeleton class="h-5 w-28 rounded-full" />
-      </div>
-
-      <div class="flex items-end justify-between gap-2">
-        <USkeleton class="h-3 w-24" />
-        <USkeleton class="h-5 w-28 rounded-full" />
+      <div class="mt-0.5 flex h-5 items-center">
+        <USkeleton class="h-4 w-36 max-w-full" />
       </div>
     </div>
-  </UCard>
+    <div>
+      <div class="flex h-6 items-center">
+        <USkeleton class="h-5 w-20" />
+      </div>
+      <div class="flex h-5 items-center justify-end">
+        <USkeleton class="h-4 w-16" />
+      </div>
+    </div>
+  </div>
 </template>
-
-<script setup lang="ts">
-</script>
