@@ -17,7 +17,7 @@ Self-hosted expense splitting for couples, housemates, and travel companions. It
 The [website](https://splitduoapp.netlify.app) has a [getting-started guide](https://splitduoapp.netlify.app/getting-started), a [feature comparison](https://splitduoapp.netlify.app/#compare), and an [FAQ](https://splitduoapp.netlify.app/#faq).
 
 <p align="center">
-  <img src="docs/screenshots/screenshot-hero.png" alt="SplitDuo group view for a shared trip: net balance, who owes whom, group total, and the expense list" width="820">
+  <img src="docs/screenshots/screenshot-hero.png" alt="SplitDuo group view for a shared trip, half in the dark theme and half in the light: what you owe, who paid, the group total, and the expense list" width="820">
 </p>
 
 ## Contents
@@ -81,8 +81,8 @@ The [full comparison](https://splitduoapp.netlify.app/#compare) is on the websit
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/screenshot-dashboard-light.png" alt="SplitDuo group view on desktop in the light theme: balance cards, group total, settle-up prompt, and expense list" width="560">
-  <img src="docs/screenshots/screenshot-mobile-dark.png" alt="The same SplitDuo group view on a phone in the dark theme, with stacked balance cards and the expense list" width="200">
+  <img src="docs/screenshots/screenshot-dashboard-light.png" alt="SplitDuo group view on desktop in the light theme: your balance, a bar showing who paid, the settle-up button, and the expense list" width="560">
+  <img src="docs/screenshots/screenshot-mobile-dark.png" alt="The same SplitDuo group view on a phone in the dark theme, with your balance, who paid, and the expense list" width="200">
 </p>
 
 <p align="center"><sub>The same group on desktop (light) and mobile (dark).</sub></p>
