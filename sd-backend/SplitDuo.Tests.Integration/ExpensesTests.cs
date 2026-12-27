@@ -739,8 +739,10 @@ public class ExpensesTests : IntegrationTest
         Assert.Equal("2025-01-10", page2.Data[0].ExpenseDate);
     }
 
-    [Fact]
-    public async Task ListExpenses_FilterByCategory_ReturnsMatchingExpenses()
+    [Theory]
+    [InlineData("Groceries")]
+    [InlineData("2")] // The frontend sends ids, because it shows translated names
+    public async Task ListExpenses_FilterByCategory_ReturnsMatchingExpenses(string category)
     {
         var ct = TestContext.Current.CancellationToken;
         var client = await CreateAuthenticatedClientAsync();
@@ -751,7 +753,7 @@ public class ExpensesTests : IntegrationTest
         await client.CreateExpenseAsync(group.Id, adminId, categoryId: 2); // Groceries
         await client.CreateExpenseAsync(group.Id, adminId, categoryId: 3); // Transportation
 
-        var response = await client.GetAsync($"/api/v1/groups/{group.Id}/expenses?category=Groceries", ct);
+        var response = await client.GetAsync($"/api/v1/groups/{group.Id}/expenses?category={category}", ct);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<PaginatedResponseDto<ExpenseDto>>(ct);

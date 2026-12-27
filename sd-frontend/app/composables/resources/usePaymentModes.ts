@@ -50,14 +50,18 @@ export default function usePaymentModes() {
     fetchPaymentModes()
   }
 
-  // Helper function to get payment mode name by ID
-  const getPaymentModeName = (paymentModeId: number): string => {
-    const paymentMode = globalPaymentModes.value.find(pm => pm.id === paymentModeId)
-    return paymentMode ? paymentMode.name : 'Unknown'
-  }
+  // The API only knows English names, but its ids are fixed, so names are translated
+  // by id. An id newer than this app has no translation and shows `apiName`.
+  const getPaymentModeName = (
+    paymentModeId: number,
+    apiName = globalPaymentModes.value.find(({ id }) => id === paymentModeId)?.name ?? t('common.unknown'),
+  ): string => t(`paymentModes.${paymentModeId}`, apiName)
+
+  const paymentModes = computed(() =>
+    globalPaymentModes.value.map(item => ({ ...item, name: getPaymentModeName(Number(item.id), item.name) })))
 
   return {
-    paymentModes: readonly(globalPaymentModes),
+    paymentModes,
     isLoading: readonly(globalIsLoading),
     fetchPaymentModes,
     getPaymentModeName,

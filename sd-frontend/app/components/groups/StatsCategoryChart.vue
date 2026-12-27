@@ -40,6 +40,7 @@ interface Props {
 const props = defineProps<Props>()
 
 const { locale } = useI18n()
+const { getCategoryName } = useCategories()
 
 // "0%" next to a real amount would look like a mistake
 const formatShare = (share: number) => {
@@ -53,7 +54,8 @@ const categories = computed(() => {
     .map((category) => {
       const amount = Number(category.amount)
       const share = total > 0 ? amount / total : 0
-      return { id: category.categoryId, name: category.categoryName, amount, share, percentage: formatShare(share) }
+      const name = getCategoryName(Number(category.categoryId), category.categoryName)
+      return { id: category.categoryId, name, amount, share, percentage: formatShare(share) }
     })
     .sort((a, b) => b.amount - a.amount)
 })

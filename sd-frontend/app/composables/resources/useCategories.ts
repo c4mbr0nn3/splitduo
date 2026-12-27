@@ -50,14 +50,18 @@ export default function useCategories() {
     fetchCategories()
   }
 
-  // Helper function to get category name by ID
-  const getCategoryName = (categoryId: number): string => {
-    const category = globalCategories.value.find(cat => cat.id === categoryId)
-    return category ? category.name : 'Unknown'
-  }
+  // The API only knows English names, but its ids are fixed, so names are translated
+  // by id. An id newer than this app has no translation and shows `apiName`.
+  const getCategoryName = (
+    categoryId: number,
+    apiName = globalCategories.value.find(({ id }) => id === categoryId)?.name ?? t('common.unknown'),
+  ): string => t(`categories.${categoryId}`, apiName)
+
+  const categories = computed(() =>
+    globalCategories.value.map(item => ({ ...item, name: getCategoryName(Number(item.id), item.name) })))
 
   return {
-    categories: readonly(globalCategories),
+    categories,
     isLoading: readonly(globalIsLoading),
     fetchCategories,
     getCategoryName,

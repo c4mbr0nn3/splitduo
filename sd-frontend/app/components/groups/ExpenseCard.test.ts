@@ -7,10 +7,10 @@ import type { Expense, Group } from '~/types/domain'
 
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }))
 vi.mock('~/composables/resources/useCategories', () => ({
-  default: () => ({ getCategoryName: () => 'Other' }),
+  default: () => ({ getCategoryName: (id: number) => ({ 1: 'Altro', 10: 'Casa' })[id] }),
 }))
 vi.mock('~/composables/resources/usePaymentModes', () => ({
-  default: () => ({ getPaymentModeName: () => 'Cash' }),
+  default: () => ({ getPaymentModeName: (id: number) => ({ 1: 'Altro', 3: 'Contanti' })[id] }),
 }))
 
 const expense = {
@@ -58,5 +58,20 @@ describe('ExpenseCard', () => {
 
     expect(card.findComponent(RouterLinkStub).exists()).toBe(false)
     expect(card.find('a').exists()).toBe(false)
+  })
+
+  it('shows the icon of the category when its name is translated', () => {
+    const card = mountCard('active', { categoryId: 10 })
+
+    expect(card.text()).toContain('Casa')
+    expect(card.findAllComponents({ name: 'UIcon' }).map(icon => icon.props('name'))).toContain('i-lucide-house')
+  })
+
+  it('names the payment mode', () => {
+    expect(mountCard('active', { paymentModeId: 3 }).text()).toContain('Contanti')
+  })
+
+  it('leaves out the payment mode "Other" when its name is translated', () => {
+    expect(mountCard('active', { categoryId: 10, paymentModeId: 1 }).text()).not.toContain('Altro')
   })
 })

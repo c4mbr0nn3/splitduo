@@ -280,7 +280,7 @@ const groupTotal = computed(() => sumPaid(payers.value))
 
 const categoryOptions = computed(() => [
   { value: null, label: t('expenses.allCategories') },
-  ...categories.value.map(c => ({ value: c.name, label: c.name })),
+  ...categories.value.map(c => ({ value: String(c.id), label: c.name })),
 ])
 
 const memberOptions = computed(() => {

@@ -20,6 +20,7 @@
     "selectDate": "Seleziona data",
     "required": "è obbligatorio",
     "refresh": "Aggiorna",
+    "unknown": "Sconosciuto",
     "actions": "Azioni"
   },
   "auth": {
@@ -801,6 +802,12 @@
     "failedMessage": "Cambio password fallito"
   },
   "toasts": {
+    "titles": {
+      "success": "Operazione riuscita",
+      "error": "Errore",
+      "warning": "Attenzione",
+      "info": "Informazione"
+    },
     "errors": {
       "default": "Si è verificato un errore",
       "validationError": "{field}: {message}",
@@ -1020,5 +1027,27 @@
     "settled": "In pari",
     "aliasOwed": "Devono a {name}",
     "aliasOwes": "{name} deve"
+  },
+  "categories": {
+    "1": "Altro",
+    "2": "Alimentari",
+    "3": "Trasporti",
+    "4": "Bollette",
+    "5": "Svago",
+    "6": "Salute",
+    "7": "Istruzione",
+    "8": "Viaggi",
+    "9": "Shopping",
+    "10": "Casa",
+    "11": "Ristoranti",
+    "12": "Saldo"
+  },
+  "paymentModes": {
+    "1": "Altro",
+    "2": "Carta",
+    "3": "Contanti",
+    "4": "Bonifico",
+    "5": "Servizi online",
+    "6": "Buoni pasto"
   }
 }

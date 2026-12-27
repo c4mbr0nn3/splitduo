@@ -239,7 +239,7 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { AiUsageEntry } from '~/types/domain'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 definePageMeta({
   middleware: ['auth', 'admin'],
@@ -401,16 +401,22 @@ onMounted(async () => {
 })
 
 // --- Summary figures ---
+const formatCount = (count: number | string) => Number(count).toLocaleString(locale.value)
+
 const successRate = computed(() => {
-  const percentage = Number(summary.value?.successRate ?? 0) * 100
   const hasFailures = Number(summary.value?.totalCalls) > 0 && Number(summary.value?.failedCalls) > 0
-  return `${percentage.toFixed(hasFailures ? 1 : 0)}%`
+  const fractionDigits = hasFailures ? 1 : 0
+  return Number(summary.value?.successRate ?? 0).toLocaleString(locale.value, {
+    style: 'percent',
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  })
 })
 
 const summaryStats = computed(() => [
-  { label: t('admin.ai.statTotalCalls'), value: Number(summary.value?.totalCalls ?? 0) },
+  { label: t('admin.ai.statTotalCalls'), value: formatCount(summary.value?.totalCalls ?? 0) },
   { label: t('admin.ai.statSuccessRate'), value: successRate.value },
-  { label: t('admin.ai.statTotalTokens'), value: Number(summary.value?.totalTokens ?? 0).toLocaleString() },
+  { label: t('admin.ai.statTotalTokens'), value: formatCount(summary.value?.totalTokens ?? 0) },
   {
     label: t('admin.ai.statAvgLatency'),
     value: summary.value?.avgLatencyMs != null ? formatDuration(Number(summary.value.avgLatencyMs)) : '—',
@@ -430,7 +436,7 @@ const tableData = computed(() => [...entries.value])
 // --- Table columns ---
 const formatEntryTime = (entry: AiUsageEntry): string => {
   const date = new Date(Number(entry.requestedAt) * 1000)
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(locale.value, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -448,7 +454,7 @@ const entryLatency = (entry: AiUsageEntry) =>
   entry.latencyMs != null ? formatDuration(Number(entry.latencyMs)) : '—'
 
 const entryTokens = (entry: AiUsageEntry) =>
-  entry.totalTokens != null ? Number(entry.totalTokens).toLocaleString() : '—'
+  entry.totalTokens != null ? formatCount(entry.totalTokens) : '—'
 
 const FIGURE_COLUMN = { class: { th: 'text-end', td: 'text-end' } }
 
