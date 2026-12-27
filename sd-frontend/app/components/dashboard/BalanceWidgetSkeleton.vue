@@ -1,26 +1,33 @@
 <template>
-  <UCard
-    class="sd-surface"
-    :ui="{ body: 'p-4 sm:p-5' }"
+  <div v-if="lead">
+    <div class="flex h-5 items-center justify-between gap-3">
+      <USkeleton class="h-4 w-28" />
+      <USkeleton class="h-4 w-16" />
+    </div>
+    <div class="mt-5 flex h-7 items-center">
+      <USkeleton class="h-5 w-24" />
+    </div>
+    <div class="flex h-10 sm:h-12 items-center">
+      <USkeleton class="h-8 sm:h-10 w-48 sm:w-60" />
+    </div>
+    <div class="mt-4 flex h-5 items-center gap-6">
+      <USkeleton class="h-4 w-32" />
+      <USkeleton class="h-4 w-28" />
+    </div>
+  </div>
+
+  <div
+    v-else
+    class="flex h-15.5 items-end justify-between gap-4"
   >
-    <div class="flex items-center justify-between gap-2 mb-4">
-      <USkeleton class="h-5 w-32" />
-      <USkeleton class="h-5 w-20 rounded-full" />
+    <div class="space-y-2">
+      <USkeleton class="h-4 w-28" />
+      <USkeleton class="h-5 w-20" />
     </div>
-    <div class="flex items-center gap-3">
-      <USkeleton class="size-12 rounded-full" />
-      <USkeleton class="h-8 w-36" />
-    </div>
-    <USeparator class="my-4" />
-    <div class="grid grid-cols-2 gap-4">
-      <div>
-        <USkeleton class="h-3 w-16 mb-1" />
-        <USkeleton class="h-5 w-24" />
-      </div>
-      <div class="text-right">
-        <USkeleton class="h-3 w-16 mb-1 ml-auto" />
-        <USkeleton class="h-5 w-24 ml-auto" />
-      </div>
-    </div>
-  </UCard>
+    <USkeleton class="h-7 w-28" />
+  </div>
 </template>
+
+<script setup lang="ts">
+withDefaults(defineProps<{ lead?: boolean }>(), { lead: false })
+</script>

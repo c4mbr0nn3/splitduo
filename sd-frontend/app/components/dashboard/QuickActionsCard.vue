@@ -1,25 +1,30 @@
 <template>
-  <UCard
-    class="sd-surface h-fit"
-    :ui="{ body: 'p-4 sm:p-5 space-y-3' }"
-  >
-    <p class="text-xs font-medium text-muted uppercase tracking-wide">
-      {{ $t('dashboard.quickActions') }}
-    </p>
+  <section :aria-label="$t('dashboard.quickActions')">
     <UButton
-      v-for="(action, index) in actions"
-      :key="action.id"
-      :to="action.to"
-      :icon="action.icon"
-      :label="action.label"
-      :variant="index === 0 ? 'solid' : 'outline'"
-      :color="index === 0 ? 'primary' : 'neutral'"
+      v-if="mainAction"
+      :to="mainAction.to"
+      :icon="mainAction.icon"
+      :label="mainAction.label"
       size="lg"
       block
-      class="justify-start"
-      @click="action.onClick?.()"
+      @click="mainAction.onClick?.()"
     />
-  </UCard>
+    <!-- Icons only where the three labels leave room for them on one line -->
+    <div class="mt-3 flex flex-wrap gap-2">
+      <UButton
+        v-for="action in otherActions"
+        :key="action.id"
+        :to="action.to"
+        :icon="action.icon"
+        :label="action.label"
+        color="neutral"
+        variant="soft"
+        class="min-h-10 grow justify-center px-2 text-sm"
+        :ui="{ leadingIcon: 'hidden sm:block' }"
+        @click="action.onClick?.()"
+      />
+    </div>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -31,7 +36,10 @@ export interface QuickAction {
   onClick?: () => void
 }
 
-defineProps<{
+const props = defineProps<{
   actions: QuickAction[]
 }>()
+
+const mainAction = computed(() => props.actions[0])
+const otherActions = computed(() => props.actions.slice(1))
 </script>

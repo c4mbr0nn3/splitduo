@@ -2,13 +2,12 @@
   <UForm
     :state="model"
     :validate="validate"
-    class="space-y-4"
     @submit="onSubmit"
   >
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
       <!-- Parties: payer → recipient -->
       <div class="sm:col-span-2">
-        <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-start gap-4">
+        <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <UFormField
             :label="$t('settle.fromLabel')"
             name="from"
@@ -18,30 +17,41 @@
               v-model="model.from"
               :items="fromOptions"
               :placeholder="$t('settle.selectFrom')"
-              size="lg"
+              :ui="WRAPPING_SELECT"
               class="w-full"
-            />
+            >
+              <!-- The value slot, because the leading slot only leaves room for one icon -->
+              <template
+                v-if="peopleOf(model.from).length"
+                #default
+              >
+                <span
+                  class="flex min-w-0 items-center gap-x-2 gap-y-1"
+                  :class="peopleOf(model.from).length > 1 ? 'flex-wrap' : ''"
+                >
+                  <span
+                    class="flex max-w-full flex-wrap gap-y-1 -space-x-0.5"
+                    aria-hidden="true"
+                  >
+                    <UserAvatar
+                      v-for="person in peopleOf(model.from)"
+                      :key="person.id"
+                      :user="person"
+                      :person-slot="personSlot(person.id)"
+                      size="xs"
+                    />
+                  </span>
+                  <span class="min-w-0 text-start whitespace-normal wrap-break-word">{{ labelOf(model.from) }}</span>
+                </span>
+              </template>
+            </USelect>
           </UFormField>
-          <div
-            class="hidden sm:flex items-center justify-center self-end"
+          <!-- From sm up the offset is the height of the label, which lines the arrow up with the fields -->
+          <UIcon
+            name="i-lucide-arrow-right"
+            class="size-5 rotate-90 justify-self-center text-muted sm:mt-9 sm:rotate-0"
             aria-hidden="true"
-          >
-            <span class="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <UIcon
-                name="i-lucide-arrow-right"
-                class="size-5"
-              />
-            </span>
-          </div>
-          <div
-            class="flex items-center justify-center sm:hidden"
-            aria-hidden="true"
-          >
-            <UIcon
-              name="i-lucide-arrow-right"
-              class="size-5 text-dimmed rotate-90"
-            />
-          </div>
+          />
           <UFormField
             :label="$t('settle.toLabel')"
             name="to"
@@ -51,29 +61,63 @@
               v-model="model.to"
               :items="toOptions"
               :placeholder="$t('settle.selectTo')"
-              size="lg"
+              :ui="WRAPPING_SELECT"
               class="w-full"
-            />
+            >
+              <!-- The value slot, because the leading slot only leaves room for one icon -->
+              <template
+                v-if="peopleOf(model.to).length"
+                #default
+              >
+                <span
+                  class="flex min-w-0 items-center gap-x-2 gap-y-1"
+                  :class="peopleOf(model.to).length > 1 ? 'flex-wrap' : ''"
+                >
+                  <span
+                    class="flex max-w-full flex-wrap gap-y-1 -space-x-0.5"
+                    aria-hidden="true"
+                  >
+                    <UserAvatar
+                      v-for="person in peopleOf(model.to)"
+                      :key="person.id"
+                      :user="person"
+                      :person-slot="personSlot(person.id)"
+                      size="xs"
+                    />
+                  </span>
+                  <span class="min-w-0 text-start whitespace-normal wrap-break-word">{{ labelOf(model.to) }}</span>
+                </span>
+              </template>
+            </USelect>
           </UFormField>
         </div>
       </div>
 
       <UFormField
+        class="sm:col-span-2"
         :label="$t('settle.amountLabel')"
         name="amount"
         required
       >
+        <!-- The sizes are capped by the screen width, so enlarged text does not cut the amount off -->
         <UInput
           :model-value="displayValue('amount', model.amount)"
           type="text"
           inputmode="decimal"
           :placeholder="$t('settle.amountPlaceholder')"
-          size="lg"
           class="w-full"
+          :ui="{ base: 'py-3 ps-[min(2.75rem,15vw)] font-display text-[length:min(1.875rem,9vw)] leading-tight font-semibold text-highlighted' }"
           @focus="onAmountFocus('amount', model.amount)"
           @update:model-value="v => onAmountInput(v)"
           @blur="onAmountBlur"
-        />
+        >
+          <template #leading>
+            <span
+              class="font-display text-[length:min(1.875rem,9vw)] leading-tight font-semibold text-muted"
+              aria-hidden="true"
+            >€</span>
+          </template>
+        </UInput>
       </UFormField>
       <UFormField
         :label="$t('settle.paymentModeLabel')"
@@ -84,20 +128,19 @@
           v-model="model.paymentModeId"
           :items="paymentModeOptions"
           :placeholder="$t('expenses.selectPaymentMethod')"
-          size="lg"
           :loading="isLoadingPaymentModes"
           class="w-full"
         />
       </UFormField>
       <UFormField
-        class="sm:col-span-2"
         :label="$t('settle.dateLabel')"
         name="date"
         required
       >
         <UiInputDate
           v-model="model.date"
-          size="lg"
+          size="xl"
+          :label="$t('settle.dateLabel')"
         />
       </UFormField>
       <UFormField
@@ -108,35 +151,35 @@
         <UTextarea
           v-model="model.description"
           :rows="2"
-          size="lg"
           class="w-full"
           maxlength="500"
         />
       </UFormField>
     </div>
 
-    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mt-6">
+    <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
       <UButton
         :label="$t('common.cancel')"
         variant="ghost"
         color="neutral"
         size="lg"
-        class="grow sm:grow-0"
+        class="justify-center"
         @click="emit('cancel')"
       />
       <UButton
         type="submit"
         size="lg"
-        :label="$t('settle.confirmButton')"
         :loading="loading"
-        class="grow sm:grow-0"
-      />
+        class="justify-center"
+      >
+        {{ $t('settle.confirmButton') }}
+      </UButton>
     </div>
   </UForm>
 </template>
 
 <script setup lang="ts">
-import type { CreateSettlementRequest } from '~/types/domain'
+import type { CreateSettlementRequest, UserBasicInfo } from '~/types/domain'
 import { formatAmount } from '~/utils/currency'
 
 interface SettlementPrefill {
@@ -153,12 +196,12 @@ interface SettlementPrefill {
 interface AliasOption {
   readonly id: string
   readonly name: string
-  readonly members?: readonly { readonly id?: string }[]
+  readonly members?: readonly Partial<UserBasicInfo>[]
 }
 
 interface MemberOption {
   readonly userId: string
-  readonly user: { readonly firstName?: string | null, readonly lastName?: string | null }
+  readonly user: { readonly firstName?: string | null, readonly lastName?: string | null, readonly hasAvatar?: boolean }
 }
 
 interface Props {
@@ -183,6 +226,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { paymentModes, isLoading: isLoadingPaymentModes } = usePaymentModes()
+const { personSlot } = useGroupPeople(() => props.groupId)
 
 // Form state — dates are plain YYYY-MM-DD strings; the amount stays numeric in
 // the model and is only formatted while displayed (see amount machinery below).
@@ -194,6 +238,12 @@ const model = reactive({
   description: '',
   paymentModeId: 4,
 })
+
+// Names and placeholders wrap, so enlarged text stays readable on a phone
+const WRAPPING_SELECT = {
+  value: 'overflow-visible text-start whitespace-normal',
+  placeholder: 'overflow-visible text-start whitespace-normal',
+}
 
 // Select options ---------------------------------------------------------------
 
@@ -214,6 +264,19 @@ const fromOptions = computed<SelectOption[]>(() => {
     label: [member.user.firstName, member.user.lastName].filter(Boolean).join(' '),
   }))
 })
+
+// Whose avatars stand next to the selected payer or recipient
+const peopleOf = (id: string) => {
+  if (props.isAliasMode) {
+    const members = props.aliases.find(alias => alias.id === id)?.members ?? []
+    return members.map(member => ({ ...member, id: member.id ?? '' }))
+  }
+  return props.members
+    .filter(member => member.userId === id)
+    .map(member => ({ ...member.user, id: member.userId }))
+}
+
+const labelOf = (id: string) => fromOptions.value.find(option => option.value === id)?.label ?? ''
 
 const toOptions = computed<SelectOption[]>(() =>
   fromOptions.value.filter(option => option.value !== model.from),

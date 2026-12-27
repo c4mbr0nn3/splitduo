@@ -1,69 +1,76 @@
 <template>
-  <UCard
-    class="sd-surface sd-surface-hover"
-    :ui="{ body: 'p-4 sm:p-5' }"
-  >
-    <div class="flex items-start justify-between">
-      <NuxtLink
-        :to="`/admin/users/${user.id}/edit`"
-        class="block flex-1 min-w-0"
-      >
-        <div class="space-y-4">
-          <!-- User Header -->
-          <div class="flex items-start">
-            <div class="flex items-center gap-3 min-w-0">
-              <UserAvatar
-                :user="user"
-                size="lg"
-                class="shrink-0"
-              />
+  <!-- The menu sits beside the link, not inside it: a button nested in a link is unusable by keyboard -->
+  <div class="@container flex items-start pe-2 transition-colors hover:bg-muted sm:pe-3">
+    <NuxtLink
+      :to="`/admin/users/${user.id}/edit`"
+      class="flex min-h-16 min-w-0 flex-1 items-start gap-3 rounded-2xl py-3 ps-4 pe-2 focus-visible:-outline-offset-2 sm:ps-6"
+    >
+      <!-- With enlarged text the name needs the room more than the avatar does -->
+      <UserAvatar
+        :user="user"
+        size="lg"
+        class="mt-0.5 shrink-0 @max-[16rem]:hidden"
+        aria-hidden="true"
+      />
 
-              <div class="min-w-0">
-                <h3 class="font-semibold text-primary text-lg truncate">
-                  {{ user.fullName || `${user.firstName} ${user.lastName || ''}`.trim() }}
-                </h3>
-                <p class="text-sm text-muted truncate">
-                  {{ user.email }}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- User Role Badge -->
-          <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- The bases are in rem, so with enlarged text the dates drop below the person -->
+      <div class="flex min-w-0 flex-1 flex-wrap items-start gap-x-6 gap-y-1">
+        <div class="min-w-0 flex-[1_1_9rem]">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <h2 class="min-w-0 font-medium text-highlighted wrap-anywhere">
+              {{ userName }}
+            </h2>
             <UBadge
-              :color="user.globalRoleId == 2 ? 'primary' : 'secondary'"
+              v-if="isSameUser"
+              size="sm"
+              color="neutral"
               variant="soft"
-              :icon="user.globalRoleId == 2 ? 'i-lucide-crown' : 'i-lucide-user'"
-            >
-              {{ user.globalRoleId == 2 ? $t('admin.admin') : $t('admin.user') }}
-            </UBadge>
+              :label="$t('members.you')"
+            />
+            <UBadge
+              v-if="user.globalRoleId == UserRole.SYSTEM_ADMIN"
+              size="sm"
+              color="neutral"
+              variant="soft"
+              class="max-w-full"
+              :ui="{ label: 'text-clip whitespace-normal wrap-anywhere text-[length:min(0.75rem,5vw)]' }"
+              :label="$t('admin.admin')"
+            />
           </div>
-
-          <!-- User Metadata -->
-          <USeparator />
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs text-muted">
-            <span>{{ $t('admin.created', { date: formatDate(user.createdAt) }) }}</span>
-            <span>{{ $t('admin.updated', { date: formatDate(user.updatedAt) }) }}</span>
-          </div>
+          <p class="text-sm text-muted wrap-anywhere">
+            {{ user.email }}
+          </p>
+          <p
+            v-if="user.pendingEmail"
+            class="mt-0.5 text-sm text-warning wrap-anywhere"
+          >
+            {{ $t('admin.pendingEmail', { email: user.pendingEmail }) }}
+          </p>
         </div>
-      </NuxtLink>
-      <div class="shrink-0 ml-2">
-        <span @click.stop>
-          <UiButtonDropdown
-            icon-only
-            dropdown-icon="i-lucide-ellipsis-vertical"
-            size="md"
-            square
-            variant="ghost"
-            color="neutral"
-            :items="dropdownItems"
-            :disabled="isSameUser || isDeleting || isRevokingTokens || isChangingRole"
-          />
-        </span>
+
+        <p class="flex flex-wrap gap-x-3 text-sm text-muted sm:flex-col sm:items-end">
+          <span>{{ $t('admin.created', { date: formatDate(user.createdAt) }) }}</span>
+          <!-- One date is enough where every row counts -->
+          <span class="hidden sm:inline">{{ $t('admin.updated', { date: formatDate(user.updatedAt) }) }}</span>
+        </p>
       </div>
+    </NuxtLink>
+
+    <!-- Nobody may act on their own account here; the space keeps the dates aligned -->
+    <div class="mt-3 w-9 shrink-0">
+      <UiButtonDropdown
+        v-if="!isSameUser"
+        icon-only
+        dropdown-icon="i-lucide-ellipsis-vertical"
+        :menu-label="`${$t('common.actions')}: ${userName}`"
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        :items="dropdownItems"
+        :disabled="isDeleting || isRevokingTokens || isChangingRole"
+      />
     </div>
-  </UCard>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -96,15 +103,16 @@ const isSameUser = computed(() => {
   return authUser.value?.id === props.user.id
 })
 
+const userName = computed(() =>
+  props.user.fullName || `${props.user.firstName} ${props.user.lastName || ''}`.trim())
+
 const isChangingRole = ref(false)
 
 const confirmDeleteUser = async () => {
-  const userName = props.user.fullName || `${props.user.firstName} ${props.user.lastName || ''}`.trim()
-
   const confirmed = await modal.error({
     title: t('admin.deleteUser'),
     subtitle: t('admin.deleteUserConfirm'),
-    content: t('admin.deleteUserContent', { name: userName }),
+    content: t('admin.deleteUserContent', { name: userName.value }),
     confirmText: t('admin.deleteUserButton'),
     cancelText: t('common.cancel'),
   })
@@ -115,12 +123,10 @@ const confirmDeleteUser = async () => {
 }
 
 const confirmRevokeTokens = async () => {
-  const userName = props.user.fullName || `${props.user.firstName} ${props.user.lastName || ''}`.trim()
-
   const confirmed = await modal.warning({
     title: t('admin.revokeTokensTitle'),
     subtitle: t('admin.revokeTokensSubtitle'),
-    content: t('admin.revokeTokensContent', { name: userName }),
+    content: t('admin.revokeTokensContent', { name: userName.value }),
     confirmText: t('admin.revokeTokensButton'),
     cancelText: t('common.cancel'),
   })
@@ -151,6 +157,7 @@ const confirmPromote = async () => {
     }
     finally {
       isChangingRole.value = false
+      await restoreLostFocus()
     }
   }
 }
@@ -176,6 +183,7 @@ const confirmDemote = async () => {
     }
     finally {
       isChangingRole.value = false
+      await restoreLostFocus()
     }
   }
 }
@@ -189,13 +197,11 @@ const dropdownItems = computed(() => {
     {
       label: t('admin.edit'),
       icon: 'i-lucide-edit-2',
-      color: 'info',
       onSelect: onEdit,
     },
     {
       label: t('admin.revokeTokens'),
       icon: 'i-lucide-rotate-ccw-key',
-      color: 'warning',
       onSelect: confirmRevokeTokens,
     },
     {
@@ -214,7 +220,6 @@ const dropdownItems = computed(() => {
     items.unshift({
       label: t('admin.promoteToAdmin'),
       icon: 'i-lucide-arrow-up-circle',
-      color: 'success',
       onSelect: confirmPromote,
     })
   }
@@ -222,7 +227,6 @@ const dropdownItems = computed(() => {
     items.unshift({
       label: t('admin.demoteToUser'),
       icon: 'i-lucide-arrow-down-circle',
-      color: 'warning',
       onSelect: confirmDemote,
     })
   }

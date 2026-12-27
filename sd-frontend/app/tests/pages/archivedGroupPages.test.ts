@@ -136,7 +136,7 @@ describe('expense page', () => {
 
     expect(inputValues()).toEqual(expect.arrayContaining(['10.00', '20.00']))
     expect(wrapper.text()).toContain('expenses.splitsBalanced')
-    expect(wrapper.text()).not.toContain('recurring.orphanedSplitsRedistributed')
+    expect(wrapper.text()).not.toContain('expenses.orphanedSplitsRedistributed')
   })
 
   it('still redistributes a departed member\'s split when editing an active group', async () => {
@@ -144,7 +144,7 @@ describe('expense page', () => {
 
     await mountPage(ExpenseEditPage)
 
-    expect(wrapper.text()).toContain('recurring.orphanedSplitsRedistributed')
+    expect(wrapper.text()).toContain('expenses.orphanedSplitsRedistributed')
   })
 })
 

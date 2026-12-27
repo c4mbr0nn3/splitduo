@@ -6,6 +6,7 @@
     >
       <UButton
         :icon="dropdownIcon"
+        :aria-label="menuLabel || $t('common.actions')"
         :color="color"
         :variant="variant"
         :size="size"
@@ -23,6 +24,7 @@
       <UDropdownMenu :items="visibleItems">
         <UButton
           :icon="dropdownIcon"
+          :aria-label="menuLabel || $t('common.actions')"
           :color="color"
           :variant="variant"
           :size="size"
@@ -43,6 +45,8 @@ interface Props {
   disabled?: boolean
   dropdownIcon?: string
   iconOnly?: boolean
+  /** Names the menu button when several sit on one screen, e.g. one per row */
+  menuLabel?: string
 }
 const props = withDefaults(defineProps<Props>(), {
   label: undefined,
@@ -53,6 +57,7 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
   dropdownIcon: 'i-lucide-chevron-down',
   iconOnly: false,
+  menuLabel: undefined,
 })
 
 // Filter items based on visible property (if exists)

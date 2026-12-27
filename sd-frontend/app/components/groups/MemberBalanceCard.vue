@@ -1,49 +1,80 @@
 <template>
-  <UCard variant="outline">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <UserAvatar
-          :user="balance.user as UserBasicInfo"
-          size="md"
-        />
-        <p class="font-semibold text-primary">
-          {{ balance.user.firstName }} {{ balance.user.lastName }}
+  <div class="flex min-h-16 items-start gap-3 py-3">
+    <UserAvatar
+      :user="balance.user as UserBasicInfo"
+      :person-slot="personSlot(balance.userId)"
+      size="lg"
+      class="mt-0.5 shrink-0"
+      aria-hidden="true"
+    />
+    <!-- The basis is in rem, so with enlarged text the balance drops below the name instead of squeezing it out -->
+    <div class="flex min-w-0 flex-1 flex-wrap items-start justify-end gap-x-4 gap-y-1">
+      <div class="min-w-0 flex-[1_1_9rem]">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <h3 class="min-w-0 font-medium text-highlighted wrap-break-word">
+            {{ `${balance.user.firstName} ${balance.user.lastName ?? ''}`.trim() }}
+          </h3>
+          <UBadge
+            v-if="isCurrentUser"
+            size="sm"
+            variant="soft"
+            color="neutral"
+            :label="$t('members.you')"
+          />
+        </div>
+        <p class="mt-0.5 flex flex-wrap gap-x-4 text-sm text-toned">
+          <span>
+            {{ $t('stats.paid') }}
+            <span class="font-semibold text-highlighted">{{ formatCurrency(balance.expensePaid) }}</span>
+          </span>
+          <span>
+            {{ $t('stats.share') }}
+            <span class="font-semibold text-highlighted">{{ formatCurrency(balance.expenseShare) }}</span>
+          </span>
         </p>
       </div>
-      <span
-        class="font-bold text-lg"
-        :class="Number(balance.balance) >= 0 ? 'text-success' : 'text-error'"
-      >
-        {{ Number(balance.balance) >= 0 ? '+' : '' }}{{ formatCurrency(balance.balance) }}
-      </span>
+
+      <p class="shrink-0 text-right">
+        <template v-if="balanceCents !== 0">
+          <span
+            class="block font-semibold"
+            :class="balanceTone(balance.balance)"
+          >{{ formatSignedCurrency(balance.balance) }}</span>
+          <span class="block text-sm text-muted">
+            {{ direction }}
+          </span>
+        </template>
+        <span
+          v-else
+          class="block text-sm/6 text-muted"
+        >{{ $t('balance.settled') }}</span>
+      </p>
     </div>
-    <div class="grid grid-cols-2 gap-4 text-center mt-3">
-      <div>
-        <p class="text-xs text-dimmed mb-1">
-          {{ $t('stats.paid') }}
-        </p>
-        <p class="font-semibold text-success sd-tabular">
-          {{ formatCurrency(balance.expensePaid) }}
-        </p>
-      </div>
-      <div>
-        <p class="text-xs text-dimmed mb-1">
-          {{ $t('stats.owes') }}
-        </p>
-        <p class="font-semibold text-warning sd-tabular">
-          {{ formatCurrency(balance.expenseShare) }}
-        </p>
-      </div>
-    </div>
-  </UCard>
+  </div>
 </template>
 
 <script setup lang="ts">
 import type { NormalBalance, UserBasicInfo } from '~/types/domain'
-import { formatCurrency } from '~/utils/currency'
+import { balanceTone } from '~/utils/balanceTone'
+import { formatCurrency, formatSignedCurrency } from '~/utils/currency'
 
 interface Props {
+  groupId: string
   balance: NormalBalance
 }
-defineProps<Props>()
+const props = defineProps<Props>()
+
+const { t } = useI18n()
+const { user: currentUser } = useAuth()
+const { personSlot } = useGroupPeople(() => props.groupId)
+
+// Rounded first, so half a cent left over by a split still reads as settled
+const balanceCents = computed(() => Math.round(Number(props.balance.balance) * 100))
+
+const isCurrentUser = computed(() => props.balance.userId === currentUser.value?.id)
+
+const direction = computed(() => {
+  if (isCurrentUser.value) return balanceCents.value > 0 ? t('balance.youreOwed') : t('balance.youOwe')
+  return balanceCents.value > 0 ? t('balance.isOwed') : t('stats.owes')
+})
 </script>

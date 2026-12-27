@@ -1,20 +1,26 @@
 <template>
   <div
     :class="[
-      'flex items-baseline gap-3',
+      'flex items-start gap-2',
       variant === 'centered' ? 'justify-center' : 'flex-1',
     ]"
   >
     <UButton
       v-if="backTo"
       icon="i-lucide-arrow-left"
+      color="neutral"
       variant="ghost"
-      size="sm"
       square
+      class="-ms-2.5"
+      :aria-label="$t('common.back')"
       @click="handleBack"
     />
-    <div :class="variant === 'centered' ? 'text-center w-full' : 'flex-1'">
-      <h1 :class="getDefaultTitleClass">
+    <div :class="variant === 'centered' ? 'text-center w-full' : 'flex-1 min-w-0'">
+      <!-- Focusable from code only, see restoreLostFocus -->
+      <h1
+        tabindex="-1"
+        :class="getDefaultTitleClass"
+      >
         {{ title }}
       </h1>
       <p
@@ -47,17 +53,18 @@ const emit = defineEmits<{
   back: []
 }>()
 
+// Capped by the screen width, so enlarged text does not break words in the middle
 const getDefaultTitleClass = computed(() => {
   if (props.variant === 'centered') {
     if (props.size === 'lg') {
-      return 'text-2xl font-bold text-center'
+      return 'font-display text-3xl font-semibold tracking-tight text-highlighted text-center text-balance'
     }
-    return 'text-xl font-bold text-center'
+    return 'font-display text-2xl font-semibold tracking-tight text-highlighted text-center text-balance'
   }
   if (props.size === 'lg') {
-    return 'text-2xl font-semibold text-highlighted tracking-tight'
+    return 'font-display text-[length:min(1.875rem,11vw)] leading-tight sm:text-4xl/10 font-semibold tracking-tight text-highlighted text-balance wrap-break-word'
   }
-  return 'text-lg font-semibold text-highlighted'
+  return 'font-display text-2xl/8 py-1 font-semibold tracking-tight text-highlighted text-balance wrap-break-word'
 })
 
 const { goBack } = useSmartBack(props.backTo ?? '')

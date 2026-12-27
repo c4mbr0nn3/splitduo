@@ -1,6 +1,7 @@
 <template>
   <GroupsGroupForm
     :title="$t('groups.createTitle')"
+    back-to="/groups"
     :submit-label="$t('groups.createSubmit')"
     :loading="isLoading"
     @submit="onSubmit"

@@ -17,7 +17,7 @@
       <UButton
         size="sm"
         color="neutral"
-        variant="outline"
+        variant="soft"
         icon="i-lucide-external-link"
         :label="$t('notifications.viewRelease')"
         :to="releaseUrl"

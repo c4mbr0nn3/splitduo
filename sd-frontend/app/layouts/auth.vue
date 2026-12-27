@@ -1,5 +1,5 @@
 <template>
-  <UMain class="sd-auth-layout">
+  <UMain>
     <UContainer>
       <slot />
     </UContainer>

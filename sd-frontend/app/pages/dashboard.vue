@@ -12,63 +12,57 @@
       :notification="updateNotification"
     />
 
-    <!-- Quick Actions (mobile only) -->
-    <DashboardQuickActionsCard
-      :actions="quickActions"
-      class="lg:hidden mb-8"
-    />
-
-    <!-- Stats: two balance widgets — stacked on mobile, side-by-side on desktop -->
-    <div class="mb-8">
-      <!-- Skeleton: two widget skeletons — stacked on mobile, side-by-side on desktop -->
-      <section
-        v-if="showSkeleton"
-        class="grid grid-cols-1 lg:grid-cols-2 gap-4"
-      >
-        <DashboardBalanceWidgetSkeleton
-          v-for="i in 2"
-          :key="i"
-        />
-      </section>
-
-      <section
-        v-else
-        class="grid grid-cols-1 lg:grid-cols-2 gap-4 sd-stagger"
-      >
-        <DashboardBalanceWidget
-          :label="t('dashboard.personalGroups')"
-          :groups="Number(stats.individual.groups)"
-          :you-owe="Number(stats.individual.youOwe)"
-          :youre-owed="Number(stats.individual.youreOwed)"
-        />
-        <DashboardBalanceWidget
-          :label="t('dashboard.sharedGroups')"
-          :groups="Number(stats.alias.groups)"
-          :you-owe="Number(stats.alias.youOwe)"
-          :youre-owed="Number(stats.alias.youreOwed)"
-        />
-      </section>
-    </div>
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <UCard class="lg:col-span-2">
-        <template #header>
-          <div class="flex items-center justify-between">
-            <h2 class="text-lg font-semibold">
-              {{ $t('dashboard.recentGroups') }}
-            </h2>
-            <UButton
-              size="sm"
-              variant="outline"
-              color="neutral"
-              :label="$t('dashboard.viewAll')"
-              @click="viewAllGroups"
-            />
+    <!-- Phone: balance, actions, groups. Desktop: the answer and what to do about it
+         on the left, the groups behind it on the right. -->
+    <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-4">
+      <div class="space-y-4 lg:col-span-5">
+        <!-- Without stats there is nothing true to say; the toast reports the failure -->
+        <UCard v-if="showSkeleton || userStats">
+          <div class="divide-y divide-default *:not-first:pt-4 *:not-last:pb-5">
+            <template v-if="showSkeleton">
+              <DashboardBalanceWidgetSkeleton lead />
+              <DashboardBalanceWidgetSkeleton />
+            </template>
+            <template v-else>
+              <DashboardBalanceWidget
+                v-for="(total, index) in balanceTotals"
+                :key="total.id"
+                :lead="index === 0"
+                :label="total.label"
+                :groups="total.groups"
+                :you-owe="total.youOwe"
+                :youre-owed="total.youreOwed"
+              />
+            </template>
           </div>
-        </template>
+        </UCard>
+
+        <!-- Without groups the only action is creating one, which the empty state offers -->
+        <DashboardQuickActionsCard
+          v-if="groups.length > 0 || loadFailed"
+          :actions="quickActions"
+        />
+        <DashboardQuickActionsSkeleton v-else-if="showSkeleton" />
+      </div>
+
+      <UCard class="lg:col-span-7">
+        <div class="-mt-1.5 mb-2 flex flex-wrap items-center justify-between gap-x-3">
+          <h2 class="min-w-0 font-display text-xl font-semibold text-highlighted">
+            {{ $t('dashboard.recentGroups') }}
+          </h2>
+          <UButton
+            size="sm"
+            variant="ghost"
+            color="neutral"
+            class="-me-3 shrink-0"
+            :label="$t('dashboard.viewAll')"
+            @click="viewAllGroups"
+          />
+        </div>
 
         <div
           v-if="showSkeleton"
-          class="space-y-4"
+          class="-mb-3 divide-y divide-default"
         >
           <DashboardGroupCardSkeleton
             v-for="i in 3"
@@ -90,25 +84,18 @@
           </template>
         </UiEmptyState>
 
-        <div
+        <ul
           v-else
-          class="space-y-4"
+          class="-mb-3 divide-y divide-default"
         >
-          <template
+          <li
             v-for="group in groups"
             :key="group.id"
           >
-            <DashboardGroupCard
-              :group="group"
-            />
-          </template>
-        </div>
+            <DashboardGroupCard :group="group" />
+          </li>
+        </ul>
       </UCard>
-      <!-- Quick Actions (desktop only) -->
-      <DashboardQuickActionsCard
-        :actions="quickActions"
-        class="hidden lg:block"
-      />
     </div>
 
     <DashboardSettleUpModal v-model:open="showSettleUp" />
@@ -135,6 +122,8 @@ const updateNotification = computed(() =>
 )
 
 const showSkeleton = ref(true)
+// After a failed load an empty list does not mean the user has no groups
+const loadFailed = ref(false)
 const showSettleUp = ref(false)
 const showRecurring = ref(false)
 
@@ -142,6 +131,28 @@ const stats = computed(() => ({
   individual: userStats.value?.individual ?? { groups: 0, youOwe: 0, youreOwed: 0 },
   alias: userStats.value?.alias ?? { groups: 0, youOwe: 0, youreOwed: 0 },
 }))
+
+// Personal and shared balances are never summed: a shared balance belongs to the
+// whole subgroup. The kind with more groups leads; a kind without groups is dropped.
+const balanceTotals = computed(() => {
+  const personal = {
+    id: 'personal',
+    label: t('dashboard.personalGroups'),
+    groups: Number(stats.value.individual.groups),
+    youOwe: Number(stats.value.individual.youOwe),
+    youreOwed: Number(stats.value.individual.youreOwed),
+  }
+  const shared = {
+    id: 'shared',
+    label: t('dashboard.sharedGroups'),
+    groups: Number(stats.value.alias.groups),
+    youOwe: Number(stats.value.alias.youOwe),
+    youreOwed: Number(stats.value.alias.youreOwed),
+  }
+  if (shared.groups === 0) return [personal]
+  if (personal.groups === 0) return [shared]
+  return shared.groups > personal.groups ? [shared, personal] : [personal, shared]
+})
 
 onMounted(async () => {
   try {
@@ -152,6 +163,7 @@ onMounted(async () => {
   }
   catch (error: unknown) {
     console.error('Failed to fetch dashboard data:', error)
+    loadFailed.value = true
   }
   finally {
     showSkeleton.value = false
@@ -186,7 +198,7 @@ const quickActions = computed<QuickAction[]>(() => [
   {
     id: 'add-expense',
     label: t('dashboard.addExpense'),
-    icon: 'i-lucide-receipt',
+    icon: 'i-lucide-plus',
     to: '/expenses/add',
   },
   {
@@ -204,7 +216,7 @@ const quickActions = computed<QuickAction[]>(() => [
   {
     id: 'create-group',
     label: t('dashboard.createNewGroup'),
-    icon: 'i-lucide-plus',
+    icon: 'i-lucide-users',
     to: '/groups/add',
   },
 ].filter(a => a.id === 'create-group' || groups.value.length > 0))

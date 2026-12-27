@@ -167,7 +167,7 @@ describe('RecurringExpenseForm — orphaned splits', () => {
     const wrapper = await mountWithMembers(makeModel(), { orphanedSplits: orphaned })
 
     // Badge label + disabled input are rendered
-    expect(wrapper.text()).toContain('recurring.leftGroup')
+    expect(wrapper.text()).toContain('expenses.leftGroup')
     const disabledInputs = wrapper
       .findAll('input[inputmode="decimal"]')
       .filter(i => (i.element as HTMLInputElement).disabled)
@@ -202,7 +202,7 @@ describe('RecurringExpenseForm — orphaned splits', () => {
   it('shows no orphan UI when all template splits belong to current members', async () => {
     const wrapper = await mountWithMembers(makeModel(), { orphanedSplits: [] })
 
-    expect(wrapper.text()).not.toContain('recurring.leftGroup')
+    expect(wrapper.text()).not.toContain('expenses.leftGroup')
     const disabledInputs = wrapper
       .findAll('input[inputmode="decimal"]')
       .filter(i => (i.element as HTMLInputElement).disabled)
@@ -216,7 +216,7 @@ describe('RecurringExpenseForm — orphaned splits', () => {
     ]
     const wrapper = await mountWithMembers(makeModel(), { orphanedSplits: orphaned })
 
-    expect(wrapper.text()).toContain('recurring.orphanedSplitsRedistributed')
+    expect(wrapper.text()).toContain('expenses.orphanedSplitsRedistributed')
   })
 
   it('keeps orphan amounts out of the form model splits', async () => {

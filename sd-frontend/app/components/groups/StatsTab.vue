@@ -1,111 +1,153 @@
 <template>
-  <div>
-    <div
-      v-if="isLoadingStats"
-      class="space-y-6"
-    >
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <USkeleton class="h-32" />
-        <USkeleton class="h-32" />
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-stretch">
-        <USkeleton class="lg:col-span-2 h-64" />
-        <USkeleton class="h-64" />
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-stretch">
-        <USkeleton class="lg:col-span-2 h-64" />
-        <div class="lg:col-span-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-          <USkeleton class="h-24" />
-          <USkeleton class="h-24" />
-          <USkeleton class="h-24" />
+  <div class="space-y-4">
+    <template v-if="isLoadingStats">
+      <UCard>
+        <div class="flex gap-10 sm:gap-16">
+          <div
+            v-for="i in 2"
+            :key="i"
+            class="space-y-2"
+          >
+            <USkeleton class="h-5 w-24" />
+            <USkeleton class="h-8 w-32" />
+          </div>
         </div>
+      </UCard>
+      <UCard>
+        <USkeleton class="h-7 w-44" />
+        <USkeleton class="mt-3 h-12 rounded-xl" />
+        <div class="mt-6 space-y-5">
+          <div
+            v-for="i in 3"
+            :key="i"
+            class="flex items-center gap-3"
+          >
+            <USkeleton class="size-9 shrink-0 rounded-full" />
+            <USkeleton class="h-5 w-40" />
+            <USkeleton class="ms-auto h-5 w-20" />
+          </div>
+        </div>
+      </UCard>
+      <div class="grid gap-4 lg:grid-cols-12">
+        <UCard class="lg:col-span-7">
+          <USkeleton class="h-7 w-44" />
+          <USkeleton class="mt-4 h-64 rounded-2xl" />
+        </UCard>
+        <UCard class="lg:col-span-5">
+          <USkeleton class="h-7 w-44" />
+          <div class="mt-4 space-y-5">
+            <USkeleton
+              v-for="i in 5"
+              :key="i"
+              class="h-8"
+            />
+          </div>
+        </UCard>
       </div>
-    </div>
-    <div
-      v-else-if="groupStats"
-      class="space-y-6"
-    >
+    </template>
+
+    <template v-else-if="groupStats && hasActivity">
       <GroupsStatsCards
         :expense-count="Number(groupStats.expenseCount)"
-        :group-total="Number(groupStats.totalAmount)"
+        :group-total="groupTotal"
         :is-alias-mode="isAliasMode"
       />
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-stretch">
+      <UCard v-if="balances.length > 0">
+        <GroupsStatsMemberPaidChart
+          class="mb-6"
+          :group-id="groupId"
+          :balances="balances"
+          :group-total="groupTotal"
+          :is-alias-mode="isAliasMode"
+        />
+        <h2 class="font-display text-xl font-semibold text-highlighted">
+          {{ isAliasMode ? $t('stats.aliasBalances') : $t('stats.memberBalances') }}
+        </h2>
+        <ul class="mt-1 -mb-3 divide-y divide-default">
+          <template v-if="isAliasMode">
+            <li
+              v-for="balance in (balances as AliasBalance[])"
+              :key="balance.aliasId"
+            >
+              <GroupsAliasBalanceCard
+                :group-id="groupId"
+                :balance="balance"
+              />
+            </li>
+          </template>
+          <template v-else>
+            <li
+              v-for="balance in (balances as NormalBalance[])"
+              :key="balance.userId"
+            >
+              <GroupsMemberBalanceCard
+                :group-id="groupId"
+                :balance="balance"
+              />
+            </li>
+          </template>
+        </ul>
+      </UCard>
+
+      <div class="grid gap-4 lg:items-start lg:grid-cols-12">
         <GroupsStatsMonthlyChart
           v-if="groupStats.monthlyBreakdown?.length"
-          class="lg:col-span-2"
+          class="min-w-0 lg:col-span-7"
           :monthly-breakdown="groupStats.monthlyBreakdown as MonthlyStat[]"
         />
         <GroupsStatsCategoryChart
           v-if="groupStats.categoryBreakdown?.length"
+          class="min-w-0 lg:col-span-5"
           :category-breakdown="groupStats.categoryBreakdown as CategoryStat[]"
         />
       </div>
+    </template>
 
-      <div
-        v-if="isAliasMode && !groupStats.balances?.length"
-        class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-stretch"
-      >
-        <UiEmptyState
-          class="lg:col-span-3"
-          icon="i-lucide-users"
-          :title="$t('stats.aliasBalancesUnavailable')"
-          :subtitle="$t('stats.aliasBalancesUnavailableSubtitle')"
-        />
-      </div>
-      <div
-        v-else
-        class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-stretch"
-      >
-        <GroupsStatsMemberPaidChart
-          v-if="groupStats.balances?.length"
-          class="lg:col-span-2"
-          :balances="groupStats.balances as NormalBalance[]"
-        />
-        <div
-          v-if="groupStats.balances?.length"
-          class="lg:col-span-1"
-        >
-          <h3 class="text-lg font-semibold text-primary mb-3">
-            {{ isAliasMode ? $t('stats.aliasBalances') : $t('stats.memberBalances') }}
-          </h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-            <template
-              v-if="isAliasMode"
-            >
-              <GroupsAliasBalanceCard
-                v-for="balance in groupStats.balances"
-                :key="(balance as AliasBalance).aliasId"
-                :balance="balance as AliasBalance"
-              />
-            </template>
-            <template
-              v-else
-            >
-              <GroupsMemberBalanceCard
-                v-for="balance in groupStats.balances"
-                :key="(balance as NormalBalance).userId"
-                :balance="balance as NormalBalance"
-              />
-            </template>
-          </div>
-        </div>
-      </div>
-    </div>
     <UiEmptyState
-      v-else
+      v-else-if="groupStats"
       icon="i-lucide-bar-chart-3"
       :title="$t('stats.noStatsAvailable')"
       :subtitle="$t('stats.noStatsSubtitle')"
     />
+
+    <!-- Nothing came back, which does not mean the group has no expenses -->
+    <UiEmptyState
+      v-else
+      icon="i-lucide-bar-chart-3"
+      :title="$t('toasts.balances.statsLoadFailed')"
+    >
+      <template #action>
+        <UButton
+          color="neutral"
+          variant="soft"
+          :label="$t('common.retry')"
+          @click="retryLoad"
+        />
+      </template>
+    </UiEmptyState>
+
+    <!-- The stats endpoint has no balances for subgroups. Shown without expenses too:
+         a settlement alone can already leave a balance. -->
+    <p
+      v-if="!isLoadingStats && groupStats && isAliasMode && balances.length === 0"
+      class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm text-toned"
+    >
+      {{ $t('stats.aliasBalancesUnavailableSubtitle') }}
+      <UButton
+        :to="`/groups/${groupId}/settle`"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        trailing-icon="i-lucide-arrow-right"
+        :label="$t('settle.viewAll')"
+      />
+    </p>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { AliasBalance, NormalBalance, CategoryStat, MonthlyStat } from '~/types/domain'
+import type { AliasBalance, Balance, CategoryStat, MonthlyStat, NormalBalance } from '~/types/domain'
 
 interface Props {
   groupId: string
@@ -113,11 +155,43 @@ interface Props {
 const props = defineProps<Props>()
 
 const { groupStats, fetchGroupStats, isLoading: isLoadingStats, isAliasMode, fetchGroup } = useBalances(props.groupId)
+const { registerPeople } = useGroupPeople(() => props.groupId)
 
-onMounted(async () => {
-  // fetchGroup populates currentGroup, which isAliasMode depends on
-  // (useGroups state is per-call, not shared). Kept parallel with
-  // fetchGroupStats so the loading skeleton appears immediately.
-  await Promise.all([fetchGroup(props.groupId), fetchGroupStats()])
+const groupTotal = computed(() => Number(groupStats.value?.totalAmount ?? 0))
+
+// Biggest payer first, so the rows follow the order of the bar above them
+const balances = computed(() =>
+  ([...(groupStats.value?.balances ?? [])] as Balance[])
+    .sort((a, b) => Number(b.expensePaid) - Number(a.expensePaid)))
+
+// A settlement moves balances without being an expense, so both are checked
+const hasActivity = computed(() =>
+  Number(groupStats.value?.expenseCount ?? 0) > 0
+  || balances.value.some(balance => Math.round(Number(balance.balance) * 100) !== 0))
+
+// The stats list every current member, which is what stable colors need
+watch(balances, (list) => {
+  registerPeople(isAliasMode.value
+    ? (list as AliasBalance[]).flatMap(balance => balance.members.map(member => member.id ?? ''))
+    : (list as NormalBalance[]).map(balance => balance.userId))
 })
+
+// fetchGroup populates currentGroup, which isAliasMode depends on
+// (useGroups state is per-call, not shared). Kept parallel with
+// fetchGroupStats so the loading skeleton appears immediately.
+const loadStats = async () => {
+  try {
+    await Promise.all([fetchGroup(props.groupId), fetchGroupStats()])
+  }
+  catch {
+    // Error shown via toast
+  }
+}
+
+const retryLoad = async () => {
+  await loadStats()
+  await restoreLostFocus()
+}
+
+onMounted(loadStats)
 </script>

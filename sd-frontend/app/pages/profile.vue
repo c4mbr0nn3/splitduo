@@ -1,293 +1,245 @@
 <template>
-  <div class="flex flex-col items-center py-6 sm:py-8">
-    <div class="w-full max-w-2xl">
-      <UiCardHeader
-        size="lg"
-        :title="$t('profile.title')"
-        :subtitle="$t('profile.subtitle')"
-        class="mb-6"
-      />
+  <div class="mx-auto w-full max-w-2xl py-6 sm:py-8">
+    <UiCardHeader
+      size="lg"
+      :title="$t('profile.title')"
+      :subtitle="$t('profile.subtitle')"
+      class="mb-6"
+    />
 
-      <UCard
-        class="sd-surface w-full"
-        :ui="{ body: 'p-0 sm:p-0' }"
-      >
-        <template v-if="user">
-          <section class="p-5 sm:p-6">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
-              <UserAvatar
-                :user="user"
-                size="3xl"
-                class="shrink-0"
-              />
-              <div class="min-w-0 flex-1 space-y-1">
-                <p class="truncate text-lg font-semibold text-highlighted">
-                  {{ displayName }}
-                </p>
-                <p class="truncate text-sm text-muted">
-                  {{ user.email }}
-                </p>
-                <UBadge
-                  :color="isGlobalAdmin ? 'secondary' : 'neutral'"
-                  variant="subtle"
-                  size="sm"
-                  class="mt-1"
-                >
-                  {{ roleLabel }}
-                </UBadge>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <UButton
-                  :label="$t('profile.avatar.upload')"
-                  icon="i-lucide-upload"
-                  size="sm"
-                  :loading="isAvatarLoading"
-                  @click="triggerFileInput"
-                />
-                <UButton
-                  v-if="user.hasAvatar"
-                  :label="$t('profile.avatar.remove')"
-                  icon="i-lucide-trash-2"
-                  color="error"
-                  variant="ghost"
-                  size="sm"
-                  :loading="isAvatarLoading"
-                  @click="confirmRemoveAvatar"
-                />
-              </div>
-              <input
-                ref="fileInput"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                class="hidden"
-                @change="onFileSelected"
-              >
-            </div>
-          </section>
+    <div
+      v-if="user"
+      class="space-y-4"
+    >
+      <UCard>
+        <!-- Focusable from code only, see restoreFormFocus -->
+        <h2
+          ref="personalInfoHeading"
+          tabindex="-1"
+          class="font-display text-xl font-semibold text-highlighted"
+        >
+          {{ $t('profile.personalInfo') }}
+        </h2>
 
-          <USeparator />
+        <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-4">
+          <UserAvatar
+            :user="user"
+            size="3xl"
+            class="shrink-0"
+          />
+          <div class="min-w-0 flex-[1_1_12rem]">
+            <p class="text-lg font-semibold text-highlighted wrap-anywhere">
+              {{ displayName }}
+            </p>
+            <p class="text-sm text-toned wrap-anywhere">
+              {{ user.email }}
+            </p>
+            <p class="text-sm text-muted">
+              {{ roleLabel }}
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              :label="$t('profile.avatar.upload')"
+              icon="i-lucide-upload"
+              color="neutral"
+              variant="soft"
+              :loading="isAvatarLoading"
+              @click="triggerFileInput"
+            />
+            <UButton
+              v-if="user.hasAvatar"
+              :label="$t('profile.avatar.remove')"
+              icon="i-lucide-trash-2"
+              color="error"
+              variant="ghost"
+              :loading="isAvatarLoading"
+              @click="confirmRemoveAvatar"
+            />
+          </div>
+          <input
+            ref="fileInput"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            class="hidden"
+            @change="onFileSelected"
+          >
+        </div>
 
-          <section class="p-5 sm:p-6">
-            <div>
-              <h2 class="text-sm font-medium text-highlighted">
-                {{ $t('profile.personalInfo') }}
-              </h2>
-              <p class="text-sm text-muted mt-1">
-                {{ $t('profile.personalInfoDescription') }}
-              </p>
-            </div>
-            <UForm
-              :state="personalForm"
-              class="mt-4 space-y-4"
-              @submit="savePersonalInfo"
+        <UForm
+          :state="personalForm"
+          class="mt-5 space-y-5"
+          @submit="savePersonalInfo"
+        >
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-4">
+            <UFormField
+              :label="$t('profile.firstName')"
+              name="firstName"
+              required
             >
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <UFormField
-                  :label="$t('profile.firstName')"
-                  name="firstName"
-                  required
-                >
-                  <UInput
-                    v-model="personalForm.firstName"
-                    required
-                    size="lg"
-                    class="w-full"
-                    :disabled="isSavingPersonalInfo"
-                  />
-                </UFormField>
-                <UFormField
-                  :label="$t('profile.lastName')"
-                  name="lastName"
-                >
-                  <UInput
-                    v-model="personalForm.lastName"
-                    size="lg"
-                    class="w-full"
-                    :disabled="isSavingPersonalInfo"
-                  />
-                </UFormField>
-              </div>
-              <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <UInput
+                v-model="personalForm.firstName"
+                required
+                class="w-full"
+                :disabled="isSavingPersonalInfo"
+              />
+            </UFormField>
+            <UFormField
+              :label="$t('profile.lastName')"
+              name="lastName"
+            >
+              <UInput
+                v-model="personalForm.lastName"
+                class="w-full"
+                :disabled="isSavingPersonalInfo"
+              />
+            </UFormField>
+          </div>
+          <div
+            v-if="isPersonalInfoDirty || isSavingPersonalInfo"
+            class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"
+          >
+            <UButton
+              :label="$t('common.cancel')"
+              color="neutral"
+              variant="ghost"
+              size="lg"
+              class="justify-center"
+              :disabled="isSavingPersonalInfo"
+              @click="resetPersonalInfo"
+            />
+            <UButton
+              type="submit"
+              size="lg"
+              class="justify-center"
+              :label="$t('profile.saveChanges')"
+              :loading="isSavingPersonalInfo"
+              :disabled="isSavingPersonalInfo"
+            />
+          </div>
+        </UForm>
+
+        <dl class="mt-5 divide-y divide-default border-t border-default text-sm">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+            <dt class="text-toned">
+              {{ $t('profile.memberSince') }}
+            </dt>
+            <dd class="text-highlighted">
+              {{ formatDate(user.createdAt) }}
+            </dd>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3">
+            <dt class="text-toned">
+              {{ $t('profile.userId') }}
+            </dt>
+            <dd class="flex min-w-0 items-center gap-1">
+              <span class="min-w-0 font-mono text-xs text-highlighted wrap-anywhere">{{ user.id }}</span>
+              <UTooltip
+                :text="$t('profile.copyToClipboard')"
+                :content="{ side: 'left' }"
+              >
                 <UButton
-                  :label="$t('common.cancel')"
                   color="neutral"
                   variant="ghost"
-                  :disabled="!isPersonalInfoDirty || isSavingPersonalInfo"
-                  @click="resetPersonalInfo"
+                  size="sm"
+                  square
+                  class="shrink-0"
+                  :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
+                  :aria-label="$t('profile.copyToClipboard')"
+                  @click="copy(user.id)"
                 />
-                <UButton
-                  type="submit"
-                  :label="$t('profile.saveChanges')"
-                  :loading="isSavingPersonalInfo"
-                  :disabled="!isPersonalInfoDirty || isSavingPersonalInfo"
-                />
-              </div>
-            </UForm>
-          </section>
+              </UTooltip>
+            </dd>
+          </div>
+        </dl>
+      </UCard>
 
-          <USeparator />
-
-          <section class="p-5 sm:p-6">
-            <div>
-              <h2 class="text-sm font-medium text-highlighted">
-                {{ $t('profile.preferences') }}
-              </h2>
-              <p class="text-sm text-muted mt-1">
-                {{ $t('profile.preferencesDescription') }}
-              </p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-              <UFormField :label="$t('profile.theme')">
-                <SettingsThemeSwitcher />
-              </UFormField>
-              <UFormField :label="$t('profile.language')">
-                <SettingsLanguageSwitcher />
-              </UFormField>
-            </div>
-          </section>
-
-          <USeparator />
-
-          <SettingsNotificationSettings />
-
-          <USeparator />
-
-          <section class="p-5 sm:p-6 space-y-4">
-            <div>
-              <h2 class="text-sm font-medium text-highlighted">
-                {{ $t('profile.security') }}
-              </h2>
-              <p class="text-sm text-muted mt-1">
-                {{ $t('profile.securityDescription') }}
-              </p>
-            </div>
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <div class="flex items-center gap-3">
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <UIcon
-                    name="i-lucide-key"
-                    class="size-5"
-                  />
-                </span>
-                <div class="min-w-0">
-                  <h3 class="text-sm font-medium text-highlighted">
-                    {{ $t('profile.password') }}
-                  </h3>
-                  <p class="text-sm text-muted mt-0.5">
-                    {{ $t('profile.passwordDescription') }}
-                  </p>
-                </div>
-              </div>
-              <UButton
-                :label="$t('profile.changePassword')"
-                variant="outline"
-                color="neutral"
-                size="sm"
-                class="w-full justify-center sm:w-auto"
-                @click="isPasswordModalOpen = true"
-              />
-            </div>
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <div class="flex items-center gap-3">
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <UIcon
-                    :name="user.twoFactorEnabled ? 'i-lucide-shield-check' : 'i-lucide-shield'"
-                    class="size-5"
-                  />
-                </span>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <h3 class="text-sm font-medium text-highlighted">
-                      {{ $t('profile.twoFactorAuth') }}
-                    </h3>
-                    <UBadge
-                      :color="user.twoFactorEnabled ? 'success' : 'neutral'"
-                      variant="subtle"
-                      size="sm"
-                    >
-                      {{ user.twoFactorEnabled ? $t('profile.on') : $t('profile.off') }}
-                    </UBadge>
-                  </div>
-                  <p class="text-sm text-muted mt-0.5">
-                    {{ user.twoFactorEnabled ? $t('profile.twoFactorEnabled') : $t('profile.twoFactorNotEnabled') }}
-                  </p>
-                </div>
-              </div>
-              <UButton
-                :label="user.twoFactorEnabled ? $t('profile.twoFactorSettings') : $t('profile.setUp2FA')"
-                variant="outline"
-                color="neutral"
-                size="sm"
-                class="w-full justify-center sm:w-auto"
-                to="/settings/2fa/setup"
-              />
-            </div>
-          </section>
-
-          <USeparator />
-
-          <section class="p-5 sm:p-6">
-            <div>
-              <h2 class="text-sm font-medium text-highlighted">
-                {{ $t('profile.accountDetails') }}
-              </h2>
-              <p class="text-sm text-muted mt-1">
-                {{ $t('profile.accountDetailsDescription') }}
-              </p>
-            </div>
-            <dl class="mt-4 space-y-3">
-              <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                <dt class="text-sm text-muted">
-                  {{ $t('profile.userId') }}
-                </dt>
-                <dd class="flex min-w-0 items-center gap-2">
-                  <span class="min-w-0 flex-1 truncate font-mono text-xs text-highlighted sm:max-w-80 sm:flex-none sm:text-sm">{{ user.id }}</span>
-                  <UTooltip
-                    :text="$t('profile.copyToClipboard')"
-                    :content="{ side: 'left' }"
-                  >
-                    <UButton
-                      :color="copied ? 'success' : 'neutral'"
-                      variant="link"
-                      size="sm"
-                      square
-                      class="shrink-0"
-                      :icon="copied ? 'i-lucide-copy-check' : 'i-lucide-copy'"
-                      :aria-label="$t('profile.copyToClipboard')"
-                      @click="copy(user.id)"
-                    />
-                  </UTooltip>
-                </dd>
-              </div>
-              <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                <dt class="text-sm text-muted">
-                  {{ $t('profile.memberSince') }}
-                </dt>
-                <dd class="text-sm text-highlighted sm:text-right">
-                  {{ formatDate(user.createdAt) }}
-                </dd>
-              </div>
-            </dl>
-          </section>
-        </template>
-
-        <div
-          v-else
-          class="py-8 text-center"
-        >
-          <p class="text-muted">
-            {{ $t('profile.unableToLoad') }}
-          </p>
-          <UButton
-            class="mt-4 w-full sm:w-auto"
-            :loading="isRefreshing"
-            @click="refreshProfile"
+      <UCard>
+        <h2 class="font-display text-xl font-semibold text-highlighted">
+          {{ $t('profile.preferences') }}
+        </h2>
+        <div class="mt-2 divide-y divide-default">
+          <UFormField
+            orientation="horizontal"
+            :label="$t('profile.theme')"
+            :ui="SETTING_ROW"
           >
-            {{ $t('profile.retry') }}
-          </UButton>
+            <SettingsThemeSwitcher />
+          </UFormField>
+          <UFormField
+            orientation="horizontal"
+            :label="$t('profile.language')"
+            :ui="SETTING_ROW"
+          >
+            <SettingsLanguageSwitcher />
+          </UFormField>
+        </div>
+      </UCard>
+
+      <SettingsNotificationSettings />
+
+      <UCard>
+        <h2 class="font-display text-xl font-semibold text-highlighted">
+          {{ $t('profile.security') }}
+        </h2>
+        <div class="mt-2 divide-y divide-default">
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4">
+            <div class="min-w-0 flex-[1_1_9rem]">
+              <h3 class="font-medium text-highlighted">
+                {{ $t('profile.password') }}
+              </h3>
+              <p class="text-sm text-toned">
+                {{ $t('profile.passwordDescription') }}
+              </p>
+            </div>
+            <UButton
+              :label="$t('profile.changePassword')"
+              color="neutral"
+              variant="soft"
+              class="max-w-full"
+              @click="isPasswordModalOpen = true"
+            />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-4">
+            <div class="min-w-0 flex-[1_1_9rem]">
+              <h3 class="font-medium text-highlighted">
+                {{ $t('profile.twoFactorAuth') }}
+              </h3>
+              <p
+                class="text-sm"
+                :class="user.twoFactorEnabled ? 'text-success' : 'text-toned'"
+              >
+                {{ user.twoFactorEnabled ? $t('profile.twoFactorEnabled') : $t('profile.twoFactorNotEnabled') }}
+              </p>
+            </div>
+            <UButton
+              :label="user.twoFactorEnabled ? $t('profile.twoFactorSettings') : $t('profile.setUp2FA')"
+              color="neutral"
+              variant="soft"
+              class="max-w-full"
+              to="/settings/2fa/setup"
+            />
+          </div>
         </div>
       </UCard>
     </div>
+
+    <UiEmptyState
+      v-else
+      icon="i-lucide-user"
+      :title="$t('profile.unableToLoad')"
+    >
+      <template #action>
+        <UButton
+          color="neutral"
+          variant="soft"
+          :loading="isRefreshing"
+          @click="refreshProfile"
+        >
+          {{ $t('profile.retry') }}
+        </UButton>
+      </template>
+    </UiEmptyState>
 
     <ChangePasswordModal
       v-model:open="isPasswordModalOpen"
@@ -307,7 +259,13 @@ const { uploadAvatar, deleteAvatar, isLoading: isAvatarLoading } = useUserAvatar
 const { updateCurrentUser } = useUsers()
 const modal = useModal()
 
-// ─── Identity (section 1) ────────────────────────────────────────────────────
+// Name on the left, control on the right. Enlarged text moves the control to its own line.
+const SETTING_ROW = {
+  root: 'flex-wrap items-center gap-x-4 gap-y-2 py-3 last:pb-0',
+  container: 'mt-0 w-48 max-w-full',
+}
+
+// ─── Identity ────────────────────────────────────────────────────
 
 const displayName = computed(() => {
   const u = user.value
@@ -356,9 +314,12 @@ const confirmRemoveAvatar = async () => {
   catch {
     // Error shown via toast by the composable
   }
+  finally {
+    await restoreLostFocus()
+  }
 }
 
-// ─── Personal information (section 2) ────────────────────────────────────────
+// ─── Personal information ────────────────────────────────────────
 
 interface PersonalInfoForm {
   firstName: string
@@ -392,6 +353,16 @@ watch(user, (u) => {
 
 const isSavingPersonalInfo = ref(false)
 
+const personalInfoHeading = useTemplateRef<HTMLElement>('personalInfoHeading')
+
+// Save and Cancel disappear once nothing is left to save. The panel's heading takes the
+// focus they lose: it is close by, and unlike a field it opens no keyboard on a phone.
+const restoreFormFocus = async () => {
+  await nextTick()
+  const hasFocus = document.activeElement && document.activeElement !== document.body
+  if (!hasFocus) personalInfoHeading.value?.focus()
+}
+
 const savePersonalInfo = async () => {
   if (isSavingPersonalInfo.value) return
   isSavingPersonalInfo.value = true
@@ -412,14 +383,16 @@ const savePersonalInfo = async () => {
   }
   finally {
     isSavingPersonalInfo.value = false
+    await restoreFormFocus()
   }
 }
 
-const resetPersonalInfo = () => {
+const resetPersonalInfo = async () => {
   personalForm.value = { ...personalBaseline.value }
+  await restoreFormFocus()
 }
 
-// ─── Security (section 4) ────────────────────────────────────────────────────
+// ─── Security ────────────────────────────────────────────────────
 
 const isPasswordModalOpen = ref(false)
 
@@ -434,6 +407,7 @@ const refreshProfile = async () => {
   }
   finally {
     isRefreshing.value = false
+    await restoreLostFocus()
   }
 }
 

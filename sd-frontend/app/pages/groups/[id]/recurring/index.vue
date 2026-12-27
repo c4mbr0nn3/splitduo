@@ -1,20 +1,38 @@
 <template>
   <div class="py-6 sm:py-8">
-    <UiLoadingSpinner
-      v-if="pageLoading"
-      :text="$t('recurring.loading')"
+    <!-- Outside the states below, so the page keeps its title and way back when loading fails -->
+    <UiCardHeader
+      :title="$t('recurring.title')"
+      :subtitle="currentGroup?.name"
+      size="lg"
+      :back-to="`/groups/${groupId}`"
     />
+
+    <div
+      v-if="pageLoading"
+      class="mt-6"
+      role="status"
+    >
+      <span class="sr-only">{{ $t('recurring.loading') }}</span>
+      <UCard :ui="{ body: 'p-0 sm:p-0' }">
+        <div class="divide-y divide-default">
+          <GroupsExpenseCardSkeleton
+            v-for="i in 3"
+            :key="i"
+          />
+        </div>
+      </UCard>
+    </div>
 
     <UiEmptyState
       v-else-if="loadError"
-      icon="i-lucide-repeat"
+      icon="i-lucide-circle-alert"
       :title="$t('groups.unableToLoad')"
     >
       <template #action>
         <UButton
-          color="primary"
-          variant="outline"
-          size="sm"
+          color="neutral"
+          variant="soft"
           @click="retryLoad"
         >
           {{ $t('groups.retry') }}
@@ -22,99 +40,94 @@
       </template>
     </UiEmptyState>
 
-    <template v-else>
-      <UiCardHeader
-        :title="$t('recurring.title')"
-        :subtitle="$t('recurring.subtitle')"
-        :back-to="`/groups/${groupId}`"
-        class="mb-6"
-      >
-        <template #actions>
+    <div
+      v-else
+      class="mt-6 space-y-8"
+    >
+      <RecurringApprovalQueueSection
+        v-if="pendingInstances.length > 0"
+        :pending-instances="pendingInstances"
+        :read-only="!canWrite"
+        :is-approving="approvingInstanceId"
+        :is-rejecting="rejectingInstanceId"
+        :payers="payers"
+        :current-user-id="user?.id"
+        @approve="openApproveDialog"
+        @reject="onReject"
+      />
+
+      <section v-if="templates.length">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div class="min-w-0">
+            <h2 class="font-display text-2xl font-semibold tracking-tight text-highlighted">
+              {{ $t('recurring.templatesTitle') }}
+            </h2>
+            <p class="mt-1 text-sm text-toned">
+              {{ $t('recurring.subtitle') }}
+            </p>
+          </div>
+          <!-- Approving comes first, so the button steps back while something waits -->
           <UButton
             v-if="canWrite"
-            icon="i-lucide-plus"
-            size="sm"
             :to="`/groups/${groupId}/recurring/add`"
+            icon="i-lucide-plus"
+            size="lg"
+            :color="pendingInstances.length ? 'neutral' : 'primary'"
+            :variant="pendingInstances.length ? 'soft' : 'solid'"
+            class="w-full justify-center sm:w-auto"
           >
-            <span class="hidden sm:inline">{{ $t('recurring.newTemplate') }}</span>
+            {{ $t('recurring.newTemplate') }}
+          </UButton>
+        </div>
+        <!-- Rows run edge to edge, so the panel has no padding of its own -->
+        <UCard
+          class="mt-3"
+          :ui="{ body: 'p-0 sm:p-0' }"
+        >
+          <ul class="divide-y divide-default">
+            <li
+              v-for="template in templates"
+              :key="template.id"
+            >
+              <RecurringTemplateCard
+                :template="template"
+                :read-only="!canWrite"
+                :payer-label="payers[template.id]?.label"
+                @toggle="value => onToggle(template, value)"
+                @edit="goToEdit(template)"
+                @delete="confirmDeleteTemplate(template)"
+              />
+            </li>
+          </ul>
+        </UCard>
+      </section>
+
+      <UiEmptyState
+        v-else
+        icon="i-lucide-repeat"
+        :title="$t('recurring.noTemplates')"
+        :subtitle="canWrite ? $t('recurring.noTemplatesSubtitle') : undefined"
+      >
+        <template
+          v-if="canWrite"
+          #action
+        >
+          <UButton
+            :to="`/groups/${groupId}/recurring/add`"
+            icon="i-lucide-plus"
+          >
+            {{ $t('recurring.newTemplate') }}
           </UButton>
         </template>
-      </UiCardHeader>
-
-      <UCard
-        class="sd-surface"
-        :ui="{ body: 'p-4 sm:p-6' }"
-      >
-        <div class="space-y-6">
-          <!-- Approval queue -->
-          <RecurringApprovalQueueSection
-            v-if="pendingInstances.length > 0"
-            :pending-instances="pendingInstances"
-            :read-only="!canWrite"
-            :is-approving="approvingInstanceId"
-            :is-rejecting="rejectingInstanceId"
-            @approve="openApproveDialog"
-            @reject="onReject"
-          />
-
-          <!-- Template list -->
-          <div>
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-lg font-semibold text-primary">
-                {{ $t('recurring.templatesTitle') }}
-              </h2>
-            </div>
-            <div
-              v-if="templates.length"
-              class="space-y-3"
-            >
-              <UCard
-                v-for="template in templates"
-                :key="template.id"
-                class="sd-surface"
-                :ui="{ body: 'p-4 sm:p-5' }"
-              >
-                <RecurringTemplateCard
-                  :template="template"
-                  :read-only="!canWrite"
-                  @toggle="value => onToggle(template, value)"
-                  @edit="goToEdit(template)"
-                  @delete="confirmDeleteTemplate(template)"
-                />
-              </UCard>
-            </div>
-            <UiEmptyState
-              v-else
-              icon="i-lucide-repeat"
-              :title="$t('recurring.noTemplates')"
-              :subtitle="$t('recurring.noTemplatesSubtitle')"
-            >
-              <template
-                v-if="canWrite"
-                #action
-              >
-                <UButton
-                  :to="`/groups/${groupId}/recurring/add`"
-                  color="primary"
-                  variant="outline"
-                  size="sm"
-                  icon="i-lucide-plus"
-                  class="mt-4"
-                >
-                  {{ $t('recurring.newTemplate') }}
-                </UButton>
-              </template>
-            </UiEmptyState>
-          </div>
-        </div>
-      </UCard>
-    </template>
+      </UiEmptyState>
+    </div>
 
     <!-- Approve dialog -->
     <RecurringApproveRecurringDialog
       v-model:open="isApproveDialogOpen"
       :instance="selectedInstance ?? placeholderInstance"
       :group-id="groupId"
+      :members="members"
       @approved="onApprove"
       @rejected="onReject"
     />
@@ -131,7 +144,8 @@
 
 <script setup lang="ts">
 import type { DeepReadonly } from 'vue'
-import type { RecurringExpenseTemplate, RecurringExpenseInstance, ApproveRecurringExpenseInstanceRequest, ResumeStrategy } from '~/types/domain'
+import type { RecurringPayer } from '~/components/recurring/ApprovalQueueSection.vue'
+import type { GroupMember, UserBasicInfo, RecurringExpenseTemplate, RecurringExpenseInstance, ApproveRecurringExpenseInstanceRequest, ResumeStrategy } from '~/types/domain'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -149,7 +163,9 @@ const {
   rejectInstance,
 } = useRecurringExpenses(groupId)
 
-const { fetchGroup, currentGroup } = useGroups()
+const { user } = useAuth()
+const { fetchGroup, currentGroup, fetchGroupMembers } = useGroups()
+const { registerPeople, personSlot } = useGroupPeople(groupId)
 const { canWrite } = useGroupAccess(groupId)
 
 const pageLoading = ref(true)
@@ -173,9 +189,47 @@ const placeholderInstance = computed<DeepReadonly<RecurringExpenseInstance>>(() 
   createdAt: 0,
 }))
 
+// --- People ------------------------------------------------------------------
+
+const members = ref<GroupMember[]>([])
+
+const loadMembers = async (): Promise<void> => {
+  try {
+    members.value = await fetchGroupMembers(groupId) || []
+    registerPeople(members.value.map(member => member.userId))
+  }
+  catch {
+    // Error shown via toast; the page works without names
+  }
+}
+
+// First names are enough to tell people apart, unless two members share one
+const memberName = (member: GroupMember): string => {
+  const { firstName, lastName } = member.user
+  const isShared = members.value.filter(other => other.user.firstName === firstName).length > 1
+  return isShared ? `${firstName} ${lastName ?? ''}`.trim() : firstName ?? ''
+}
+
+const payers = computed<Record<string, RecurringPayer>>(() => {
+  const known: Record<string, RecurringPayer> = {}
+  for (const template of templates.value) {
+    const member = members.value.find(m => m.userId === template.paidByUserId)
+    if (!member) continue
+    known[template.id] = {
+      user: { ...member.user, id: member.userId } as UserBasicInfo,
+      slot: personSlot(member.userId),
+      label: member.userId === user.value?.id
+        ? t('recurring.youPay')
+        : t('recurring.namePays', { name: memberName(member) }),
+    }
+  }
+  return known
+})
+
 const retryLoad = async (): Promise<void> => {
   loadError.value = false
   await loadData()
+  await restoreLostFocus()
 }
 
 const loadData = async (): Promise<void> => {
@@ -199,6 +253,7 @@ const loadData = async (): Promise<void> => {
 }
 
 onMounted(async () => {
+  void loadMembers()
   await loadData()
 })
 
@@ -271,6 +326,7 @@ const goToEdit = (template: DeepReadonly<RecurringExpenseTemplate>): void => {
 const confirmDeleteTemplate = async (template: DeepReadonly<RecurringExpenseTemplate>): Promise<void> => {
   try {
     await deleteTemplate(template.id)
+    await restoreLostFocus()
   }
   catch {
     // Error shown via toast
@@ -297,6 +353,7 @@ const onApprove = async (instanceId: string, payload: ApproveRecurringExpenseIns
   }
   finally {
     approvingInstanceId.value = null
+    await restoreLostFocus()
   }
 }
 
@@ -313,6 +370,7 @@ const onReject = async (instanceId: string): Promise<void> => {
   }
   finally {
     rejectingInstanceId.value = null
+    await restoreLostFocus()
   }
 }
 

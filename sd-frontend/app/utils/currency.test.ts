@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toMillis, fromMillis, splitMillis, rescaleMillis, formatAmount, formatCurrency, distributeByPercentages, amountsToPercentages, equalPercentages } from './currency'
+import { toMillis, fromMillis, splitMillis, rescaleMillis, formatAmount, formatCurrency, formatSignedCurrency, distributeByPercentages, amountsToPercentages, equalPercentages } from './currency'
 
 describe('currency', () => {
   describe('toMillis / fromMillis', () => {
@@ -98,6 +98,21 @@ describe('currency', () => {
 
     it('accepts string input', () => {
       expect(formatAmount('12.5')).toBe('12.50')
+    })
+  })
+
+  describe('formatSignedCurrency', () => {
+    it.each([
+      [12.5, '+€12.50'],
+      [-3.33, '−€3.33'],
+      [0, '€0.00'],
+      ['-7', '−€7.00'],
+    ])('formats %s as %s', (amount, expected) => {
+      expect(formatSignedCurrency(amount)).toBe(expected)
+    })
+
+    it('puts no sign on a rounding residue', () => {
+      expect(formatSignedCurrency(-0.001)).toBe('€0.00')
     })
   })
 

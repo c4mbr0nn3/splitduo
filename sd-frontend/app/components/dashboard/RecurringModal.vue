@@ -66,26 +66,28 @@ const onSelectGroup = async (group: Group) => {
         :title="t('dashboard.noGroupsTitle')"
         :subtitle="t('dashboard.noGroupsSubtitle')"
       />
-      <div
+      <ul
         v-else
-        class="space-y-2"
+        class="-mb-3 divide-y divide-default"
       >
-        <UButton
+        <li
           v-for="group in groups"
           :key="group.id"
-          variant="outline"
-          color="neutral"
-          size="lg"
-          block
-          class="justify-start"
-          :loading="isSelecting"
-          :disabled="isSelecting"
-          icon="i-lucide-users"
-          @click="onSelectGroup(group)"
         >
-          <span class="flex-1 min-w-0 truncate text-left">{{ group.name }}</span>
-        </UButton>
-      </div>
+          <UButton
+            variant="ghost"
+            color="neutral"
+            block
+            class="-mx-3 min-h-16 w-[calc(100%+1.5rem)] justify-start gap-3 rounded-2xl px-3 text-base"
+            trailing-icon="i-lucide-chevron-right"
+            :loading="isSelecting"
+            :disabled="isSelecting"
+            @click="onSelectGroup(group)"
+          >
+            <span class="min-w-0 flex-1 truncate text-left">{{ group.name }}</span>
+          </UButton>
+        </li>
+      </ul>
     </template>
   </UModal>
 </template>

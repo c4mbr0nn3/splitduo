@@ -1,69 +1,65 @@
 <template>
-  <div class="flex flex-col items-center justify-center py-6 sm:py-8 px-4">
-    <UCard class="w-full max-w-2xl">
-      <template #header>
-        <UiCardHeader :title="title" />
-      </template>
-      <UForm
-        :state="form"
-        class="space-y-4"
-        @submit="onSubmit"
-      >
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <UFormField
-            :label="$t('admin.firstName')"
-            name="firstName"
+  <UCard>
+    <UForm
+      :state="form"
+      @submit="onSubmit"
+    >
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <UFormField
+          :label="$t('admin.firstName')"
+          name="firstName"
+          required
+        >
+          <UInput
+            v-model="form.firstName"
+            :placeholder="$t('admin.enterFirstName')"
             required
-          >
-            <UInput
-              v-model="form.firstName"
-              :placeholder="$t('admin.enterFirstName')"
-              required
-              size="lg"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            :label="$t('admin.lastName')"
-            name="lastName"
-          >
-            <UInput
-              v-model="form.lastName"
-              :placeholder="$t('admin.enterLastName')"
-              size="lg"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            :label="$t('admin.role')"
-            name="globalRoleId"
-            required
-          >
-            <USelect
-              v-model="form.globalRoleId"
-              :items="roleOptions"
-              :placeholder="$t('admin.selectRole')"
-              size="lg"
-              class="w-full"
-            />
-          </UFormField>
-        </div>
-        <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 mt-6">
-          <UButton
-            :label="$t('admin.back')"
-            variant="ghost"
-            color="neutral"
-            @click="emit('cancel')"
+            class="w-full"
           />
-          <UButton
-            type="submit"
-            :label="submitLabel"
-            :loading="loading"
+        </UFormField>
+        <UFormField
+          :label="$t('admin.lastName')"
+          name="lastName"
+        >
+          <UInput
+            v-model="form.lastName"
+            :placeholder="$t('admin.enterLastName')"
+            class="w-full"
           />
-        </div>
-      </UForm>
-    </UCard>
-  </div>
+        </UFormField>
+        <UFormField
+          :label="$t('admin.role')"
+          name="globalRoleId"
+          required
+        >
+          <USelect
+            v-model="form.globalRoleId"
+            :items="roleOptions"
+            :placeholder="$t('admin.selectRole')"
+            :ui="WRAPPING_SELECT"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+      <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+        <UButton
+          :label="$t('admin.cancel')"
+          variant="ghost"
+          color="neutral"
+          size="lg"
+          class="justify-center"
+          @click="emit('cancel')"
+        />
+        <UButton
+          type="submit"
+          size="lg"
+          class="justify-center"
+          :label="submitLabel"
+          :loading="loading"
+        />
+      </div>
+    </UForm>
+  </UCard>
 </template>
 
 <script setup lang="ts">
@@ -76,11 +72,9 @@ interface UserFormData {
 }
 
 interface Props {
-  title: string
   submitLabel: string
   initialData?: UserFormData
   loading?: boolean
-  isEdit?: boolean
 }
 const props = withDefaults(defineProps<Props>(), {
   initialData: () => ({
@@ -89,13 +83,15 @@ const props = withDefaults(defineProps<Props>(), {
     globalRoleId: UserRole.BASE_USER,
   }),
   loading: false,
-  isEdit: false,
 })
 
 const emit = defineEmits<{
   submit: [data: UserFormData]
   cancel: []
 }>()
+
+// So enlarged text is not cut off on a phone
+const WRAPPING_SELECT = { value: 'overflow-visible text-start whitespace-normal' }
 
 const roleOptions = UserRole.getSelectOptions()
 

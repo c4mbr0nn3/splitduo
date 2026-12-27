@@ -39,17 +39,14 @@ onBeforeUnmount(() => {
 
 <template>
   <ClientOnly>
-    <div
-      v-if="isOffline"
-      class="fixed top-0 left-0 right-0 z-50 bg-warning pt-[env(safe-area-inset-top)]"
-    >
-      <div class="flex items-center justify-center gap-2 px-4 py-2 text-warning-inverted text-sm font-medium">
-        <span
-          class="i-lucide-wifi-off size-4"
-          aria-hidden="true"
+    <PwaMessage :visible="isOffline">
+      <p class="flex items-center gap-3 px-5 py-3">
+        <UIcon
+          name="i-lucide-wifi-off"
+          class="size-5 shrink-0 text-warning"
         />
-        <span>{{ $t('pwa.offline') }}</span>
-      </div>
-    </div>
+        <span class="min-w-0">{{ $t('pwa.offline') }}</span>
+      </p>
+    </PwaMessage>
   </ClientOnly>
 </template>

@@ -1,5 +1,11 @@
 <script setup lang="ts">
+import { useOnline } from '@vueuse/core'
+
 const { $pwa } = useNuxtApp()
+
+// One message at a time, so they never pile up on a phone: offline, then update, then install
+const isOnline = useOnline()
+const isVisible = computed(() => !!$pwa?.needRefresh && isOnline.value)
 
 const updateApp = async () => {
   await $pwa?.updateServiceWorker(true)
@@ -8,18 +14,19 @@ const updateApp = async () => {
 
 <template>
   <ClientOnly>
-    <div
-      v-if="$pwa?.needRefresh"
-      class="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-[calc(1.5rem+env(safe-area-inset-right))] z-50"
-    >
-      <UButton
-        icon="i-lucide-refresh-cw"
-        color="primary"
-        size="lg"
-        class="rounded-full shadow-[var(--sd-card-shadow)] hover:shadow-[var(--sd-card-shadow-hover)] transition-shadow"
-        :label="$t('pwa.updateAvailable')"
-        @click="updateApp"
-      />
-    </div>
+    <PwaMessage :visible="isVisible">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 py-2 ps-5 pe-2">
+        <p class="min-w-0 font-medium">
+          {{ $t('pwa.updateAvailable') }}
+        </p>
+        <UButton
+          icon="i-lucide-refresh-cw"
+          color="neutral"
+          variant="subtle"
+          :label="$t('common.refresh')"
+          @click="updateApp"
+        />
+      </div>
+    </PwaMessage>
   </ClientOnly>
 </template>

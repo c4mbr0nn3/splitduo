@@ -1,20 +1,73 @@
 <template>
   <div class="py-6 sm:py-8">
-    <UiLoadingSpinner
-      v-if="pageLoading"
-      :text="$t('groups.loadingMembers')"
-    />
+    <div class="mb-6 flex flex-wrap items-start gap-x-4 gap-y-5">
+      <UiCardHeader
+        class="min-w-full sm:min-w-0"
+        size="lg"
+        :title="$t('groups.membersTitle')"
+        :subtitle="subtitle"
+        :back-to="`/groups/${groupId}`"
+      />
+      <!-- On phones the buttons come before the list, full width. Enlarged labels wrap instead of being cut. -->
+      <div
+        v-if="!pageLoading && canManage"
+        class="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-row-reverse"
+      >
+        <UButton
+          :to="`/groups/${groupId}/invite`"
+          icon="i-lucide-user-plus"
+          size="lg"
+          :label="$t('groups.inviteUser')"
+          class="min-w-0 flex-auto justify-center"
+        />
+        <UButton
+          v-if="group?.useAliases"
+          icon="i-lucide-plus"
+          size="lg"
+          :label="$t('members.createAlias')"
+          color="neutral"
+          variant="soft"
+          class="min-w-0 flex-auto justify-center"
+          @click="openCreateModal"
+        />
+      </div>
+    </div>
 
+    <UCard
+      v-if="pageLoading"
+      :ui="{ body: 'p-0 sm:p-0' }"
+    >
+      <p
+        class="sr-only"
+        role="status"
+      >
+        {{ $t('groups.loadingMembers') }}
+      </p>
+      <div class="divide-y divide-default">
+        <div
+          v-for="i in 3"
+          :key="i"
+          class="flex min-h-16 items-center gap-3 px-4 py-2.5 sm:px-6"
+        >
+          <USkeleton class="size-9 shrink-0 rounded-full" />
+          <div class="min-w-0 flex-1 space-y-2">
+            <USkeleton class="h-4 w-32 max-w-full" />
+            <USkeleton class="h-3.5 w-48 max-w-full" />
+          </div>
+        </div>
+      </div>
+    </UCard>
+
+    <!-- A group always has at least one member, so an empty list means the request failed -->
     <UiEmptyState
-      v-else-if="loadError"
+      v-else-if="loadError || !members.length"
       icon="i-lucide-users"
       :title="$t('groups.unableToLoadMembers')"
     >
       <template #action>
         <UButton
-          color="primary"
-          variant="outline"
-          size="sm"
+          color="neutral"
+          variant="soft"
           @click="retryLoad"
         >
           {{ $t('groups.retry') }}
@@ -22,98 +75,38 @@
       </template>
     </UiEmptyState>
 
-    <UCard
+    <component
+      :is="activeComponent"
       v-else
-      :ui="{ footer: 'sm:hidden' }"
-    >
-      <template #header>
-        <div class="flex items-center justify-between gap-3">
-          <UiCardHeader
-            :title="$t('groups.membersTitle')"
-            :subtitle="group?.name"
-            :back-to="`/groups/${groupId}`"
-          />
-          <div class="flex items-center gap-2 shrink-0">
-            <UButton
-              v-if="canManage"
-              to="invite"
-              icon="i-lucide-user-plus"
-              :label="$t('groups.invite')"
-              class="hidden sm:inline-flex"
-            />
-            <UButton
-              v-if="canManage && group?.useAliases"
-              icon="i-lucide-plus"
-              :label="$t('groups.createAlias')"
-              variant="outline"
-              class="hidden sm:inline-flex"
-              @click="openCreateModal"
-            />
-            <UBadge
-              v-if="members.length"
-              variant="soft"
-              icon="i-lucide-users"
-              :label="members.length"
-            />
-          </div>
-        </div>
-      </template>
-
-      <component
-        :is="activeComponent"
-        :members="members"
-        :aliases="aliases"
-        :group="group"
-        :is-group-admin="canManage"
-        :current-user-id="user?.id"
-        :group-id="groupId"
-        :alias-loading="aliasLoading"
-        :pending-invitations="pendingInvitations"
-        :invitation-loading="invitationLoading"
-        :is-loading="isLoading"
-        :is-finalizing="isFinalizing"
-        @resend="onResend"
-        @revoke="onRevoke"
-        @rename="openRenameModal"
-        @delete="onDelete"
-        @assign="onAssignMember"
-        @remove="onRemoveMember"
-        @finalize="onFinalize"
-        @refresh="loadGroupMembers"
-      />
-
-      <template
-        v-if="canManage"
-        #footer
-      >
-        <div class="flex flex-col gap-2">
-          <UButton
-            v-if="group?.useAliases"
-            icon="i-lucide-plus"
-            :label="$t('groups.createAlias')"
-            variant="outline"
-            class="w-full"
-            @click="openCreateModal"
-          />
-          <UButton
-            icon="i-lucide-user-plus"
-            :label="$t('groups.inviteUser')"
-            class="w-full"
-            @click="navigateToInvite"
-          />
-        </div>
-      </template>
-    </UCard>
+      :members="members"
+      :aliases="aliases"
+      :group="group"
+      :is-group-admin="canManage"
+      :current-user-id="user?.id"
+      :group-id="groupId"
+      :alias-loading="aliasLoading"
+      :pending-invitations="pendingInvitations"
+      :invitation-loading="invitationLoading"
+      :is-loading="isLoading"
+      :is-finalizing="isFinalizing"
+      @resend="onResend"
+      @revoke="onRevoke"
+      @rename="openRenameModal"
+      @delete="onDelete"
+      @assign="onAssignMember"
+      @remove="onRemoveMember"
+      @finalize="onFinalize"
+      @refresh="loadGroupMembers"
+    />
 
     <!-- Create alias modal -->
     <UModal
       v-if="group?.useAliases"
       v-model:open="isCreateModalOpen"
+      :title="$t('members.createAlias')"
+      :close="false"
       :dismissible="!aliasLoading"
     >
-      <template #header>
-        <UiCardHeader :title="$t('groups.createAlias')" />
-      </template>
       <template #body>
         <UForm
           :state="createForm"
@@ -135,10 +128,10 @@
         </UForm>
       </template>
       <template #footer>
-        <div class="flex gap-2 w-full">
+        <div class="flex w-full flex-wrap gap-3">
           <UButton
             color="neutral"
-            variant="outline"
+            variant="ghost"
             class="ml-auto"
             :disabled="aliasLoading"
             @click="isCreateModalOpen = false"
@@ -150,7 +143,7 @@
             :disabled="!createForm.name || aliasLoading"
             @click="onCreate"
           >
-            {{ $t('groups.createAlias') }}
+            {{ $t('members.createAlias') }}
           </UButton>
         </div>
       </template>
@@ -160,11 +153,11 @@
     <UModal
       v-if="group?.useAliases"
       v-model:open="isRenameModalOpen"
+      :title="$t('members.renameAlias')"
+      :close="false"
+      :content="{ onCloseAutoFocus: returnFocusToMenu }"
       :dismissible="!aliasLoading"
     >
-      <template #header>
-        <UiCardHeader :title="$t('groups.renameAlias')" />
-      </template>
       <template #body>
         <UForm
           :state="renameForm"
@@ -186,10 +179,10 @@
         </UForm>
       </template>
       <template #footer>
-        <div class="flex gap-2 w-full">
+        <div class="flex w-full flex-wrap gap-3">
           <UButton
             color="neutral"
-            variant="outline"
+            variant="ghost"
             class="ml-auto"
             :disabled="aliasLoading"
             @click="isRenameModalOpen = false"
@@ -255,6 +248,7 @@ const isGroupAdmin = computed(() => {
 })
 
 const { canWrite } = useGroupAccess(groupId)
+const { registerPeople } = useGroupPeople(groupId)
 // Admin controls are all writes, so an archived group offers none of them.
 const canManage = computed(() => isGroupAdmin.value && canWrite.value)
 
@@ -262,9 +256,11 @@ const activeComponent = computed(() => {
   return group.value?.useAliases ? AliasMembersList : NormalMembersList
 })
 
-const navigateToInvite = () => {
-  navigateTo(`/groups/${groupId}/invite`)
-}
+const subtitle = computed(() => {
+  if (!group.value?.name || !members.value.length) return group.value?.name
+  const count = members.value.length
+  return `${group.value.name} · ${t('groups.memberCount', { count }, count)}`
+})
 
 const onResend = async (invitation: Invitation) => {
   try {
@@ -299,6 +295,9 @@ const onRevoke = async (invitation: Invitation) => {
   catch {
     // Error shown via toast
   }
+  finally {
+    await restoreLostFocus()
+  }
 }
 
 const loadGroupMembers = async () => {
@@ -315,6 +314,7 @@ const loadGroupMembers = async () => {
           role: item.role || 'member',
         }
       })
+      registerPeople(members.value.map(member => member.id).filter(Boolean))
     }
     else {
       members.value = []
@@ -364,6 +364,7 @@ const retryLoad = async () => {
   }
   finally {
     pageLoading.value = false
+    await restoreLostFocus()
   }
 }
 
@@ -403,6 +404,7 @@ const onFinalize = async () => {
   }
   finally {
     isFinalizing.value = false
+    await restoreLostFocus()
   }
 }
 
@@ -432,7 +434,19 @@ const isRenameModalOpen = ref(false)
 const renameForm = ref<{ name: string }>({ name: '' })
 const activeAlias = ref<Alias | null>(null)
 
+// The dialog opens from a menu item that is gone by the time it closes, so focus
+// goes back to the button that opened the menu (the menu is labelled by it).
+let renameMenuButton: HTMLElement | null = null
+
+const returnFocusToMenu = (event: Event) => {
+  if (!renameMenuButton?.isConnected) return
+  event.preventDefault()
+  renameMenuButton.focus()
+}
+
 const openRenameModal = (alias: Alias) => {
+  const menuButtonId = document.activeElement?.closest('[role="menu"]')?.getAttribute('aria-labelledby')
+  renameMenuButton = menuButtonId ? document.getElementById(menuButtonId) : null
   activeAlias.value = alias
   renameForm.value.name = alias.name
   isRenameModalOpen.value = true
@@ -455,10 +469,10 @@ const onRename = async () => {
 
 const onDelete = async (alias: Alias) => {
   const confirmed = await modal.error({
-    title: t('groups.deleteAlias'),
+    title: t('members.deleteAlias'),
     subtitle: t('groups.deleteAliasConfirm'),
     content: t('groups.deleteAliasContent', { name: alias.name }),
-    confirmText: t('groups.deleteAliasButton'),
+    confirmText: t('members.deleteAliasButton'),
     cancelText: t('common.cancel'),
   })
 
@@ -471,6 +485,9 @@ const onDelete = async (alias: Alias) => {
   catch {
     // Error shown via toast
   }
+  finally {
+    await restoreLostFocus()
+  }
 }
 
 const onAssignMember = async (alias: Alias, userId: string) => {
@@ -482,6 +499,9 @@ const onAssignMember = async (alias: Alias, userId: string) => {
   }
   catch {
     // Error shown via toast
+  }
+  finally {
+    await restoreLostFocus()
   }
 }
 
@@ -502,6 +522,9 @@ const onRemoveMember = async (alias: Alias, userId: string) => {
   }
   catch {
     // Error shown via toast
+  }
+  finally {
+    await restoreLostFocus()
   }
 }
 

@@ -4,13 +4,14 @@
       size="lg"
       :title="$t('admin.ai.title')"
       :subtitle="$t('admin.ai.subtitle')"
+      back-to="/admin"
       class="mb-6"
     >
       <template #actions>
         <UButton
           icon="i-lucide-refresh-cw"
+          color="neutral"
           variant="ghost"
-          size="sm"
           square
           :loading="isLoadingList || isLoadingSummary"
           :aria-label="$t('common.refresh')"
@@ -19,170 +20,218 @@
       </template>
     </UiCardHeader>
 
-    <!-- Config header -->
-    <UCard
-      class="sd-surface mb-4 sm:mb-6"
-      :ui="{ body: 'p-4 sm:p-5' }"
-    >
-      <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div class="flex items-center gap-2">
-          <span class="text-sm text-muted">{{ $t('admin.ai.configStatus') }}</span>
-          <UBadge
-            :color="aiEnabled ? 'success' : 'neutral'"
-            variant="subtle"
-            icon="i-lucide-sparkles"
-          >
-            {{ aiEnabled ? $t('admin.ai.statusEnabled') : $t('admin.ai.statusDisabled') }}
-          </UBadge>
-        </div>
-        <div
-          v-if="configModel"
-          class="flex items-center gap-2 min-w-0"
-        >
-          <span class="text-sm text-muted">{{ $t('admin.ai.configModel') }}</span>
-          <span class="text-sm font-medium text-highlighted truncate">{{ configModel }}</span>
-        </div>
-        <div
-          v-if="configHost"
-          class="flex items-center gap-2 min-w-0"
-        >
-          <span class="text-sm text-muted">{{ $t('admin.ai.configHost') }}</span>
-          <span class="text-sm font-medium text-highlighted truncate">{{ configHost }}</span>
-        </div>
-      </div>
-    </UCard>
-
-    <!-- Disabled banner: never hide the page — the ledger still works -->
-    <div
+    <!-- Never hide the page while AI is off: the ledger still works -->
+    <UAlert
       v-if="configLoaded && !aiEnabled"
-      class="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 mb-4 sm:mb-6"
-    >
-      <UIcon
-        name="i-lucide-triangle-alert"
-        class="size-5 text-warning shrink-0 mt-0.5"
-      />
-      <div>
-        <p class="text-sm font-semibold text-highlighted">
-          {{ $t('admin.ai.disabledTitle') }}
-        </p>
-        <p class="text-sm text-muted mt-0.5">
-          {{ $t('admin.ai.disabledSubtitle') }}
-        </p>
-      </div>
-    </div>
+      class="mb-4"
+      color="warning"
+      variant="soft"
+      icon="i-lucide-triangle-alert"
+      :title="$t('admin.ai.disabledTitle')"
+      :description="$t('admin.ai.disabledSubtitle')"
+    />
 
-    <!-- Summary tiles -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
-      <template v-if="isLoadingSummary">
-        <DashboardStatCardSkeleton
-          v-for="i in 4"
-          :key="i"
-        />
-      </template>
-      <template v-else>
-        <DashboardStatCard
-          :stats="totalCallsStats"
-          icon="i-lucide-activity"
-          color="teal"
-        />
-        <DashboardStatCard
-          :stats="successRateStats"
-          icon="i-lucide-circle-check"
-          color="green"
-        />
-        <DashboardStatCard
-          :stats="totalTokensStats"
-          icon="i-lucide-coins"
-          color="rose"
-        />
-        <DashboardStatCard
-          :stats="avgLatencyStats"
-          icon="i-lucide-gauge"
-          color="info"
-        />
-      </template>
-    </div>
-
-    <!-- Filter bar -->
-    <UCard
-      class="sd-surface mb-4 sm:mb-6"
-      :ui="{ body: 'p-4 sm:p-5' }"
-    >
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div>
-          <label class="block text-sm font-medium mb-1">{{ $t('admin.ai.filterDateRange') }}</label>
-          <USelect
-            v-model="preset"
-            :items="presetOptions"
-            class="w-full"
-          />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">{{ $t('admin.ai.filterStatus') }}</label>
-          <USelect
-            v-model="statusFilter"
-            :items="statusOptions"
-            class="w-full"
-          />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">{{ $t('admin.ai.filterUser') }}</label>
-          <USelect
-            v-model="selectedUser"
-            :items="userOptions"
-            class="w-full"
-          />
-        </div>
+    <UCard>
+      <!-- No figures after a failed load: zeros, or those of the previous filter, would be false -->
+      <p
+        v-if="summaryFailed && !isLoadingSummary"
+        class="text-sm text-toned"
+      >
+        {{ $t('toasts.adminAiUsage.summaryLoadFailed') }}
+      </p>
+      <dl
+        v-else
+        class="grid grid-cols-[repeat(auto-fit,minmax(min(8rem,100%),1fr))] gap-x-6 gap-y-4"
+      >
         <div
-          v-if="preset === 'custom'"
-          class="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-1"
+          v-for="stat in summaryStats"
+          :key="stat.label"
         >
-          <div>
-            <label class="block text-sm font-medium mb-1">{{ $t('admin.ai.filterFrom') }}</label>
-            <UiInputDate
-              v-model="customFrom"
-              size="md"
+          <dt class="text-sm text-toned">
+            {{ stat.label }}
+          </dt>
+          <dd class="mt-1 font-display text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
+            <USkeleton
+              v-if="isLoadingSummary || !summary"
+              class="h-8 w-20 max-w-full sm:h-9"
             />
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">{{ $t('admin.ai.filterTo') }}</label>
-            <UiInputDate
-              v-model="customTo"
-              size="md"
-            />
-          </div>
+            <template v-else>
+              {{ stat.value }}
+            </template>
+          </dd>
         </div>
-      </div>
+      </dl>
+
+      <p
+        v-if="configFailed"
+        class="mt-5 border-t border-default pt-4 text-sm text-toned"
+      >
+        {{ $t('toasts.adminAiUsage.configLoadFailed') }}
+      </p>
+      <dl
+        v-else-if="configItems.length"
+        class="mt-5 flex flex-wrap gap-x-8 gap-y-2 border-t border-default pt-4 text-sm"
+      >
+        <div
+          v-for="item in configItems"
+          :key="item.label"
+          class="flex min-w-0 flex-wrap gap-x-2"
+        >
+          <dt class="text-toned">
+            {{ item.label }}
+          </dt>
+          <dd class="min-w-0 font-medium text-highlighted wrap-anywhere">
+            {{ item.value }}
+          </dd>
+        </div>
+      </dl>
     </UCard>
 
-    <!-- Ledger table -->
-    <UTable
-      :data="tableData"
-      :columns="columns"
-      :loading="isLoadingList"
-      :sticky="'header'"
+    <!-- The column width is in rem, so with enlarged text the fields stack -->
+    <div class="mt-8 mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-3 sm:grid-cols-3">
+      <UFormField
+        :label="$t('admin.ai.filterDateRange')"
+        class="col-span-full sm:col-span-1"
+      >
+        <USelect
+          v-model="preset"
+          :items="presetOptions"
+          :ui="WRAPPING_SELECT"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField :label="$t('admin.ai.filterStatus')">
+        <USelect
+          v-model="statusFilter"
+          :items="statusOptions"
+          :ui="WRAPPING_SELECT"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField :label="$t('admin.ai.filterUser')">
+        <USelect
+          v-model="selectedUser"
+          :items="userOptions"
+          :ui="WRAPPING_SELECT"
+          class="w-full"
+        />
+      </UFormField>
+      <div
+        v-if="preset === 'custom'"
+        class="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-3 col-span-full sm:col-span-2"
+      >
+        <UFormField :label="$t('admin.ai.filterFrom')">
+          <UiInputDate
+            v-model="customFrom"
+            size="xl"
+            :label="$t('admin.ai.filterFrom')"
+          />
+        </UFormField>
+        <UFormField :label="$t('admin.ai.filterTo')">
+          <UiInputDate
+            v-model="customTo"
+            size="xl"
+            :label="$t('admin.ai.filterTo')"
+          />
+        </UFormField>
+      </div>
+    </div>
+
+    <UiEmptyState
+      v-if="listFailed && !isLoadingList"
+      icon="i-lucide-circle-alert"
+      :title="$t('toasts.adminAiUsage.loadFailed')"
     >
-      <template #empty>
-        <UiEmptyState
-          icon="i-lucide-sparkles"
-          :title="$t('admin.ai.emptyTitle')"
-          :subtitle="emptySubtitle"
+      <template #action>
+        <UButton
+          color="neutral"
+          variant="soft"
+          :label="$t('common.retry')"
+          @click="retryLoad"
         />
       </template>
-    </UTable>
+    </UiEmptyState>
 
-    <!-- Pagination -->
-    <template v-if="totalPages > 1">
-      <USeparator class="mt-4" />
-      <div class="flex justify-center mt-4">
-        <UPagination
-          v-model:page="currentPage"
-          :items-per-page="itemsPerPage"
-          :total="Number(pagination.total)"
-          :sibling-count="1"
-        />
+    <UiEmptyState
+      v-else-if="hasLoaded && !isLoadingList && tableData.length === 0"
+      icon="i-lucide-sparkles"
+      :title="$t('admin.ai.emptyTitle')"
+      :subtitle="emptySubtitle"
+    />
+
+    <!-- Rows run edge to edge, so the panel has no padding of its own -->
+    <UCard
+      v-else
+      :ui="{ body: 'p-0 sm:p-0' }"
+      :aria-busy="isLoadingList"
+    >
+      <div
+        v-if="tableData.length === 0"
+        role="status"
+        class="divide-y divide-default"
+      >
+        <span class="sr-only">{{ $t('common.loading') }}</span>
+        <div
+          v-for="i in 5"
+          :key="i"
+          class="flex min-h-16 items-center justify-between gap-4 px-4 sm:px-6"
+        >
+          <USkeleton class="h-5 w-48 max-w-full" />
+          <USkeleton class="h-5 w-16" />
+        </div>
       </div>
-    </template>
+
+      <template v-else>
+        <!-- Seven columns do not fit below lg, so each call becomes a row of its own there -->
+        <ul class="divide-y divide-default lg:hidden">
+          <li
+            v-for="(entry, index) in tableData"
+            :key="index"
+            class="px-4 py-3 sm:px-6"
+          >
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+              <p class="min-w-0 font-medium text-highlighted wrap-anywhere">
+                {{ entryUser(entry) }}
+              </p>
+              <p
+                class="text-sm font-medium"
+                :class="entry.success ? 'text-success' : 'text-error'"
+              >
+                {{ entryStatus(entry) }}
+              </p>
+            </div>
+            <p class="mt-0.5 text-sm text-toned">
+              {{ formatEntryTime(entry) }}
+            </p>
+            <p class="flex flex-wrap gap-x-3 text-sm text-muted">
+              <span class="wrap-anywhere">{{ entry.feature }}</span>
+              <span class="wrap-anywhere">{{ entry.model }}</span>
+              <span>{{ $t('admin.ai.colLatency') }} {{ entryLatency(entry) }}</span>
+              <span>{{ $t('admin.ai.colTokens') }} {{ entryTokens(entry) }}</span>
+            </p>
+          </li>
+        </ul>
+        <UTable
+          class="hidden lg:block"
+          :data="tableData"
+          :columns="columns"
+          :loading="isLoadingList"
+          :ui="{ th: 'first:ps-6 last:pe-6', td: 'text-default first:ps-6 last:pe-6', separator: 'bg-(--ui-border)' }"
+        />
+      </template>
+    </UCard>
+
+    <div
+      v-if="totalPages > 1"
+      class="mt-4 flex justify-center"
+    >
+      <UPagination
+        v-model:page="currentPage"
+        :items-per-page="itemsPerPage"
+        :total="Number(pagination.total)"
+        :sibling-count="1"
+      />
+    </div>
   </div>
 </template>
 
@@ -211,11 +260,17 @@ const {
 
 const { users, fetchUsers } = useUsers()
 
+// --- Load state ---
+const hasLoaded = ref(false)
+const listFailed = ref(false)
+const summaryFailed = ref(false)
+
 // --- Config ---
 const aiEnabled = computed(() => config.value?.enabled ?? false)
 const configModel = computed(() => config.value?.model ?? null)
 const configHost = computed(() => config.value?.baseUrlHost ?? null)
 const configLoaded = computed(() => config.value !== null)
+const configFailed = computed(() => hasLoaded.value && !configLoaded.value)
 
 // --- Filters ---
 type Preset = 'last7' | 'last30' | 'last90' | 'all' | 'custom'
@@ -224,6 +279,9 @@ const preset = ref<Preset>('last30')
 const statusFilter = ref<'all' | 'success' | 'failure'>('all')
 const customFrom = ref<string | null>(null)
 const customTo = ref<string | null>(null)
+
+// So enlarged text is not cut off on a phone
+const WRAPPING_SELECT = { value: 'overflow-visible text-start whitespace-normal' }
 
 const presetOptions = computed(() => [
   { value: 'last7', label: t('admin.ai.presetLast7') },
@@ -246,6 +304,8 @@ const userOptions = computed(() => [
   ...users.value.map(u => ({
     value: u.id,
     label: `${u.firstName} ${u.lastName ?? ''}`.trim() || u.email,
+    // Two people can share a name
+    description: u.email,
   })),
 ])
 
@@ -283,7 +343,10 @@ const itemsPerPage = computed(() => Number(pagination.value.limit) || 20)
 const totalPages = computed(() => Number(pagination.value.totalPages))
 
 // --- Data loading ---
+// useAdminAiUsage reports errors only in a toast. A successful request always stores
+// new data, so unchanged data means that the request failed.
 const fetchList = async () => {
+  const previousEntries = entries.value
   await fetchUsage({
     page: currentPage.value,
     from: dateRange.value.from,
@@ -291,9 +354,11 @@ const fetchList = async () => {
     ...(statusFilter.value === 'all' ? {} : { success: statusFilter.value === 'success' }),
     ...(selectedUser.value === 'all' ? {} : { userId: selectedUser.value }),
   })
+  listFailed.value = entries.value === previousEntries
 }
 
 const fetchAll = async () => {
+  const previousSummary = summary.value
   await Promise.all([
     fetchList(),
     fetchSummary({
@@ -302,10 +367,16 @@ const fetchAll = async () => {
       ...(selectedUser.value === 'all' ? {} : { userId: selectedUser.value }),
     }),
   ])
+  summaryFailed.value = summary.value === previousSummary
 }
 
 const refreshAll = async () => {
   await fetchAll()
+}
+
+const retryLoad = async () => {
+  await fetchAll()
+  await restoreLostFocus()
 }
 
 // Changing the page refetches only the ledger list.
@@ -324,40 +395,34 @@ onMounted(async () => {
     fetchAll(),
     fetchConfig(),
   ])
+  hasLoaded.value = true
   // Non-blocking: a failed users fetch must not break the page.
   fetchUsers().catch(() => {})
 })
 
-// --- Summary tiles ---
-const totalCallsStats = computed(() => ({
-  label: t('admin.ai.statTotalCalls'),
-  value: Number(summary.value?.totalCalls ?? 0),
-  color: 'teal',
-}))
+// --- Summary figures ---
+const successRate = computed(() => {
+  const percentage = Number(summary.value?.successRate ?? 0) * 100
+  const hasFailures = Number(summary.value?.totalCalls) > 0 && Number(summary.value?.failedCalls) > 0
+  return `${percentage.toFixed(hasFailures ? 1 : 0)}%`
+})
 
-const successRateStats = computed(() => ({
-  label: t('admin.ai.statSuccessRate'),
-  value: summary.value
-    ? Number(summary.value.totalCalls) > 0 && Number(summary.value.failedCalls) > 0
-      ? `${(Number(summary.value.successRate) * 100).toFixed(1)}%`
-      : `${(Number(summary.value.successRate) * 100).toFixed(0)}%`
-    : '—',
-  color: 'green',
-}))
+const summaryStats = computed(() => [
+  { label: t('admin.ai.statTotalCalls'), value: Number(summary.value?.totalCalls ?? 0) },
+  { label: t('admin.ai.statSuccessRate'), value: successRate.value },
+  { label: t('admin.ai.statTotalTokens'), value: Number(summary.value?.totalTokens ?? 0).toLocaleString() },
+  {
+    label: t('admin.ai.statAvgLatency'),
+    value: summary.value?.avgLatencyMs != null ? formatDuration(Number(summary.value.avgLatencyMs)) : '—',
+  },
+])
 
-const totalTokensStats = computed(() => ({
-  label: t('admin.ai.statTotalTokens'),
-  value: Number(summary.value?.totalTokens ?? 0).toLocaleString(),
-  color: 'rose',
-}))
-
-const avgLatencyStats = computed(() => ({
-  label: t('admin.ai.statAvgLatency'),
-  value: summary.value?.avgLatencyMs != null
-    ? formatDuration(Number(summary.value.avgLatencyMs))
-    : '—',
-  color: 'info',
-}))
+// No status while AI is off: the alert at the top of the page says so already
+const configItems = computed(() => [
+  { label: t('admin.ai.configStatus'), value: aiEnabled.value ? t('admin.ai.statusEnabled') : null },
+  { label: t('admin.ai.configModel'), value: configModel.value },
+  { label: t('admin.ai.configHost'), value: configHost.value },
+].filter(item => item.value))
 
 // Shallow copy: the composable exposes a readonly array, UTable wants a mutable one.
 const tableData = computed(() => [...entries.value])
@@ -374,7 +439,20 @@ const formatEntryTime = (entry: AiUsageEntry): string => {
   })
 }
 
-const columns = computed(() => [
+const entryUser = (entry: AiUsageEntry) => entry.userDisplayName || entry.userEmail || entry.userId
+
+const entryStatus = (entry: AiUsageEntry) =>
+  entry.success ? t('admin.ai.statusSuccess') : t('admin.ai.statusFailure')
+
+const entryLatency = (entry: AiUsageEntry) =>
+  entry.latencyMs != null ? formatDuration(Number(entry.latencyMs)) : '—'
+
+const entryTokens = (entry: AiUsageEntry) =>
+  entry.totalTokens != null ? Number(entry.totalTokens).toLocaleString() : '—'
+
+const FIGURE_COLUMN = { class: { th: 'text-end', td: 'text-end' } }
+
+const columns = computed<TableColumn<AiUsageEntry>[]>(() => [
   {
     accessorKey: 'requestedAt',
     header: t('admin.ai.colTime'),
@@ -383,7 +461,7 @@ const columns = computed(() => [
   {
     accessorKey: 'userDisplayName',
     header: t('admin.ai.colUser'),
-    cell: ({ row }) => row.original.userDisplayName || row.original.userEmail || row.original.userId,
+    cell: ({ row }) => entryUser(row.original),
   },
   {
     accessorKey: 'feature',
@@ -398,30 +476,23 @@ const columns = computed(() => [
     header: t('admin.ai.colStatus'),
     cell: ({ row }) => h(
       'span',
-      {
-        class: ['inline-flex items-center gap-1.5 text-sm font-medium', row.original.success ? 'text-success' : 'text-error'],
-      },
-      [
-        h('span', { class: ['size-2 rounded-full shrink-0', row.original.success ? 'bg-success' : 'bg-error'] }),
-        row.original.success ? t('admin.ai.statusSuccess') : t('admin.ai.statusFailure'),
-      ],
+      { class: ['font-medium', row.original.success ? 'text-success' : 'text-error'] },
+      entryStatus(row.original),
     ),
   },
   {
     accessorKey: 'latencyMs',
     header: t('admin.ai.colLatency'),
-    cell: ({ row }) => row.original.latencyMs != null
-      ? formatDuration(Number(row.original.latencyMs))
-      : '—',
+    cell: ({ row }) => entryLatency(row.original),
+    meta: FIGURE_COLUMN,
   },
   {
     accessorKey: 'totalTokens',
     header: t('admin.ai.colTokens'),
-    cell: ({ row }) => row.original.totalTokens != null
-      ? Number(row.original.totalTokens).toLocaleString()
-      : '—',
+    cell: ({ row }) => entryTokens(row.original),
+    meta: FIGURE_COLUMN,
   },
-] as TableColumn<AiUsageEntry>[])
+])
 
 // --- Empty state ---
 const emptySubtitle = computed(() => {

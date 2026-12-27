@@ -99,6 +99,19 @@ export function formatCurrency(amount: number | string, { currency = 'EUR', full
 }
 
 /**
+ * Format a net balance with an explicit sign, so its direction never depends on
+ * color alone. Rounded to cents first: float residue must not put a sign on zero.
+ *
+ * @param amount - The net balance
+ * @returns Signed currency string (e.g., "+€12.50", "−€3.33", "€0.00")
+ */
+export function formatSignedCurrency(amount: number | string): string {
+  const cents = Math.round((Number(amount) || 0) * 100)
+  const sign = cents > 0 ? '+' : cents < 0 ? '−' : ''
+  return `${sign}${formatCurrency(Math.abs(cents) / 100)}`
+}
+
+/**
  * Distribute a total (in millicents) across participants by their percentage
  * shares using floor + largest-remainder (Hamilton) so shares sum exactly to
  * the total. Callers must ensure percentages sum to 100; the function does

@@ -1,20 +1,25 @@
 <template>
-  <div class="flex flex-col items-center justify-center py-6 sm:py-8">
-    <UiLoadingSpinner
-      v-if="pageLoading"
-      :text="$t('expenses.loading')"
+  <div class="flex flex-col items-center py-6 sm:py-8">
+    <!-- The form brings its own header. Without the form, the page still needs a title and a way back -->
+    <UiCardHeader
+      v-if="pageLoading || loadError"
+      :title="pageTitle"
+      size="lg"
+      :back-to="`/groups/${groupId}`"
+      class="mb-6 w-full max-w-2xl flex-none"
     />
+
+    <ExpensesExpenseFormSkeleton v-if="pageLoading" />
 
     <UiEmptyState
       v-else-if="loadError"
-      icon="i-lucide-receipt"
-      :title="$t('groups.unableToLoad')"
+      icon="i-lucide-circle-alert"
+      :title="$t('toasts.expenses.loadOneFailed')"
     >
       <template #action>
         <UButton
-          color="primary"
-          variant="outline"
-          size="sm"
+          color="neutral"
+          variant="soft"
           @click="retryLoad"
         >
           {{ $t('groups.retry') }}
@@ -47,16 +52,10 @@
         @cancel="goBack"
         @add-attachment="onAddAttachment"
       />
-      <UCard
-        v-if="expenseId"
-        variant="soft"
-        :ui="{ body: 'p-4' }"
-      >
-        <template #header>
-          <p class="text-sm font-semibold text-highlighted">
-            {{ $t('expenses.attachments.title') }}
-          </p>
-        </template>
+      <UCard v-if="expenseId">
+        <h2 class="mb-4 font-display text-xl font-semibold text-highlighted">
+          {{ $t('expenses.attachments.title') }}
+        </h2>
         <ExpensesExpenseAttachmentsList
           v-if="attachments"
           :group-id="groupId"
@@ -251,6 +250,7 @@ const loadExpense = async () => {
 
 const retryLoad = async () => {
   await loadExpense()
+  await restoreLostFocus()
 }
 
 onMounted(async () => {

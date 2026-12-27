@@ -19,6 +19,7 @@ const isOpen = computed({
 const { requestEmailChange } = useUsers()
 
 const isSubmitting = ref(false)
+const newEmailField = useTemplateRef<{ inputRef: HTMLInputElement | null }>('newEmailField')
 
 const emailForm = ref({
   newEmail: '',
@@ -58,6 +59,7 @@ const handleEmailChange = async () => {
   if (!isEmailFormValid.value || isSubmitting.value) return
 
   isSubmitting.value = true
+  let hasFailed = false
 
   try {
     await requestEmailChange(props.userId, {
@@ -73,9 +75,17 @@ const handleEmailChange = async () => {
   catch {
     // The composable already toasted the error; keep the modal open
     // with the entered values so the admin can retry
+    hasFailed = true
   }
   finally {
     isSubmitting.value = false
+  }
+
+  // Sending disabled the control in use, which drops its focus. The fields accept
+  // focus again only once they are re-enabled in the page.
+  if (hasFailed) {
+    await nextTick()
+    newEmailField.value?.inputRef?.focus()
   }
 }
 </script>
@@ -83,36 +93,28 @@ const handleEmailChange = async () => {
 <template>
   <UModal
     v-model:open="isOpen"
+    :close="false"
     :dismissible="!isSubmitting"
+    :title="$t('admin.changeEmailTitle')"
+    :description="$t('admin.changeEmailDescription')"
     @update:open="(value) => { if (!value) closeEmailModal() }"
   >
-    <template #header>
-      <UiCardHeader
-        :title="$t('admin.changeEmailTitle')"
-        :subtitle="$t('admin.changeEmailDescription')"
-      />
-    </template>
-
     <template #body>
       <div class="space-y-4 w-full">
-        <UFormField
-          :label="$t('admin.email')"
-          name="currentEmail"
-        >
-          <UInput
-            :model-value="currentEmail"
-            type="email"
-            disabled
-            class="w-full"
-          />
-        </UFormField>
-        <UBadge
-          v-if="pendingEmail"
-          color="warning"
-          variant="subtle"
-        >
-          {{ $t('admin.pendingEmail', { email: pendingEmail }) }}
-        </UBadge>
+        <div>
+          <p class="text-sm text-toned">
+            {{ $t('admin.email') }}
+          </p>
+          <p class="font-medium text-highlighted wrap-anywhere">
+            {{ currentEmail }}
+          </p>
+          <p
+            v-if="pendingEmail"
+            class="mt-1 text-sm text-warning wrap-anywhere"
+          >
+            {{ $t('admin.pendingEmail', { email: pendingEmail }) }}
+          </p>
+        </div>
 
         <UForm
           :state="emailForm"
@@ -125,6 +127,7 @@ const handleEmailChange = async () => {
             required
           >
             <UInput
+              ref="newEmailField"
               v-model="emailForm.newEmail"
               type="email"
               :placeholder="$t('admin.enterEmail')"
@@ -151,21 +154,19 @@ const handleEmailChange = async () => {
           </UFormField>
         </UForm>
       </div>
-    </template>
 
-    <template #footer>
-      <div class="flex gap-2 w-full">
+      <!-- Not in the footer slot: with enlarged text a fixed footer would leave no room
+           for the fields on a phone -->
+      <div class="mt-6 flex flex-wrap justify-end gap-3">
         <UButton
           color="neutral"
-          variant="outline"
+          variant="ghost"
           :disabled="isSubmitting"
-          class="ml-auto"
           @click="closeEmailModal"
         >
           {{ $t('admin.cancel') }}
         </UButton>
         <UButton
-          color="primary"
           :loading="isSubmitting"
           :disabled="isSubmitting || !isEmailFormValid"
           @click="handleEmailChange"

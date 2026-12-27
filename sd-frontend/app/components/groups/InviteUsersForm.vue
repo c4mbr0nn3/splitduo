@@ -1,24 +1,28 @@
 <template>
-  <div class="space-y-4">
-    <UFormField :label="$t('groups.emailAddress')">
-      <div class="flex gap-2">
-        <UInput
-          v-model="email"
-          type="email"
-          :placeholder="$t('groups.emailPlaceholder')"
-          class="w-full"
-          @keydown.enter.prevent="onInvite"
-        />
-        <UButton
-          icon="i-lucide-send"
-          :label="$t('groups.invite')"
-          :loading="isLoading"
-          :disabled="!isValidEmail"
-          @click="onInvite"
-        />
-      </div>
-    </UFormField>
-  </div>
+  <UFormField
+    :label="$t('groups.emailAddress')"
+    :help="email && !isValidEmail ? $t('auth.validEmailRequired') : undefined"
+    required
+  >
+    <div class="flex flex-col gap-3 sm:flex-row sm:gap-2">
+      <UInput
+        v-model="email"
+        type="email"
+        :placeholder="$t('groups.emailPlaceholder')"
+        class="w-full"
+        @keydown.enter.prevent="onInvite"
+      />
+      <UButton
+        icon="i-lucide-send"
+        size="lg"
+        class="shrink-0 justify-center sm:py-2"
+        :label="$t('groups.invite')"
+        :loading="isLoading"
+        :disabled="!isValidEmail"
+        @click="onInvite"
+      />
+    </div>
+  </UFormField>
 </template>
 
 <script setup lang="ts">

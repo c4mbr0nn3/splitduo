@@ -1,121 +1,147 @@
 <template>
   <div>
-    <div class="mb-6">
+    <GroupsUserBalanceCard
+      v-if="mySummary && (groupStats || !showSkeleton)"
+      :group-id="props.groupId"
+      :balance="mySummary"
+      :payers="payers"
+      :group-total="groupTotal"
+      :is-alias-mode="isAliasMode"
+    />
+    <UCard v-else-if="showSkeleton">
+      <div class="grid gap-5 md:grid-cols-2 md:gap-10">
+        <div class="space-y-3">
+          <USkeleton class="h-5 w-24" />
+          <USkeleton class="h-10 w-44 sm:h-12" />
+          <USkeleton class="h-5 w-56 max-w-full" />
+        </div>
+        <div class="space-y-3 border-t border-default pt-5 md:border-0 md:pt-0">
+          <USkeleton class="h-5 w-24" />
+          <USkeleton class="h-12 rounded-xl" />
+          <USkeleton class="h-6 w-56 max-w-full" />
+        </div>
+      </div>
+    </UCard>
+    <UiEmptyState
+      v-else
+      icon="i-lucide-bar-chart-3"
+      :title="$t('expenses.noSummaryAvailable')"
+      :subtitle="$t('expenses.noSummarySubtitle')"
+    />
+
+    <!-- On phones the add button comes before the list, full width -->
+    <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-5 sm:mt-8 sm:gap-y-3">
       <div
-        v-if="summary && mySummary"
-        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-6 items-stretch"
+        v-if="canWrite"
+        class="flex w-full flex-wrap gap-2 sm:order-last sm:w-auto"
       >
-        <GroupsUserBalanceCard
-          class="lg:col-span-2"
-          :balance="mySummary"
-          :is-alias-mode="isAliasMode"
-        />
-        <GroupsStatsCards
-          class="lg:col-span-3"
-          :expense-count="Number(groupStats?.expenseCount ?? 0)"
-          :group-total="Number(groupStats?.totalAmount ?? 0)"
-          :group-id="props.groupId"
-          :is-alias-mode="isAliasMode"
+        <UButton
+          icon="i-lucide-plus"
+          size="lg"
+          class="flex-1 justify-center"
+          @click="addExpense"
+        >
+          {{ $t('expenses.addExpense') }}
+        </UButton>
+        <UiScanReceiptButton
+          v-if="isAiEnabled"
+          :group-id="groupId"
         />
       </div>
-      <UCard
-        v-else
-        variant="outline"
-      >
-        <UiEmptyState
-          icon="i-lucide-bar-chart-3"
-          :title="$t('expenses.noSummaryAvailable')"
-          :subtitle="$t('expenses.noSummarySubtitle')"
-        />
-      </UCard>
+      <h2 class="me-auto font-display text-2xl font-semibold tracking-tight text-highlighted">
+        {{ $t('expenses.title') }}
+        <span
+          v-if="Number(expensePagination.total) > 0"
+          class="font-normal text-muted"
+        >{{ expensePagination.total }}</span>
+      </h2>
+      <UButton
+        v-if="hasFilterableList"
+        class="md:hidden"
+        icon="i-lucide-filter"
+        :label="activeFilterCount ? $t('expenses.filtersCount', { count: activeFilterCount }) : $t('expenses.filters')"
+        variant="soft"
+        color="neutral"
+        :aria-expanded="mobileFiltersOpen"
+        @click="mobileFiltersOpen = !mobileFiltersOpen"
+      />
     </div>
-    <div>
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-semibold text-primary">
-          {{ $t('expenses.title') }}
-        </h3>
-        <div class="flex items-center gap-2">
-          <UButton
-            class="md:hidden"
-            icon="i-lucide-filter"
-            :label="activeFilterCount ? $t('expenses.filtersCount', { count: activeFilterCount }) : $t('expenses.filters')"
-            size="sm"
-            variant="outline"
-            @click="mobileFiltersOpen = !mobileFiltersOpen"
-          />
-          <template v-if="canWrite && isAiEnabled">
-            <UiScanReceiptButton :group-id="groupId" />
-          </template>
-          <UButton
-            v-if="canWrite"
-            icon="i-lucide-plus"
-            size="sm"
-            @click="addExpense"
-          >
-            <span class="hidden sm:inline">{{ $t('expenses.addExpense') }}</span>
-          </UButton>
-        </div>
-      </div>
-      <div class="md:grid md:grid-cols-3 md:gap-4">
-        <div :class="['md:block', 'md:col-span-1', mobileFiltersOpen ? 'block mb-4' : 'hidden']">
-          <GroupsExpenseFilterCard
-            v-model:filters="pendingFilters"
-            :category-options="categoryOptions"
-            :member-options="memberOptions"
-            :member-field="isAliasMode ? 'aliasId' : 'userId'"
-            :active-filter-count="activeFilterCount"
-            @apply="applyFilters"
-            @clear="clearFilters"
-          />
-        </div>
-        <div class="md:col-span-2">
+
+    <div
+      class="mt-3 sm:mt-4"
+      :class="hasFilterableList ? 'md:grid md:grid-cols-[17rem_minmax(0,1fr)] md:items-start md:gap-4' : ''"
+    >
+      <GroupsExpenseFilterCard
+        v-if="hasFilterableList"
+        v-model:filters="pendingFilters"
+        class="md:block"
+        :class="mobileFiltersOpen ? 'mb-4 md:mb-0' : 'hidden'"
+        :category-options="categoryOptions"
+        :member-options="memberOptions"
+        :member-field="isAliasMode ? 'aliasId' : 'userId'"
+        :active-filter-count="activeFilterCount"
+        @apply="applyFilters"
+        @clear="clearFilters"
+      />
+      <div>
+        <!-- Rows run edge to edge, so the panel has no padding of its own -->
+        <UCard
+          v-if="showSkeleton || expenses.length"
+          :ui="{ body: 'p-0 sm:p-0' }"
+        >
           <div
             v-if="showSkeleton"
-            class="space-y-3"
+            class="divide-y divide-default"
           >
             <GroupsExpenseCardSkeleton
-              v-for="i in 4"
+              v-for="i in 5"
               :key="i"
             />
           </div>
-          <div v-else-if="expenses.length">
-            <div class="space-y-3">
+          <ul
+            v-else
+            class="divide-y divide-default"
+          >
+            <li
+              v-for="expense in expenses"
+              :key="expense.id"
+            >
               <GroupsExpenseCard
-                v-for="expense in expenses"
-                :key="expense.id"
                 :expense="expense"
                 :current-user="user"
                 :current-user-alias-id="currentUserAliasId"
                 :aliases="aliases"
+                :payer-name="memberNames[expense.paidByUserId]"
                 @expense-deleted="onExpenseDeleted"
               />
-            </div>
-          </div>
-          <UiEmptyState
-            v-else
-            icon="i-lucide-receipt"
-            :title="$t('expenses.noExpensesFound')"
-            :subtitle="$t('expenses.noExpensesSubtitle')"
+            </li>
+          </ul>
+        </UCard>
+        <UiEmptyState
+          v-else
+          icon="i-lucide-receipt"
+          :title="$t('expenses.noExpensesFound')"
+          :subtitle="$t('expenses.noExpensesSubtitle')"
+        />
+        <div
+          v-if="Number(expensePagination.totalPages) > 1"
+          class="mt-6 flex justify-center"
+        >
+          <UPagination
+            v-model:page="currentPage"
+            :items-per-page="Number(expensePagination.limit)"
+            :total="Number(expensePagination.total)"
+            :sibling-count="1"
           />
         </div>
       </div>
     </div>
-    <template v-if="Number(expensePagination.totalPages) > 1">
-      <USeparator class="mt-4" />
-      <div class="flex justify-center mt-4">
-        <UPagination
-          v-model:page="currentPage"
-          :items-per-page="Number(expensePagination.limit)"
-          :total="Number(expensePagination.total)"
-          :sibling-count="1"
-        />
-      </div>
-    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { Expense, AliasBalance, NormalBalance } from '~/types/domain'
+import type { Expense, AliasBalance, NormalBalance, UserBasicInfo } from '~/types/domain'
+import type { Payer } from '~/components/groups/UserBalanceCard.vue'
 import type { ExpenseFilters } from '~/composables/resources/useExpenses'
 
 const { t } = useI18n()
@@ -135,6 +161,7 @@ const { balanceSummary, fetchBalanceSummary, groupStats, fetchGroupStats, isAlia
 const { aliases, fetchAliases } = useAliases()
 const { categories } = useCategories()
 const { isAiEnabled } = useAiStatus()
+const { registerPeople, personSlot } = useGroupPeople(() => props.groupId)
 
 const currentPage = ref(Number(route.query.page) || 1)
 const showSkeleton = ref(true)
@@ -160,6 +187,10 @@ const buildQuery = (filters: ExpenseFilters, page: number): Record<string, strin
   return q
 }
 const activeFilterCount = computed(() => Object.values(activeFilters.value).filter(Boolean).length)
+
+// A brand-new group has nothing to narrow down
+const hasFilterableList = computed(() =>
+  showSkeleton.value || activeFilterCount.value > 0 || Number(expensePagination.value.total) > 0)
 
 const summary = computed(() => balanceSummary.value)
 
@@ -197,6 +228,55 @@ const mySummary = computed(() => {
       }
     : null
 })
+
+// First names are enough to tell people apart, unless two members share one
+const memberName = (member: UserBasicInfo, everyone: UserBasicInfo[]) => {
+  if (member.id === user.value?.id) return t('expenses.you')
+  const isShared = everyone.filter(other => other.firstName === member.firstName).length > 1
+  return isShared ? `${member.firstName} ${member.lastName ?? ''}`.trim() : member.firstName
+}
+
+const memberNames = computed<Record<string, string>>(() => {
+  if (!summary.value) return {}
+  const everyone = isAliasMode.value
+    ? (summary.value.balances as AliasBalance[]).flatMap(b => b.members as UserBasicInfo[])
+    : (summary.value.balances as NormalBalance[]).map(b => b.user as UserBasicInfo)
+  return Object.fromEntries(everyone.map(member => [member.id, memberName(member, everyone)]))
+})
+
+const currentPayers = computed<Payer[]>(() => {
+  if (!summary.value) return []
+
+  const toPayer = (key: string, name: string, amount: number | string, people: UserBasicInfo[]): Payer =>
+    ({ key, name, amount: Number(amount), people, slots: people.map(person => personSlot(person.id)) })
+
+  if (isAliasMode.value) {
+    return (summary.value.balances as AliasBalance[]).map(b =>
+      toPayer(b.aliasId, b.aliasName || t('members.unnamedAlias'), b.expensePaid, b.members as UserBasicInfo[]))
+  }
+
+  const balances = summary.value.balances as NormalBalance[]
+  const everyone = balances.map(b => b.user as UserBasicInfo)
+  return balances.map(b =>
+    toPayer(b.userId, memberName(b.user as UserBasicInfo, everyone), b.expensePaid, [b.user as UserBasicInfo]))
+})
+
+const sumPaid = (list: Payer[]) => list.reduce((sum, payer) => sum + payer.amount, 0)
+
+// Balances cover current members only, while the group total also counts what
+// people who have left paid. Measured once, when both figures are fresh:
+// deleting an expense reloads the balances but not the group stats.
+const paidByFormerMembers = ref(0)
+
+const payers = computed<Payer[]>(() => {
+  const list = [...currentPayers.value].sort((a, b) => b.amount - a.amount)
+  if (paidByFormerMembers.value > 0) {
+    list.push({ key: 'former-members', name: t('expenses.leftGroup'), amount: paidByFormerMembers.value, people: [], slots: [] })
+  }
+  return list
+})
+
+const groupTotal = computed(() => sumPaid(payers.value))
 
 const categoryOptions = computed(() => [
   { value: null, label: t('expenses.allCategories') },
@@ -273,6 +353,15 @@ const onExpenseDeleted = async () => {
   ])
 }
 
+// The summary lists every current member, which is what stable colors need
+watch(summary, (value) => {
+  if (!value) return
+  const memberIds = isAliasMode.value
+    ? (value.balances as AliasBalance[]).flatMap(b => (b.members as UserBasicInfo[]).map(member => member.id))
+    : (value.balances as NormalBalance[]).map(b => b.userId)
+  registerPeople(memberIds)
+})
+
 watch(currentPage, async (newPage) => {
   router.push({ query: buildQuery(activeFilters.value, newPage) })
   await fetchExpensesSafely({ ...activeFilters.value, page: newPage })
@@ -290,6 +379,8 @@ onMounted(async () => {
       }
       await fetchBalanceSummary()
       await fetchGroupStats()
+      const unaccounted = Number(groupStats.value?.totalAmount ?? 0) - sumPaid(currentPayers.value)
+      paidByFormerMembers.value = unaccounted >= 0.01 ? unaccounted : 0
     })
   }
   finally {

@@ -29,75 +29,53 @@ async function confirm() {
   catch {
     state.value = 'error'
   }
+  void restoreLostFocus()
 }
 
 useHead({
   title: computed(() => t('confirmEmailChange.title')),
 })
+
+// Opened from an email, often signed out, so the app's navigation has no place here
+definePageMeta({
+  layout: 'auth',
+})
 </script>
 
 <template>
-  <div class="flex min-h-screen items-center justify-center px-4 py-8">
-    <UCard class="w-full max-w-md">
-      <template #header>
-        <UiCardHeader
-          :title="$t('confirmEmailChange.title')"
-          :subtitle="$t('confirmEmailChange.description')"
-        />
-      </template>
-
-      <div
-        v-if="state === 'done'"
-        class="space-y-4 text-center"
+  <AuthPage
+    :title="$t('confirmEmailChange.title')"
+    :subtitle="state === 'idle' || state === 'loading' ? $t('confirmEmailChange.description') : null"
+  >
+    <div
+      v-if="state === 'done' || state === 'error'"
+      class="space-y-5"
+    >
+      <p
+        role="alert"
+        class="text-highlighted"
       >
-        <UIcon
-          name="i-lucide-mail-check"
-          class="mx-auto size-10 text-success"
-        />
-        <p class="text-highlighted">
-          {{ $t('confirmEmailChange.success') }}
-        </p>
-        <UButton
-          to="/"
-          class="w-full justify-center"
-        >
-          {{ $t('confirmEmailChange.login') }}
-        </UButton>
-      </div>
+        {{ state === 'done' ? $t('confirmEmailChange.success') : $t('confirmEmailChange.error') }}
+      </p>
+      <UButton
+        to="/"
+        size="lg"
+        block
+        class="text-center"
+        :color="state === 'done' ? 'primary' : 'neutral'"
+        :variant="state === 'done' ? 'solid' : 'soft'"
+        :label="$t('confirmEmailChange.login')"
+      />
+    </div>
 
-      <div
-        v-else-if="state === 'error'"
-        class="space-y-4 text-center"
-      >
-        <UIcon
-          name="i-lucide-circle-alert"
-          class="mx-auto size-10 text-error"
-        />
-        <p class="text-highlighted">
-          {{ $t('confirmEmailChange.error') }}
-        </p>
-        <UButton
-          to="/"
-          variant="outline"
-          color="neutral"
-          class="w-full justify-center"
-        >
-          {{ $t('confirmEmailChange.login') }}
-        </UButton>
-      </div>
-
-      <div
-        v-else
-        class="space-y-4"
-      >
-        <UButton
-          :label="$t('confirmEmailChange.confirm')"
-          :loading="state === 'loading'"
-          :disabled="!token"
-          class="w-full justify-center"
-          @click="confirm"
-        />
-      </div>
-    </UCard>
-  </div>
+    <UButton
+      v-else
+      size="lg"
+      block
+      :label="$t('confirmEmailChange.confirm')"
+      :loading="state === 'loading'"
+      :disabled="!token"
+      @click="confirm"
+    />
+  </AuthPage>
 </template>
