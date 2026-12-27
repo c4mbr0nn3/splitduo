@@ -1,7 +1,7 @@
 <template>
   <div class="py-6 sm:py-8">
     <UiLoadingSpinner
-      v-if="isLoading"
+      v-if="isLoadingPage"
       :text="$t('groups.loadingGroup')"
     />
 
@@ -14,7 +14,7 @@
         <UButton
           color="neutral"
           variant="soft"
-          @click="retryLoad"
+          @click="loadGroup"
         >
           {{ $t('groups.retry') }}
         </UButton>
@@ -69,7 +69,7 @@
 const { t } = useI18n()
 const route = useRoute()
 const groupId = String(route.params.id)
-const { currentGroup, fetchGroup, isLoading, archiveGroup: archiveGroupAPI, unarchiveGroup: unarchiveGroupAPI } = useGroups()
+const { currentGroup, fetchGroup, archiveGroup: archiveGroupAPI, unarchiveGroup: unarchiveGroupAPI } = useGroups()
 const { aliases, fetchAliases } = useAliases()
 const { exportToCsv, isExporting } = useImportExport(groupId)
 
@@ -80,6 +80,9 @@ const activeTab = computed(() => route.query.tab === 'stats' ? 'stats' : 'expens
 const group = computed(() => currentGroup.value)
 const aliasCount = computed(() => aliases.value?.length || 0)
 const loadError = ref(false)
+// Not useGroups' isLoading: that one starts as false and turns true again while
+// archiving, and every flip would remount the open tab and reload its data.
+const isLoadingPage = ref(true)
 
 const handleExport = async () => {
   try {
@@ -129,28 +132,26 @@ const toggleArchive = async (toggle: (id: string) => Promise<unknown>) => {
   }
 }
 
-const retryLoad = async () => {
+const loadGroup = async () => {
   loadError.value = false
-  if (groupId) {
-    await fetchGroup(groupId).catch(() => {
-      loadError.value = true
-    })
+  isLoadingPage.value = true
+  try {
+    await fetchGroup(groupId)
+    // The tabs do not need the subgroups, so they need not wait for them
+    isLoadingPage.value = false
+    if (group.value?.useAliases) {
+      await fetchAliases(groupId)
+    }
+  }
+  catch {
+    loadError.value = true
+  }
+  finally {
+    isLoadingPage.value = false
   }
 }
 
-onMounted(async () => {
-  if (groupId) {
-    try {
-      await fetchGroup(groupId)
-      if (group.value?.useAliases) {
-        await fetchAliases(groupId)
-      }
-    }
-    catch {
-      loadError.value = true
-    }
-  }
-})
+onMounted(loadGroup)
 
 useHead({
   title: computed(() => group.value?.name || t('groups.title')),

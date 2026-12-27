@@ -266,9 +266,15 @@ const currentPayers = computed<Payer[]>(() => {
 const sumPaid = (list: Payer[]) => list.reduce((sum, payer) => sum + payer.amount, 0)
 
 // Balances cover current members only, while the group total also counts what
-// people who have left paid. Measured once, when both figures are fresh:
-// deleting an expense reloads the balances but not the group stats.
+// people who have left paid. Measured only when both figures are fresh: comparing
+// a new one with an old one would show the difference as paid by former members.
 const paidByFormerMembers = ref(0)
+
+const loadTotals = async () => {
+  await Promise.all([fetchBalanceSummary(), fetchGroupStats()])
+  const unaccounted = Number(groupStats.value?.totalAmount ?? 0) - sumPaid(currentPayers.value)
+  paidByFormerMembers.value = unaccounted >= 0.01 ? unaccounted : 0
+}
 
 const payers = computed<Payer[]>(() => {
   const list = [...currentPayers.value].sort((a, b) => b.amount - a.amount)
@@ -351,7 +357,7 @@ const clearFilters = async () => {
 const onExpenseDeleted = async () => {
   await Promise.all([
     fetchExpensesSafely({ ...activeFilters.value, page: currentPage.value }),
-    fetchBalanceSummary(),
+    loadTotals(),
   ])
 }
 
@@ -388,10 +394,7 @@ onMounted(async () => {
       if (isAliasMode.value) {
         await Promise.all([fetchAliases(props.groupId), loadSubgroupGroupMembers()])
       }
-      await fetchBalanceSummary()
-      await fetchGroupStats()
-      const unaccounted = Number(groupStats.value?.totalAmount ?? 0) - sumPaid(currentPayers.value)
-      paidByFormerMembers.value = unaccounted >= 0.01 ? unaccounted : 0
+      await loadTotals()
     })
   }
   finally {
