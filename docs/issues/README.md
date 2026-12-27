@@ -10,7 +10,6 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | [11](11-recurring-approval-gaps.md) | Recurring approvals: subgroup names missing, no confirmation on reject | frontend + backend | Medium | partly reproduced |
 | [13](13-notifications-and-security-gaps.md) | Small gaps in notifications and account security | frontend | Low | from code |
 | [14](14-import-flow-gaps.md) | Failed and abandoned imports cannot be recovered | frontend + backend | Medium | partly reproduced |
-| [15](15-login-reveals-accounts.md) | Login reveals which accounts exist | backend | Medium | reproduced |
 | [16](16-email-change-discards-edits.md) | Changing a user's email discards unsaved edits | frontend | Low | reproduced |
 | [18](18-group-change-keeps-split-and-payer.md) | Changing group in a new expense keeps the old split and payer | frontend | Medium | reproduced in a test |
 | [19](19-percentage-before-amount-starts-at-zero.md) | Switching to percentages before typing an amount gives 0% | frontend | Low | reproduced in a test |

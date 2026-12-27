@@ -80,10 +80,11 @@ public class LockoutTests : IntegrationTest
         // The lockout window is the spec's 15 minutes (10s slack for clock read ordering)
         Assert.InRange(locked.LockoutEnd!.Value, now + 890, now + 900);
 
-        // While locked, further attempts keep failing (with the lockout message)
+        // While locked, even the correct password fails, with the wrong-password message:
+        // a "locked" answer would reveal that the account exists
         var sixth = await LoginAsync(CorrectPassword);
         Assert.Equal(HttpStatusCode.Unauthorized, sixth.StatusCode);
-        Assert.Equal("Account temporarily locked. Try again later.", await GetErrorMessageAsync(sixth));
+        Assert.Equal("Invalid email or password", await GetErrorMessageAsync(sixth));
     }
 
     [Fact]

@@ -122,6 +122,23 @@ public class RateLimitingTests : IntegrationTest
         Assert.Equal(HttpStatusCode.TooManyRequests, sixteenth.StatusCode);
     }
 
+    // Model binding ignores the case of property names and keeps the last duplicate,
+    // so the limiter has to find the same address
+    [Theory]
+    [InlineData("""{"Email":"EMAIL","password":"wrong-password"}""")]
+    [InlineData("""{"email":"decoy@nonexistent.test","Email":"EMAIL","password":"wrong-password"}""")]
+    public async Task Login_EmailPropertyWrittenDifferently_CountsForTheSameAccount(string bodyTemplate)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var email = $"rl-property-{Guid.NewGuid():N}@nonexistent.test";
+        for (var i = 0; i < 15; i++)
+            AssertLoginNot429(await SendLoginAsync(ClientFor($"198.51.101.{i}"), email));
+
+        using var body = new StringContent(bodyTemplate.Replace("EMAIL", email), Encoding.UTF8, "application/json");
+        var sixteenth = await ClientFor("198.51.101.99").PostAsync("/api/v1/auth/login", body, ct);
+        Assert.Equal(HttpStatusCode.TooManyRequests, sixteenth.StatusCode);
+    }
+
     [Fact]
     public async Task Login_MalformedBody_StillIpLimited()
     {

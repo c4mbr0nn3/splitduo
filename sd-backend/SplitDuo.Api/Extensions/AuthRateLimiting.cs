@@ -136,11 +136,13 @@ public static class AuthRateLimiting
                             bufferSize: 1024, leaveOpen: true);
                         var body = await reader.ReadToEndAsync();
                         using var doc = JsonDocument.Parse(body);
-                        if (doc.RootElement.TryGetProperty("email", out var el)
-                            && el.ValueKind == JsonValueKind.String)
-                        {
-                            ctx.Items[EmailItemsKey] = NormalizeAccountKey(el.GetString());
-                        }
+                        // Same rule as model binding: any case, and the last duplicate wins.
+                        // Otherwise "Email" would log in without counting for the account.
+                        var email = doc.RootElement.EnumerateObject()
+                            .LastOrDefault(p => p.Name.Equals("email", StringComparison.OrdinalIgnoreCase))
+                            .Value;
+                        if (email.ValueKind == JsonValueKind.String)
+                            ctx.Items[EmailItemsKey] = NormalizeAccountKey(email.GetString());
                     }
                 }
             }

@@ -27,6 +27,7 @@ public interface IAuthenticationService
 public class AuthenticationService(
     IUnitOfWork unitOfWork,
     IPasswordHasher<User> passwordHasher,
+    UnknownUserPasswordHash unknownUserPasswordHash,
     IOptions<JwtOptions> jwtOptions,
     ITwoFactorService twoFactorService,
     ILogger<AuthenticationService> logger,
@@ -42,15 +43,23 @@ public class AuthenticationService(
         var user = await unitOfWork.Users
             .FirstOrDefaultAsync(u => u.Email == normalizedEmail && u.DeletedAt == null);
 
+        // Every login checks exactly one hash, before anything else is decided: skipping it
+        // for an unknown or locked account would answer faster and reveal which it is.
+        var verificationResult = passwordHasher.VerifyHashedPassword(
+            user!, user?.PasswordHash ?? unknownUserPasswordHash.Value, request.Password);
+
         if (user == null)
             return Result<AuthResponseDto>.Unauthorized(loc["InvalidCredentials"]);
 
-        // Check account lockout
+        // A locked account answers like a wrong password, even when the password is right:
+        // saying "locked" would confirm that the account exists, or that the guess was correct.
+        // Only the log says what really happened.
         if (user.LockoutEnd.HasValue && user.LockoutEnd.Value > timeProvider.GetUtcNow().ToUnixTimeSeconds())
-            return Result<AuthResponseDto>.Unauthorized(loc["AccountLocked"]);
-
-        var verificationResult = passwordHasher.VerifyHashedPassword(
-            user, user.PasswordHash, request.Password);
+        {
+            logger.LogWarning("Login refused: user {UserId} is locked until {LockoutEnd}",
+                user.Guid, DateTimeOffset.FromUnixTimeSeconds(user.LockoutEnd.Value));
+            return Result<AuthResponseDto>.Unauthorized(loc["InvalidCredentials"]);
+        }
 
         if (verificationResult == PasswordVerificationResult.Failed)
         {
@@ -94,6 +103,8 @@ public class AuthenticationService(
         {
             user.LockoutEnd = timeProvider.GetUtcNow().AddMinutes(15).ToUnixTimeSeconds();
             user.FailedLoginAttempts = 0;
+            logger.LogWarning("Too many failed logins: user {UserId} locked until {LockoutEnd}",
+                user.Guid, DateTimeOffset.FromUnixTimeSeconds(user.LockoutEnd.Value));
         }
 
         await unitOfWork.SaveChangesAsync();

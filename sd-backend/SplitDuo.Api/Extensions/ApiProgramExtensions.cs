@@ -54,6 +54,7 @@ public static class ApiProgramExtensions
 
         // Register API layer services
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+        builder.Services.AddSingleton<UnknownUserPasswordHash>();
         builder.Services.AddScoped<ITokenGenerator, TokenGenerator>();
         builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
         builder.Services.AddScoped<ITwoFactorService, TwoFactorService>();

@@ -9,7 +9,6 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="InvalidCredentials" xml:space="preserve"><value>Email o password non validi</value></data>
-  <data name="AccountLocked" xml:space="preserve"><value>Account temporaneamente bloccato. Riprova più tardi.</value></data>
   <data name="InvalidChallengeToken" xml:space="preserve"><value>Token di verifica non valido o scaduto</value></data>
   <data name="InvalidChallengeTokenPurpose" xml:space="preserve"><value>Token di verifica non valido</value></data>
   <data name="UserNotFound" xml:space="preserve"><value>Utente non trovato</value></data>
