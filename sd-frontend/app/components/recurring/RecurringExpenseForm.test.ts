@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
-import { ref, readonly, nextTick } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
+import { ref, reactive, readonly, nextTick } from 'vue'
 import RecurringExpenseForm from './RecurringExpenseForm.vue'
 import type { RecurringFormModel } from './RecurringExpenseForm.vue'
 import { apiMock } from '~/composables/api/base.mock'
@@ -164,7 +164,13 @@ describe('RecurringExpenseForm — orphaned splits', () => {
 
   it('renders orphan rows with badge and disabled amount input', async () => {
     const orphaned = [{ userId: 'gone-1', included: true, splitAmount: 40 }]
-    const wrapper = await mountWithMembers(makeModel(), { orphanedSplits: orphaned })
+    const model = makeModel({
+      splits: [
+        { userId: 'u1', included: true, splitAmount: 30 },
+        { userId: 'u2', included: true, splitAmount: 30 },
+      ],
+    })
+    const wrapper = await mountWithMembers(model, { orphanedSplits: orphaned })
 
     // Badge label + disabled input are rendered
     expect(wrapper.text()).toContain('expenses.leftGroup')
@@ -200,7 +206,13 @@ describe('RecurringExpenseForm — orphaned splits', () => {
   })
 
   it('shows no orphan UI when all template splits belong to current members', async () => {
-    const wrapper = await mountWithMembers(makeModel(), { orphanedSplits: [] })
+    const model = makeModel({
+      splits: [
+        { userId: 'u1', included: true, splitAmount: 50 },
+        { userId: 'u2', included: true, splitAmount: 50 },
+      ],
+    })
+    const wrapper = await mountWithMembers(model, { orphanedSplits: [] })
 
     expect(wrapper.text()).not.toContain('expenses.leftGroup')
     const disabledInputs = wrapper
@@ -232,5 +244,111 @@ describe('RecurringExpenseForm — orphaned splits', () => {
 
     const userIds = model.splits.map(s => s.userId)
     expect(userIds).not.toContain('gone-1')
+  })
+})
+
+describe('RecurringExpenseForm — who is included by default', () => {
+  const subgroups = [
+    { id: 'a1', name: 'One', members: [] },
+    { id: 'a2', name: 'Two', members: [] },
+  ]
+
+  const saved = (id: string, splitAmount: number) => ({ userId: id, aliasId: id, included: true, splitAmount })
+
+  async function mountGroup(kind: string, overrides: Partial<RecurringFormModel>) {
+    // The form edits its model in place, so it needs the reactivity of a ref bound with v-model
+    const model = reactive(makeModel(overrides))
+    const group = kind === 'subgroups' ? { ...mockGroup, useAliases: true, aliasSetupFinalized: true } : mockGroup
+    fetchGroupMembersMock.mockResolvedValue(mockMembers)
+    fetchGroupMock.mockImplementation(async () => {
+      currentGroupRef.value = group as never
+    })
+    fetchAliasesMock.mockImplementation(async () => {
+      aliasesRef.value = subgroups as never
+    })
+
+    const wrapper = mount(RecurringExpenseForm, {
+      props: { title: 'Recurring', submitLabel: 'Save', groupId: 'g1', modelValue: model },
+      global: {
+        mocks: { $t: (key: string) => key },
+        stubs: { UiCardHeader: true, UserAvatar: true, RecurringRecurrenceBuilder: true },
+      },
+    })
+    await flushPromises()
+
+    const splits = () => kind === 'subgroups' ? model.aliasSplits : model.splits
+    return {
+      included: () => splits().map(split => split.included),
+      amounts: () => splits().map(split => split.splitAmount),
+      switches: () => wrapper.findAll('ul [role="switch"], ul [role="checkbox"]'),
+      typeAmount: async (amount: string) => {
+        await wrapper.find('input[placeholder="expenses.enterAmount"]').setValue(amount)
+        await flushPromises()
+      },
+      save: async () => {
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+        return wrapper.emitted('submit')?.[0]?.[0] as Record<string, unknown> | undefined
+      },
+    }
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    currentGroupRef.value = null
+    aliasesRef.value = []
+  })
+
+  describe.each(['people', 'subgroups'])('%s', (kind) => {
+    const isSubgroups = kind === 'subgroups'
+    const [first, second] = isSubgroups ? ['a1', 'a2'] : ['u1', 'u2']
+    const savedSplits = (...splits: ReturnType<typeof saved>[]) =>
+      isSubgroups ? { aliasSplits: splits } : { splits }
+
+    it('starts a new template with everyone included before an amount is typed', async () => {
+      const form = await mountGroup(kind, { templateId: undefined, amount: '' })
+
+      expect(form.included()).toEqual([true, true])
+    })
+
+    it('saves an equal split of a new template once the amount is typed', async () => {
+      const form = await mountGroup(kind, { templateId: undefined, amount: '' })
+
+      await form.typeAmount('30')
+
+      const payload = await form.save()
+      expect(payload?.[isSubgroups ? 'aliasSplits' : 'splits']).toEqual([
+        { [isSubgroups ? 'aliasId' : 'userId']: first, splitAmount: 15 },
+        { [isSubgroups ? 'aliasId' : 'userId']: second, splitAmount: 15 },
+      ])
+    })
+
+    it('keeps someone out who was deselected before the amount was typed', async () => {
+      const form = await mountGroup(kind, { templateId: undefined, amount: '' })
+      await form.switches()[1]!.trigger('click')
+
+      await form.typeAmount('30')
+
+      expect(form.included()).toEqual([true, false])
+      expect(form.amounts()).toEqual([30, 0])
+    })
+
+    it('leaves out whoever is not in the saved split when editing', async () => {
+      const form = await mountGroup(kind, { amount: '100', ...savedSplits(saved(first!, 100)) })
+      expect(form.included()).toEqual([true, false])
+      expect(form.amounts()).toEqual([100, 0])
+
+      await form.typeAmount('50')
+
+      expect(form.included()).toEqual([true, false])
+      expect(form.amounts()).toEqual([50, 0])
+    })
+
+    it('keeps a saved uneven split when editing', async () => {
+      const form = await mountGroup(kind, { amount: '100', ...savedSplits(saved(first!, 70), saved(second!, 30)) })
+
+      expect(form.included()).toEqual([true, true])
+      expect(form.amounts()).toEqual([70, 30])
+    })
   })
 })

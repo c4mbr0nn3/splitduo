@@ -365,6 +365,7 @@ const groupMembers = ref<GroupMember[]>([])
 const group = computed(() =>
   currentGroup.value?.id === props.groupId ? currentGroup.value : null)
 
+const isEditMode = computed(() => !!model.value.templateId)
 const isAliasMode = computed(() => !!group.value?.useAliases)
 const aliasSetupFinalized = computed(() => !!group.value?.aliasSetupFinalized)
 const canCreateTemplate = computed(() => !isAliasMode.value || aliasSetupFinalized.value)
@@ -612,7 +613,9 @@ onMounted(async () => {
 })
 
 // Re-sync splits with the current member/alias list — preserves existing
-// splits, drops ones for removed entities, adds zero-entries for newcomers.
+// splits, drops ones for removed entities, adds zero-entries for the others.
+// A new template includes everyone. A saved one includes only who it was saved
+// with: someone who joined later must not start paying without anyone choosing it.
 watch([groupMembers, aliases], (): void => {
   if (isAliasMode.value) {
     if (aliases.value.length > 0) updateSplits()
@@ -633,14 +636,9 @@ const updateUserSplits = (): void => {
   const members = groupMembers.value
 
   const byId = new Map(model.value.splits.map(s => [s.userId, s]))
-  model.value.splits = members.map((m) => {
-    const existing = byId.get(m.userId)
-    if (existing) return existing
-    // New entries start included with an equal share when the amount is known
-    const included = amountMillis.value > 0
-    const share = included ? Math.floor(amountMillis.value / members.length) : 0
-    return { userId: m.userId, included, splitAmount: fromMillis(share) }
-  })
+  model.value.splits = members.map(m =>
+    byId.get(m.userId) ?? { userId: m.userId, included: !isEditMode.value, splitAmount: 0 },
+  )
 
   rescaleIncluded()
 }
@@ -649,13 +647,9 @@ const updateAliasSplits = (): void => {
   const aliasList = aliases.value
 
   const byId = new Map(model.value.aliasSplits.map(s => [s.aliasId, s]))
-  model.value.aliasSplits = aliasList.map((a) => {
-    const existing = byId.get(a.id)
-    if (existing) return existing
-    const included = amountMillis.value > 0
-    const share = included ? Math.floor(amountMillis.value / aliasList.length) : 0
-    return { aliasId: a.id, included, splitAmount: fromMillis(share) }
-  })
+  model.value.aliasSplits = aliasList.map(a =>
+    byId.get(a.id) ?? { aliasId: a.id, included: !isEditMode.value, splitAmount: 0 },
+  )
 
   rescaleIncluded()
 }
