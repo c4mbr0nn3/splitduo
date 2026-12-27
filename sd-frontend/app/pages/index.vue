@@ -48,6 +48,7 @@ const fields = computed(() => [
     type: 'email',
     label: t('auth.email'),
     placeholder: t('auth.enterEmail'),
+    autocomplete: 'username',
     required: true,
   },
   {
@@ -55,12 +56,14 @@ const fields = computed(() => [
     type: 'password',
     label: t('auth.password'),
     placeholder: t('auth.enterPassword'),
+    autocomplete: 'current-password',
     required: true,
   },
 ])
 
 const { login, isLoading } = useAuth()
 const { showSuccess } = useNotifications()
+const { failureMessage } = useFailureMessage()
 
 const formError = ref('')
 
@@ -90,14 +93,14 @@ async function onSubmit(event: { data: Record<string, unknown> }) {
       }
     }
     else {
-      // `result.error` is a technical string (method, URL, status), so it is not shown.
-      // The text covers wrong details, a locked account and the rate limit, which look the same here.
-      formError.value = t('auth.loginFailedHelp')
+      // The API gives one answer for an unknown email, a wrong password and a locked account,
+      // so the text covers all three and must not mention a lock.
+      formError.value = failureMessage(result.error, t('auth.loginFailedHelp'))
       void restoreLostFocus()
     }
   }
   catch {
-    formError.value = t('auth.unexpectedError')
+    formError.value = t('failures.unexpected')
   }
 }
 </script>

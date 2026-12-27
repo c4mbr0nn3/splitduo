@@ -23,9 +23,13 @@
     "unknown": "Sconosciuto",
     "actions": "Azioni"
   },
+  "failures": {
+    "noConnection": "Impossibile raggiungere SplitDuo. Controlla la connessione e riprova.",
+    "tooManyAttempts": "Troppi tentativi. Aspetta fino a 15 minuti, poi riprova.",
+    "unexpected": "Qualcosa è andato storto. Riprova tra poco."
+  },
   "auth": {
-    "loginFailedHelp": "Accesso non riuscito. Controlla email e password e riprova. Dopo diversi tentativi, aspetta un po'.",
-    "tooManyAttempts": "Troppi tentativi. Aspetta un minuto e riprova.",
+    "loginFailedHelp": "Accesso non riuscito. Controlla email e password e riprova. Dopo diversi tentativi, aspetta 15 minuti o reimposta la password.",
     "codeNotAccepted": "Il codice non è stato accettato. Riprova, oppure torna indietro e accedi di nuovo.",
     "invitationOtherAccount": "Hai effettuato l'accesso come {current}. Questo invito è per {invited} e crea un account separato.",
     "login": "Accedi",
@@ -39,7 +43,6 @@
     "fillAllFields": "Compila tutti i campi",
     "loginSuccessful": "Accesso riuscito! Reindirizzamento...",
     "loginFailed": "Accesso fallito",
-    "unexpectedError": "Si è verificato un errore imprevisto",
     "resetPassword": "Reimposta Password",
     "resetYourPassword": "Reimposta la tua Password",
     "createNewPassword": "Crea una nuova password per il tuo account",
@@ -59,13 +62,16 @@
     "passwordUpdated": "La tua password è stata aggiornata con successo.",
     "redirectingToLogin": "Reindirizzamento al login...",
     "invalidOrExpiredLink": "Link Non Valido o Scaduto",
+    "linkNotChecked": "Link Non Verificato",
+    "linkIncomplete": "Link Incompleto",
+    "linkIncompleteHelp": "Manca una parte di questo link. Aprilo di nuovo dall'email, oppure copia l'indirizzo completo.",
     "resetLinkExpired": "Questo link di reimpostazione password non è valido o è scaduto.",
     "resetLinkExpiry": "I link di reimpostazione scadono dopo 1 ora per sicurezza.",
     "requestNewLink": "Richiedi Nuovo Link",
     "backToLogin": "Torna al Login",
     "sendResetLink": "Invia Link di Reimpostazione",
     "checkYourEmail": "Controlla la tua Email",
-    "resetInstructionsSent": "Abbiamo inviato le istruzioni di reimpostazione a {email}",
+    "resetInstructionsSent": "Se {email} è registrato, riceverai le istruzioni per reimpostare la password.",
     "linkExpiresIn1Hour": "Il link scadrà tra 1 ora.",
     "tryAnotherEmail": "Prova un'Altra Email",
     "validatingResetToken": "Convalida del token di reimpostazione...",
@@ -74,8 +80,7 @@
     "emailAddress": "Indirizzo Email",
     "validEmailRequired": "Inserisci un indirizzo email valido",
     "resetInstructionsSentGeneric": "Se la tua email è registrata, riceverai le istruzioni per reimpostare la password.",
-    "resetInstructionsSentToEmail": "Le istruzioni per reimpostare la password sono state inviate alla tua email.",
-    "failedToResetPassword": "Reimpostazione password fallita",
+    "failedToResetPassword": "Impossibile salvare la nuova password. Controllala e riprova.",
     "validatingInvitation": "Convalida dell'invito...",
     "invalidOrExpiredInvitation": "Invito Non Valido o Scaduto",
     "invitationLinkExpired": "Questo link di invito non è valido o è scaduto.",
@@ -84,6 +89,8 @@
     "createAccount": "Crea Account",
     "accountCreated": "Account Creato!",
     "accountCreatedSuccess": "Il tuo account è stato creato con successo.",
+    "accountCreatedOtherAccount": "Sei ancora connesso come {current}. Per usare il nuovo account, esci e accedi come {invited}.",
+    "logOutAndLogIn": "Esci e vai al login",
     "alreadyHaveAccount": "Hai già un account? Accedi",
     "createYourAccount": "Crea il tuo Account",
     "joinGroupOnSplitDuo": "Unisciti a {groupName} su SplitDuo",
@@ -799,7 +806,7 @@
     "cancel": "Annulla",
     "changePassword": "Cambia Password",
     "successMessage": "Password cambiata con successo. Tutte le sessioni sono state disconnesse per sicurezza.",
-    "failedMessage": "Cambio password fallito"
+    "failedMessage": "Impossibile cambiare la password. Controlla i campi e riprova."
   },
   "toasts": {
     "titles": {
@@ -928,7 +935,7 @@
       "revoked": "Invito revocato",
       "revokeFailed": "Impossibile revocare l'invito",
       "accountCreated": "Account creato con successo",
-      "accountCreateFailed": "Impossibile creare l'account",
+      "accountCreateFailed": "Impossibile creare l'account. Controlla i dati e riprova.",
       "pendingLoadFailed": "Impossibile caricare gli inviti in sospeso"
     },
     "balances": {

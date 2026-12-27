@@ -61,19 +61,11 @@ export default function useApi() {
             return await fetchOnce(endpoint, options)
           }
           catch (retryError: unknown) {
-            const retryErr = retryError as { status?: number, message?: string }
-            throw createError({
-              statusCode: retryErr.status || 500,
-              statusMessage: retryErr.message || 'API Error',
-            })
+            throw toApiError(retryError)
           }
         }
       }
-      const err = error as { status?: number, message?: string }
-      throw createError({
-        statusCode: err.status || 500,
-        statusMessage: err.message || 'API Error',
-      })
+      throw toApiError(error)
     }
   }
 

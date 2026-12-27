@@ -743,7 +743,7 @@ public class UsersProfileTests : IntegrationTest
     }
 
     [Fact]
-    public async Task ChangePassword_WrongCurrentPassword_Returns401()
+    public async Task ChangePassword_WrongCurrentPassword_Returns400()
     {
         var ct = TestContext.Current.CancellationToken;
         var client = await CreateAuthenticatedClientAsync();
@@ -755,7 +755,7 @@ public class UsersProfileTests : IntegrationTest
             confirmPassword = "NewPass456!",
         }, ct);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<ApiResponseDto<object>>(ct);
         Assert.Equal("Current password is incorrect", body!.Error!.Message);
     }

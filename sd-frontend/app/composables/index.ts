@@ -22,6 +22,7 @@ export { default as useAdminAiUsage } from '@/composables/resources/useAdminAiUs
 export { default as useAliases } from '@/composables/resources/useAliases'
 export { default as useUserSettings } from '@/composables/resources/useUserSettings'
 export { default as useErrorHandling } from '@/composables/utils/useErrorHandling'
+export { default as useFailureMessage } from '@/composables/utils/useFailureMessage'
 export { default as useNotifications } from '@/composables/utils/useNotifications'
 export { default as usePagination } from '@/composables/utils/usePagination'
 export { default as useDebounceSearch } from '@/composables/utils/useDebounceSearch'

@@ -81,7 +81,7 @@ describe('useAuth', () => {
       expect(auth.user.value).toBeNull()
     })
 
-    it('returns the API error message when the response is unsuccessful', async () => {
+    it('returns the API error when the response is unsuccessful', async () => {
       apiMock.post.mockResolvedValue({
         success: false,
         data: null,
@@ -91,16 +91,22 @@ describe('useAuth', () => {
 
       const result = await auth.login(credentials)
 
-      expect(result).toEqual({ success: false, requiresTwoFactor: false, error: 'Invalid credentials' })
+      expect(result).toEqual({
+        success: false,
+        requiresTwoFactor: false,
+        error: { code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' },
+      })
     })
 
-    it('returns a failure result when the API call throws', async () => {
-      apiMock.post.mockRejectedValue(new Error('Network down'))
+    it('returns the error itself when the API call throws, so the page can tell the reasons apart', async () => {
+      const error = new Error('Network down')
+      apiMock.post.mockRejectedValue(error)
       const auth = useAuth()
 
       const result = await auth.login(credentials)
 
-      expect(result).toEqual({ success: false, requiresTwoFactor: false, error: 'Network down' })
+      expect(result.success).toBe(false)
+      expect(result.error).toBe(error)
     })
 
     it('sets isLoading during the request and clears it afterwards', async () => {

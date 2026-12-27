@@ -157,7 +157,8 @@ public class UsersService(
             user, user.PasswordHash, request.CurrentPassword);
 
         if (verificationResult == PasswordVerificationResult.Failed)
-            return Result.Unauthorized(loc["CurrentPasswordIncorrect"]);
+            // Not 401: the app treats that as an expired session, refreshes it and sends the request again.
+            return Result.BadRequest(loc["CurrentPasswordIncorrect"]);
 
         user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword);
 

@@ -49,12 +49,15 @@ vi.mock('#app/nuxt', async (importOriginal) => {
   return {
     ...actual,
     useNuxtApp: () => ({
-      $config: { public: { apiBaseUrl: '/api/v1', appVersion: 'test' } },
+      $config: { app: { baseURL: '/' }, public: { apiBaseUrl: '/api/v1', appVersion: 'test' } },
       $i18n: { locale: i18nLocale },
       // NuxtLink schedules its prefetching through runWithContext on mount.
       runWithContext: <T>(fn: () => T): T => fn(),
+      // NuxtLink looks up RouterLink here; without one it renders a plain link.
+      vueApp: { component: () => undefined },
     }),
     useRuntimeConfig: () => ({
+      app: { baseURL: '/' },
       public: { apiBaseUrl: '/api/v1', appVersion: 'test' },
     }),
   }
@@ -65,9 +68,9 @@ vi.mock('#app/composables/error', async (importOriginal) => {
   const actual = await importOriginal<typeof import('#app/composables/error')>()
   return {
     ...actual,
-    createError: (opts: { statusCode?: number, statusMessage?: string, message?: string }): Error => {
+    createError: (opts: { statusCode?: number, statusMessage?: string, message?: string, data?: unknown }): Error => {
       const err = new Error(opts.message ?? opts.statusMessage ?? 'Error')
-      Object.assign(err, { statusCode: opts.statusCode, statusMessage: opts.statusMessage })
+      Object.assign(err, { statusCode: opts.statusCode, statusMessage: opts.statusMessage, data: opts.data })
       return err
     },
   }

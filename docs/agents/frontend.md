@@ -60,7 +60,7 @@ Vitest + happy-dom + @vue/test-utils + @nuxt/test-utils. No E2E (Playwright excl
 
 ## API Layer
 
-`useApi()` (`composables/api/base.ts`) wraps `$fetch` with auth headers. Dev: `http://localhost:8080/api/v1`, prod: `/api/v1`. Methods: `get<T>()`, `getPaginated<T>()`, `post<T>()`, `put<T>()`, `delete()`, `getBlob()`. **Never call `$fetch` directly** — always use `useApi()`. Two distinct envelope types: `ApiEnvelope<T>` (non-paginated) vs `PaginatedEnvelope<T>` (paginated) — use `getPaginated<T>()` for paginated endpoints.
+`useApi()` (`composables/api/base.ts`) wraps `$fetch` with auth headers. Dev: `http://localhost:8080/api/v1`, prod: `/api/v1`. Errors keep the response body in `data`, and `noConnection` is true when no answer arrived. Methods: `get<T>()`, `getPaginated<T>()`, `post<T>()`, `put<T>()`, `delete()`, `getBlob()`. **Never call `$fetch` directly** — always use `useApi()`. Two distinct envelope types: `ApiEnvelope<T>` (non-paginated) vs `PaginatedEnvelope<T>` (paginated) — use `getPaginated<T>()` for paginated endpoints.
 
 Backend response shape: `{ success, data, error, pagination }` — see `docs/agents/backend.md` for details. Types generated from OpenAPI spec in `app/types/api.d.ts`.
 
@@ -72,7 +72,7 @@ Backend response shape: `{ success, data, error, pagination }` — see `docs/age
 
 **Auth**: `useAuthToken` (token in `useState` bridged to `useCookie` for persistence — synchronous shared source of truth; the 7d cookie `maxAge` is intentional because `/auth/refresh` needs the expired JWT), `useAuth` (login/logout/refresh, user in cookie + `useState('user')`, exposes `isAuthenticated`/`isGlobalAdmin`), `use2FA` (TOTP/backup/email flow). Proactive refresh via `plugins/auth-refresh.client.ts` (timer + `visibilitychange`); `utils/jwt.ts` decodes `exp` for scheduling.
 
-**Utility**: `useNotifications` (toast wrapper), `useErrorHandling`, `usePagination` (factory), `useDebounceSearch` (@vueuse/core), `useModal` (Nuxt UI useOverlay, returns Promise<boolean>), `useChartTheme`, `useSmartBack(parentRoute)` (smart back nav — `router.back()` if in-app history exists, else `navigateTo(parentRoute, { replace: true })`; powers `UiCardHeader`'s `backTo` prop and page-level cancel handlers).
+**Utility**: `useNotifications` (toast wrapper), `useErrorHandling`, `useFailureMessage` (error → words for people), `usePagination` (factory), `useDebounceSearch` (@vueuse/core), `useModal` (Nuxt UI useOverlay, returns Promise<boolean>), `useChartTheme`, `useSmartBack(parentRoute)` (smart back nav — `router.back()` if in-app history exists, else `navigateTo(parentRoute, { replace: true })`; powers `UiCardHeader`'s `backTo` prop and page-level cancel handlers).
 
 ## Component Conventions
 
@@ -210,6 +210,8 @@ MCP servers are available for up-to-date Nuxt and Nuxt UI docs:
 - **Use `useApi()`** for all API calls — never call `$fetch` directly
 - **Use `useModal()`** for confirmation dialogs — don't create ad-hoc modals
 - **Run `pnpm lint:fix`** before considering any frontend task done
+- **Failure texts** — never show `error.message`: it is technical (method, URL, status). Use `failureMessage(error, refusedText)` from `useFailureMessage`, which has the texts for no connection, too many attempts and server errors; the caller supplies the one for a refused request. Show `backendMessage(error)` only where the backend's text is localized (imports are not). Call a link invalid only when `apiFailure(error)` is `'refused'`. In tests, build errors with `~/tests/apiFailures`.
+- **Signed-out pages** — `layout: 'auth'` also means that the page stays open when the session ends (`auth.client.ts`), so it must work without a user.
 - **Error handling in event handlers** — resource composables already catch errors and show a toast. Event handlers that call composable methods should use `catch { // Error shown via toast }`, not `console.error` (redundant double-handling). See `NormalMembersList.vue` `confirmRoleChange` as the reference pattern.
 - **Name fallbacks in modal copy** — when interpolating a user's name into confirmation modal text, use `user.firstName || user.fullName || ''` to avoid rendering `undefined` when `firstName` is empty. See `NormalMembersList.vue` as the reference pattern.
 - **Self-action gating** — prefer `v-if` to hide action controls for the current user's own row/card rather than `:disabled`. Hiding is cleaner (no ghost button) and avoids over-disabling unrelated actions in the same dropdown. See `NormalMembersList.vue` as the reference pattern.

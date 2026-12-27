@@ -444,6 +444,29 @@ public class InvitationsTests : IntegrationTest
     }
 
     [Fact]
+    public async Task AcceptInvitation_AccountCreatedMeanwhile_TellsThemToLogIn()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var adminClient = await CreateAuthenticatedClientAsync();
+        var group = await adminClient.CreateGroupAsync();
+        await adminClient.PostAsJsonAsync(
+            $"/api/v1/groups/{group.Id}/invitations", new { email = "existing@localhost" }, ct);
+        var token = await NotificationTestExtensions
+            .ExtractTokenFromFirstNotificationAsync(Factory.Services, "existing@localhost");
+        await TestDbSeeder.SeedUserAsync(Factory.Services, "existing@localhost");
+
+        var response = await Client.PostAsJsonAsync("/api/v1/invitations/accept", new
+        {
+            token, firstName = "Ex", lastName = "Isting",
+            password = "StrongPass1!", confirmPassword = "StrongPass1!",
+        }, ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<ApiResponseDto<object>>(ct);
+        Assert.Equal("An account with this email already exists. Please log in.", body!.Error!.Message);
+    }
+
+    [Fact]
     public async Task AcceptInvitation_GarbageToken_Returns400()
     {
         var ct = TestContext.Current.CancellationToken;

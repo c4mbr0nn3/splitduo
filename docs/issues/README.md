@@ -13,7 +13,6 @@ Bugs and follow-ups found during the UI overhaul (`feat/ui-overhaul`, December 2
 | [16](16-email-change-discards-edits.md) | Changing a user's email discards unsaved edits | frontend | Low | reproduced |
 | [18](18-group-change-keeps-split-and-payer.md) | Changing group in a new expense keeps the old split and payer | frontend | Medium | reproduced in a test |
 | [19](19-percentage-before-amount-starts-at-zero.md) | Switching to percentages before typing an amount gives 0% | frontend | Low | reproduced in a test |
-| [20](20-sign-in-and-email-link-messages.md) | Wrong or missing messages when signing in or using an email link | frontend + backend | Medium | reproduced |
 
 "From code" means nobody has reproduced it yet: do that first.
 

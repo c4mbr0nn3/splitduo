@@ -3,12 +3,13 @@ const { t } = useI18n()
 const route = useRoute()
 const api = useApi()
 const { showSuccess } = useNotifications()
+const { failureMessage } = useFailureMessage()
 
 const email = ref(typeof route.query.email === 'string' ? route.query.email : '')
 const token = ref(typeof route.query.token === 'string' ? route.query.token : '')
 
-const isValidating = ref(true)
-const isTokenValid = ref(false)
+const linkState = ref<'checking' | 'valid' | 'invalid' | 'incomplete' | 'notChecked'>('checking')
+const linkProblem = ref('')
 const isResetting = ref(false)
 const resetSuccess = ref(false)
 const formError = ref('')
@@ -51,35 +52,39 @@ const isPasswordFormValid = computed(() => {
 })
 
 const pageTitle = computed(() => {
-  if (isValidating.value) return t('auth.resetYourPassword')
-  if (!isTokenValid.value) return t('auth.invalidOrExpiredLink')
+  if (linkState.value === 'invalid') return t('auth.invalidOrExpiredLink')
+  if (linkState.value === 'incomplete') return t('auth.linkIncomplete')
+  if (linkState.value === 'notChecked') return t('auth.linkNotChecked')
   if (resetSuccess.value) return t('auth.passwordResetSuccessful')
   return t('auth.resetYourPassword')
 })
 
-const showsForm = computed(() => !isValidating.value && isTokenValid.value && !resetSuccess.value)
+const showsForm = computed(() => linkState.value === 'valid' && !resetSuccess.value)
 
 const validateToken = async () => {
   if (!email.value || !token.value) {
-    isValidating.value = false
-    isTokenValid.value = false
+    linkState.value = 'incomplete'
+    linkProblem.value = t('auth.linkIncompleteHelp')
     return
   }
 
+  linkState.value = 'checking'
   try {
     await api.get('/auth/validate-reset-token', {
       email: email.value,
       token: token.value,
     })
+    linkState.value = 'valid'
+  }
+  catch (error: unknown) {
+    linkState.value = apiFailure(error) === 'refused' ? 'invalid' : 'notChecked'
+    linkProblem.value = failureMessage(error, '')
+  }
+}
 
-    isTokenValid.value = true
-  }
-  catch {
-    isTokenValid.value = false
-  }
-  finally {
-    isValidating.value = false
-  }
+const retryLinkCheck = async () => {
+  await validateToken()
+  await restoreLostFocus()
 }
 
 const handlePasswordReset = async () => {
@@ -104,8 +109,10 @@ const handlePasswordReset = async () => {
       navigateTo('/')
     }, 2000)
   }
-  catch {
-    formError.value = t('auth.failedToResetPassword')
+  catch (error: unknown) {
+    // The backend explains only one refusal here: the link expired while the form was open
+    if (apiFailure(error) === 'refused' && backendMessage(error)) linkState.value = 'invalid'
+    else formError.value = failureMessage(error, t('auth.failedToResetPassword'))
   }
   finally {
     isResetting.value = false
@@ -133,7 +140,7 @@ definePageMeta({
   >
     <!-- Validating Token -->
     <div
-      v-if="isValidating"
+      v-if="linkState === 'checking'"
       class="space-y-5"
     >
       <p
@@ -146,9 +153,16 @@ definePageMeta({
       <USkeleton class="h-11 w-full rounded-xl" />
     </div>
 
+    <AuthLinkProblem
+      v-else-if="linkState === 'incomplete' || linkState === 'notChecked'"
+      :message="linkProblem"
+      :retryable="linkState === 'notChecked'"
+      @retry="retryLinkCheck"
+    />
+
     <!-- Invalid Token -->
     <div
-      v-else-if="!isTokenValid"
+      v-else-if="linkState === 'invalid'"
       class="space-y-5"
     >
       <div

@@ -4,6 +4,7 @@ export default function useInvitations() {
   const api = useApi()
   const { t } = useI18n()
   const { showError, showSuccess } = useNotifications()
+  const { failureMessage } = useFailureMessage()
 
   const invitations = ref<Invitation[]>([])
   const pendingUsers = ref<PendingUser[]>([])
@@ -101,6 +102,11 @@ export default function useInvitations() {
     }
   }
 
+  // Only a valid invitation token gets this far, so here the backend may say that the
+  // invited address already has an account
+  const acceptFailureMessage = (error: unknown): string =>
+    failureMessage(error, backendMessage(error) ?? t('toasts.invitations.accountCreateFailed'))
+
   const acceptInvitation = async (data: AcceptInvitationRequest) => {
     isLoading.value = true
     try {
@@ -111,11 +117,7 @@ export default function useInvitations() {
       }
     }
     catch (error: unknown) {
-      const errData = error && typeof error === 'object' && 'data' in error
-        ? (error as { data?: { error?: { message?: string } } }).data?.error?.message
-        : undefined
-      const message = errData || (t('toasts.invitations.accountCreateFailed') as string) || ''
-      showError(message)
+      showError(acceptFailureMessage(error))
       throw error
     }
     finally {
@@ -151,6 +153,7 @@ export default function useInvitations() {
     revokeInvitation,
     validateInvitationToken,
     acceptInvitation,
+    acceptFailureMessage,
     fetchPendingInvitations,
   }
 }

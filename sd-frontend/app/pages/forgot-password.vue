@@ -2,9 +2,11 @@
 const { t } = useI18n()
 const api = useApi()
 const { showSuccess } = useNotifications()
+const { failureMessage } = useFailureMessage()
 
 const isSubmitting = ref(false)
 const emailSent = ref(false)
+const formError = ref('')
 
 const form = ref({
   email: '',
@@ -24,6 +26,7 @@ const handleSubmit = async () => {
   if (!isFormValid.value || isSubmitting.value) return
 
   isSubmitting.value = true
+  formError.value = ''
 
   try {
     await api.post('/auth/forgot-password', {
@@ -31,13 +34,12 @@ const handleSubmit = async () => {
     })
 
     emailSent.value = true
-    showSuccess(t('auth.resetInstructionsSentToEmail'))
-  }
-  catch {
-    // Backend returns success even if email doesn't exist (security)
-    // So we show success regardless
-    emailSent.value = true
+    // The backend answers the same whether or not the address has an account, so no text
+    // here may say that an email was sent
     showSuccess(t('auth.resetInstructionsSentGeneric'))
+  }
+  catch (error: unknown) {
+    formError.value = failureMessage(error, t('auth.validEmailRequired'))
   }
   finally {
     isSubmitting.value = false
@@ -65,6 +67,15 @@ definePageMeta({
     :title="emailSent ? $t('auth.checkYourEmail') : $t('auth.forgotPasswordTitle')"
     :subtitle="emailSent ? null : $t('auth.forgotPasswordSubtitle')"
   >
+    <UAlert
+      v-if="formError"
+      role="alert"
+      color="error"
+      variant="soft"
+      icon="i-lucide-circle-alert"
+      :title="formError"
+      class="mb-5"
+    />
     <UForm
       v-if="!emailSent"
       :state="form"

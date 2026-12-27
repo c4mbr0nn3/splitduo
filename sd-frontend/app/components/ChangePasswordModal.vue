@@ -15,9 +15,11 @@ const isOpen = computed({
 })
 
 const { showSuccess, showError } = useNotifications()
+const { failureMessage } = useFailureMessage()
 const api = useApi()
 
 const isChangingPassword = ref(false)
+const formError = ref('')
 const currentPasswordInput = useTemplateRef('currentPasswordInput')
 
 const passwordForm = ref({
@@ -60,6 +62,7 @@ const isPasswordFormValid = computed(() => {
 })
 
 const resetForm = () => {
+  formError.value = ''
   passwordForm.value = {
     currentPassword: '',
     newPassword: '',
@@ -78,6 +81,7 @@ const handlePasswordChange = async () => {
   if (!isPasswordFormValid.value || isChangingPassword.value) return
 
   isChangingPassword.value = true
+  formError.value = ''
 
   try {
     await api.put('/users/me/password', {
@@ -99,10 +103,8 @@ const handlePasswordChange = async () => {
     }, 1500)
   }
   catch (error: unknown) {
-    const err = error as Record<string, unknown> | undefined
-    const errorMessage = (err?.data as Record<string, unknown> | undefined)?.['error'] as Record<string, unknown> | undefined
-    const message = errorMessage?.message as string | undefined
-    showError(message || (err?.message as string) || t('changePassword.failedMessage'))
+    formError.value = failureMessage(error, backendMessage(error) ?? t('changePassword.failedMessage'))
+    showError(formError.value)
     // The fields are disabled while the request runs, so they can only take focus afterwards
     isChangingPassword.value = false
     await nextTick()
@@ -124,6 +126,15 @@ const handlePasswordChange = async () => {
     @update:open="(value) => { if (!value) closePasswordModal() }"
   >
     <template #body>
+      <!-- Not a live region: the toast shown with it is already announced -->
+      <UAlert
+        v-if="formError"
+        color="error"
+        variant="soft"
+        icon="i-lucide-circle-alert"
+        :title="formError"
+        class="mb-5"
+      />
       <UForm
         :state="passwordForm"
         class="w-full space-y-5"

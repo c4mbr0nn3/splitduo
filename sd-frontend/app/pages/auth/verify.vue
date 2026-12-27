@@ -57,7 +57,12 @@
       </template>
 
       <template #backup>
-        <div class="space-y-5 pt-4">
+        <!-- A form, so that Enter submits the code -->
+        <UForm
+          :state="{ backupCode }"
+          class="space-y-5 pt-4"
+          @submit="verify('backup', backupCode)"
+        >
           <UFormField
             :label="$t('auth.backupCode')"
             :help="$t('auth.enterBackupCode')"
@@ -66,19 +71,20 @@
               ref="backupInput"
               v-model="backupCode"
               :placeholder="$t('auth.backupCodePlaceholder')"
+              autocomplete="one-time-code"
               class="w-full"
               :disabled="isLoading"
             />
           </UFormField>
           <UButton
+            type="submit"
             size="lg"
             block
             :label="$t('auth.verify')"
             :loading="isLoading"
-            :disabled="!backupCode"
-            @click="verify('backup', backupCode)"
+            :disabled="!backupCode || isLoading"
           />
-        </div>
+        </UForm>
       </template>
     </UTabs>
 
@@ -106,6 +112,7 @@ definePageMeta({
 const { pendingChallengeToken, completeTwoFactorLogin } = useAuth()
 const api = useApi()
 const { showSuccess } = useNotifications()
+const { failureMessage } = useFailureMessage()
 
 // Guard: must have a pending challenge token
 onMounted(() => {
@@ -160,21 +167,13 @@ const verify = async (codeType: string, code: string) => {
     }
   }
   catch (error: unknown) {
-    formError.value = describeFailure(error)
+    formError.value = failureMessage(error, t('auth.codeNotAccepted'))
     resetCode(codeType)
   }
   finally {
     isLoading.value = false
     if (formError.value) await focusCodeField(codeType)
   }
-}
-
-// The error's own message is technical (method, URL, status), so the status picks the words
-const describeFailure = (error: unknown): string => {
-  const status = typeof error === 'object' && error !== null && 'statusCode' in error ? error.statusCode : undefined
-  if (status === 429) return t('auth.tooManyAttempts')
-  if (status === 400 || status === 401) return t('auth.codeNotAccepted')
-  return t('auth.verificationFailed')
 }
 
 // The fields are disabled while the code is checked, which drops focus; the next step is to type again

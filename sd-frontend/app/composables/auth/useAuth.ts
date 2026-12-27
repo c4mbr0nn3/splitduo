@@ -3,7 +3,8 @@ import type { User, AuthResponse, LoginRequest } from '~/types/domain'
 export interface LoginResult {
   success: boolean
   requiresTwoFactor: boolean
-  error?: string
+  /** Why it failed. Pass it to `useFailureMessage`; its own message is technical. */
+  error?: unknown
 }
 
 const pendingChallengeToken = ref<string | null>(null)
@@ -41,14 +42,10 @@ export default function useAuth() {
         return { success: true, requiresTwoFactor: false }
       }
 
-      return { success: false, requiresTwoFactor: false, error: response.error?.message ?? undefined }
+      return { success: false, requiresTwoFactor: false, error: response.error }
     }
     catch (error: unknown) {
-      return {
-        success: false,
-        requiresTwoFactor: false,
-        error: error instanceof Error ? error.message : 'Login failed',
-      }
+      return { success: false, requiresTwoFactor: false, error }
     }
     finally {
       isLoading.value = false

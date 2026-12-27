@@ -167,7 +167,7 @@
               variant="soft"
               icon="i-lucide-circle-alert"
               :title="$t('imports.analysisFailed.title')"
-              :description="$t('imports.analysisFailed.description')"
+              :description="analysisError"
             />
           </div>
         </UCard>
@@ -234,6 +234,7 @@ const { currentGroup, fetchGroup } = useGroups()
 const importExport = useImportExport(groupId)
 const { analyzeFile, importWithMapping, fetchImports, isAnalyzing, isImporting, clearAnalysis } = importExport
 const { showError } = useNotifications()
+const { failureMessage } = useFailureMessage()
 const { goBack: leaveImport } = useSmartBack(`/groups/${groupId}/imports`)
 
 // Unwrap readonly refs for template binding (readonly arrays can't bind to mutable props)
@@ -342,6 +343,17 @@ watch(selectedFile, (newFile) => {
   }
 }, { immediate: true })
 
+const describeAnalysisFailure = (error: unknown): string => {
+  const { statusCode } = error as Partial<RequestError>
+  const checkFile = t('imports.analysisFailed.description')
+
+  // The backend's texts are localized only for an archived group and a file imported before
+  if (statusCode === 403 || statusCode === 409) return backendMessage(error) ?? t('failures.unexpected')
+  // It answers 500 for a file it cannot read
+  if (statusCode === 500 && apiFailure(error) !== 'noConnection') return checkFile
+  return failureMessage(error, checkFile)
+}
+
 const onAnalyze = async () => {
   if (!canAnalyze.value) return
 
@@ -358,7 +370,7 @@ const onAnalyze = async () => {
   }
   catch (error: unknown) {
     console.error('Analysis failed:', error)
-    analysisError.value = error instanceof Error ? error.message : String(error)
+    analysisError.value = describeAnalysisFailure(error)
     // The button was disabled while the file was sent, which drops its focus
     await restoreLostFocus()
   }

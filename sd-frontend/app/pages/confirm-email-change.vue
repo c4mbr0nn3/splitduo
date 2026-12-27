@@ -3,31 +3,39 @@ const { t } = useI18n()
 const route = useRoute()
 const { confirmEmailChange } = useUsers()
 const { clearSession } = useAuth()
+const { failureMessage } = useFailureMessage()
 
 const token = computed(() =>
   typeof route.query.token === 'string' ? route.query.token : '',
 )
 
-const state = ref<'idle' | 'loading' | 'done' | 'error'>('idle')
+const state = ref<'idle' | 'loading' | 'done' | 'invalid' | 'incomplete'>(token.value ? 'idle' : 'incomplete')
+const formError = ref('')
+
+const finalMessage = computed(() => {
+  if (state.value === 'done') return t('confirmEmailChange.success')
+  if (state.value === 'invalid') return t('confirmEmailChange.error')
+  if (state.value === 'incomplete') return t('auth.linkIncompleteHelp')
+  return ''
+})
 
 async function confirm() {
-  if (!token.value) {
-    state.value = 'error'
-    return
-  }
-
+  formError.value = ''
   state.value = 'loading'
 
   try {
     await confirmEmailChange(token.value)
     // The refresh token was revoked server-side; clear the local session too
     // so the old address does not linger in the UI until the next API call.
-    // Do not call logout(): it navigates home and would hide the success copy.
+    // Do not call logout(): it navigates home and would hide the success copy. The auth
+    // plugin leaves pages with the signed-out layout alone, so this one stays.
     clearSession()
     state.value = 'done'
   }
-  catch {
-    state.value = 'error'
+  catch (error: unknown) {
+    const refused = apiFailure(error) === 'refused'
+    state.value = refused ? 'invalid' : 'idle'
+    if (!refused) formError.value = failureMessage(error, '')
   }
   void restoreLostFocus()
 }
@@ -47,15 +55,24 @@ definePageMeta({
     :title="$t('confirmEmailChange.title')"
     :subtitle="state === 'idle' || state === 'loading' ? $t('confirmEmailChange.description') : null"
   >
+    <UAlert
+      v-if="formError"
+      role="alert"
+      color="error"
+      variant="soft"
+      icon="i-lucide-circle-alert"
+      :title="formError"
+      class="mb-5"
+    />
     <div
-      v-if="state === 'done' || state === 'error'"
+      v-if="finalMessage"
       class="space-y-5"
     >
       <p
         role="alert"
         class="text-highlighted"
       >
-        {{ state === 'done' ? $t('confirmEmailChange.success') : $t('confirmEmailChange.error') }}
+        {{ finalMessage }}
       </p>
       <UButton
         to="/"
@@ -74,7 +91,6 @@ definePageMeta({
       block
       :label="$t('confirmEmailChange.confirm')"
       :loading="state === 'loading'"
-      :disabled="!token"
       @click="confirm"
     />
   </AuthPage>

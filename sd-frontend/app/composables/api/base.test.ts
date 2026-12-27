@@ -251,6 +251,44 @@ describe('useApi', () => {
     })
   })
 
+  describe('failures', () => {
+    const refusal = { success: false, error: { code: 'BAD_REQUEST', message: 'This link has expired.' } }
+
+    it('keeps the response body, so callers can show what the backend said', async () => {
+      fetchRawMock.raw.mockRejectedValueOnce({ status: 400, message: '[POST] "/x": 400', data: refusal })
+
+      await expect(useApi().post('/x')).rejects.toMatchObject({ statusCode: 400, data: refusal, noConnection: false })
+    })
+
+    it('keeps the response body when the retry after a refresh fails', async () => {
+      fetchRawMock.raw
+        .mockRejectedValueOnce(unauthorizedError)
+        .mockRejectedValueOnce({ status: 400, message: '[PUT] "/x": 400', data: refusal })
+
+      await expect(useApi().put('/x')).rejects.toMatchObject({ statusCode: 400, data: refusal })
+    })
+
+    it('marks a request that got no answer', async () => {
+      fetchRawMock.raw.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+      await expect(useApi().get('/x')).rejects.toMatchObject({ statusCode: 500, noConnection: true })
+    })
+
+    it('marks a retry that got no answer', async () => {
+      fetchRawMock.raw
+        .mockRejectedValueOnce(unauthorizedError)
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+      await expect(useApi().get('/x')).rejects.toMatchObject({ noConnection: true })
+    })
+
+    it('reports 429 with its empty body as an answer', async () => {
+      fetchRawMock.raw.mockRejectedValueOnce({ status: 429, message: '[POST] "/x": 429', data: undefined })
+
+      await expect(useApi().post('/x')).rejects.toMatchObject({ statusCode: 429, data: undefined, noConnection: false })
+    })
+  })
+
   describe('getBlob', () => {
     it('returns { blob, headers } from the raw response', async () => {
       const headers = new Headers({ 'content-disposition': 'attachment; filename="export.csv"' })

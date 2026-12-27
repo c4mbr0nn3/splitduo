@@ -12,9 +12,11 @@ export default defineNuxtPlugin({
       if (u) syncFromUser(u)
     }, { immediate: true })
 
-    // Redirect to / when user becomes null mid-session (e.g. failed token refresh)
+    // Redirect to / when user becomes null mid-session (e.g. failed token refresh).
+    // Pages with the 'auth' layout work signed out: leaving them would hide the result of
+    // an email link, or the form behind it, before people can read it.
     watch(user, (val) => {
-      if (!val && useRoute().path !== '/') {
+      if (!val && useRoute().meta.layout !== 'auth') {
         navigateTo('/')
       }
     })

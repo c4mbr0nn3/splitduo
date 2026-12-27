@@ -23,9 +23,13 @@
     "unknown": "Unknown",
     "actions": "Actions"
   },
+  "failures": {
+    "noConnection": "We couldn't reach SplitDuo. Check your connection and try again.",
+    "tooManyAttempts": "Too many attempts. Wait up to 15 minutes, then try again.",
+    "unexpected": "Something went wrong. Try again in a moment."
+  },
   "auth": {
-    "loginFailedHelp": "Login failed. Check your email and password and try again. After several attempts, wait a while first.",
-    "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
+    "loginFailedHelp": "Login failed. Check your email and password and try again. After several attempts, wait 15 minutes or reset your password.",
     "codeNotAccepted": "That code wasn't accepted. Try again, or go back and log in again.",
     "invitationOtherAccount": "You're signed in as {current}. This invitation is for {invited} and creates a separate account.",
     "login": "Login",
@@ -39,7 +43,6 @@
     "fillAllFields": "Please fill in all fields",
     "loginSuccessful": "Login successful! Redirecting...",
     "loginFailed": "Login failed",
-    "unexpectedError": "An unexpected error occurred",
     "resetPassword": "Reset Password",
     "resetYourPassword": "Reset Your Password",
     "createNewPassword": "Create a new password for your account",
@@ -59,13 +62,16 @@
     "passwordUpdated": "Your password has been updated successfully.",
     "redirectingToLogin": "Redirecting to login...",
     "invalidOrExpiredLink": "Invalid or Expired Link",
+    "linkNotChecked": "Couldn't Check the Link",
+    "linkIncomplete": "Incomplete Link",
+    "linkIncompleteHelp": "Part of this link is missing. Open it again from the email, or copy the whole address.",
     "resetLinkExpired": "This password reset link is invalid or has expired.",
     "resetLinkExpiry": "Reset links expire after 1 hour for security.",
     "requestNewLink": "Request New Link",
     "backToLogin": "Back to Login",
     "sendResetLink": "Send Reset Link",
     "checkYourEmail": "Check Your Email",
-    "resetInstructionsSent": "We've sent password reset instructions to {email}",
+    "resetInstructionsSent": "If {email} is registered, you will receive password reset instructions.",
     "linkExpiresIn1Hour": "The link will expire in 1 hour.",
     "tryAnotherEmail": "Try Another Email",
     "validatingResetToken": "Validating reset token...",
@@ -74,8 +80,7 @@
     "emailAddress": "Email Address",
     "validEmailRequired": "Please enter a valid email address",
     "resetInstructionsSentGeneric": "If your email is registered, you will receive password reset instructions.",
-    "resetInstructionsSentToEmail": "Password reset instructions have been sent to your email.",
-    "failedToResetPassword": "Failed to reset password",
+    "failedToResetPassword": "We couldn't save the new password. Check it and try again.",
     "validatingInvitation": "Validating invitation...",
     "invalidOrExpiredInvitation": "Invalid or Expired Invitation",
     "invitationLinkExpired": "This invitation link is invalid or has expired.",
@@ -84,6 +89,8 @@
     "createAccount": "Create Account",
     "accountCreated": "Account Created!",
     "accountCreatedSuccess": "Your account has been created successfully.",
+    "accountCreatedOtherAccount": "You're still signed in as {current}. To use the new account, log out and log in as {invited}.",
+    "logOutAndLogIn": "Log out and go to login",
     "alreadyHaveAccount": "Already have an account? Log in",
     "createYourAccount": "Create Your Account",
     "joinGroupOnSplitDuo": "Join {groupName} on SplitDuo",
@@ -799,7 +806,7 @@
     "cancel": "Cancel",
     "changePassword": "Change Password",
     "successMessage": "Password changed successfully. All sessions have been logged out for security.",
-    "failedMessage": "Failed to change password"
+    "failedMessage": "We couldn't change the password. Check the fields and try again."
   },
   "toasts": {
     "titles": {
@@ -928,7 +935,7 @@
       "revoked": "Invitation revoked",
       "revokeFailed": "Failed to revoke invitation",
       "accountCreated": "Account created successfully",
-      "accountCreateFailed": "Failed to create account",
+      "accountCreateFailed": "We couldn't create the account. Check the details and try again.",
       "pendingLoadFailed": "Failed to load pending invitations"
     },
     "balances": {

@@ -3,17 +3,21 @@ import type { ValidateInvitationResponse } from '~/types/domain'
 
 const { t, locale } = useI18n()
 const route = useRoute()
-const { validateInvitationToken, acceptInvitation } = useInvitations()
-const { user } = useAuth()
+const { validateInvitationToken, acceptInvitation, acceptFailureMessage } = useInvitations()
+const { user, logout } = useAuth()
+const { failureMessage } = useFailureMessage()
 
 const token = ref(typeof route.query.token === 'string' ? route.query.token : '')
 
-const isValidating = ref(true)
-const isTokenValid = ref(false)
+const linkState = ref<'checking' | 'valid' | 'invalid' | 'incomplete' | 'notChecked'>('checking')
+const linkProblem = ref('')
 const invitationData = ref<ValidateInvitationResponse | null>(null)
 const isSubmitting = ref(false)
 const acceptSuccess = ref(false)
 const formError = ref('')
+// Someone signed in to another account has to leave it first, for example because the invited account exists
+const canSwitchAccount = ref(false)
+const isLoggingOut = ref(false)
 
 const form = ref({
   firstName: '',
@@ -79,34 +83,39 @@ const isFormValid = computed(() => {
 })
 
 const pageTitle = computed(() => {
-  if (isValidating.value) return t('auth.createYourAccount')
-  if (!isTokenValid.value) return t('auth.invalidOrExpiredInvitation')
+  if (linkState.value === 'invalid') return t('auth.invalidOrExpiredInvitation')
+  if (linkState.value === 'incomplete') return t('auth.linkIncomplete')
+  if (linkState.value === 'notChecked') return t('auth.linkNotChecked')
   if (acceptSuccess.value) return t('auth.accountCreated')
   return invitationData.value
     ? t('auth.joinGroupOnSplitDuo', { groupName: invitationData.value.groupName })
     : t('auth.createYourAccount')
 })
 
-const showsForm = computed(() => !isValidating.value && isTokenValid.value && !acceptSuccess.value)
+const showsForm = computed(() => linkState.value === 'valid' && !acceptSuccess.value)
 
 const validateToken = async () => {
   if (!token.value) {
-    isValidating.value = false
-    isTokenValid.value = false
+    linkState.value = 'incomplete'
+    linkProblem.value = t('auth.linkIncompleteHelp')
     return
   }
 
+  linkState.value = 'checking'
   try {
     const data = await validateInvitationToken(token.value)
     invitationData.value = data ?? null
-    isTokenValid.value = true
+    linkState.value = 'valid'
   }
-  catch {
-    isTokenValid.value = false
+  catch (error: unknown) {
+    linkState.value = apiFailure(error) === 'refused' ? 'invalid' : 'notChecked'
+    linkProblem.value = failureMessage(error, '')
   }
-  finally {
-    isValidating.value = false
-  }
+}
+
+const retryLinkCheck = async () => {
+  await validateToken()
+  await restoreLostFocus()
 }
 
 const handleSubmit = async () => {
@@ -114,6 +123,7 @@ const handleSubmit = async () => {
 
   isSubmitting.value = true
   formError.value = ''
+  canSwitchAccount.value = false
 
   try {
     await acceptInvitation({
@@ -132,17 +142,29 @@ const handleSubmit = async () => {
 
     acceptSuccess.value = true
 
-    setTimeout(() => {
-      navigateTo('/')
-    }, 2000)
+    // Someone signed in to another account would land on its dashboard, so they get a
+    // button instead: logging them out has to be their choice
+    if (!user.value) {
+      setTimeout(() => {
+        navigateTo('/')
+      }, 2000)
+    }
   }
-  catch {
-    formError.value = t('toasts.invitations.accountCreateFailed')
+  catch (error: unknown) {
+    formError.value = acceptFailureMessage(error)
+    // Without a message of its own the backend refused the form, which another account would not change
+    const inOtherAccount = !!user.value && user.value.email !== invitationData.value?.email
+    canSwitchAccount.value = inOtherAccount && apiFailure(error) === 'refused' && !!backendMessage(error)
   }
   finally {
     isSubmitting.value = false
     void restoreLostFocus()
   }
+}
+
+const switchAccount = async () => {
+  isLoggingOut.value = true
+  await logout()
 }
 
 onMounted(() => {
@@ -165,7 +187,7 @@ definePageMeta({
   >
     <!-- Validating Token -->
     <div
-      v-if="isValidating"
+      v-if="linkState === 'checking'"
       class="space-y-5"
     >
       <p
@@ -181,9 +203,16 @@ definePageMeta({
       />
     </div>
 
+    <AuthLinkProblem
+      v-else-if="linkState === 'incomplete' || linkState === 'notChecked'"
+      :message="linkProblem"
+      :retryable="linkState === 'notChecked'"
+      @retry="retryLinkCheck"
+    />
+
     <!-- Invalid Token -->
     <div
-      v-else-if="!isTokenValid"
+      v-else-if="linkState === 'invalid'"
       role="alert"
       class="space-y-2"
     >
@@ -198,19 +227,29 @@ definePageMeta({
     <!-- Success -->
     <div
       v-else-if="acceptSuccess"
-      role="alert"
-      class="space-y-2"
+      class="space-y-5"
     >
-      <p class="text-highlighted">
-        {{ $t('auth.accountCreatedSuccess') }}
-      </p>
-      <!-- Someone still signed in to another account lands on its dashboard instead -->
-      <p
-        v-if="!user"
-        class="text-sm text-muted"
+      <div
+        role="alert"
+        class="space-y-2"
       >
-        {{ $t('auth.redirectingToLogin') }}
-      </p>
+        <p class="text-highlighted">
+          {{ $t('auth.accountCreatedSuccess') }}
+        </p>
+        <p class="wrap-anywhere text-sm text-muted">
+          {{ user
+            ? $t('auth.accountCreatedOtherAccount', { current: user.email, invited: invitationData?.email ?? '' })
+            : $t('auth.redirectingToLogin') }}
+        </p>
+      </div>
+      <UButton
+        v-if="user"
+        size="lg"
+        block
+        :label="$t('auth.logOutAndLogIn')"
+        :loading="isLoggingOut"
+        @click="switchAccount"
+      />
     </div>
 
     <!-- Registration Form -->
@@ -232,6 +271,16 @@ definePageMeta({
         icon="i-lucide-circle-alert"
         :title="formError"
         class="mb-5"
+      />
+      <UButton
+        v-if="canSwitchAccount"
+        color="neutral"
+        variant="soft"
+        block
+        class="mb-5"
+        :label="$t('auth.logOutAndLogIn')"
+        :loading="isLoggingOut"
+        @click="switchAccount"
       />
       <UForm
         :state="form"

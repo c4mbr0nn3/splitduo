@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import useInvitations from './useInvitations'
 import { apiMock } from '~/composables/api/base.mock'
+import { refused } from '~/tests/apiFailures'
 import type { Invitation, PendingUser, SendInvitationResponse, ValidateInvitationResponse } from '~/types/domain'
 
 // --- Hoisted mocks (referenced by the vi.mock factories below) ---
@@ -232,7 +233,7 @@ describe('useInvitations', () => {
     })
 
     it('shows the extracted backend message and re-throws when the API returns a structured error', async () => {
-      const error = structuredError('Token expired')
+      const error = refused('Token expired')
       apiMock.post.mockRejectedValue(error)
       const inv = useInvitations()
 
@@ -248,7 +249,7 @@ describe('useInvitations', () => {
 
       await expect(inv.acceptInvitation(acceptRequest)).rejects.toThrow('Network down')
 
-      expect(notificationsMock.showError).toHaveBeenCalledWith('toasts.invitations.accountCreateFailed')
+      expect(notificationsMock.showError).toHaveBeenCalledWith('failures.unexpected')
       expect(inv.isLoading.value).toBe(false)
     })
   })
