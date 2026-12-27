@@ -1362,4 +1362,33 @@ public class RecurringExpensesTests : IntegrationTest
             p0.AddDays(21).ToString("yyyy-MM-dd"),
         }, dto.SkippedPeriodDates);
     }
+
+    [Fact]
+    public async Task GetTemplates_SeveralPausedThenResumedTemplates_ReturnsAll()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var client = await CreateAuthenticatedClientAsync();
+        var group = await client.CreateGroupAsync();
+        var admin = await client.GetCurrentUserAsync();
+        var splits = new[] { new { userId = admin.Id, splitAmount = 100m } };
+        var first = await CreateTemplateAsync(client, group.Id, admin.Id, splits);
+        var second = await CreateTemplateAsync(client, group.Id, admin.Id, splits);
+        var listUrl = $"/api/v1/groups/{group.Id}/recurring-expenses?includeInactive=true";
+
+        await PauseTemplateAsync(client, group.Id, first.Id);
+        await PauseTemplateAsync(client, group.Id, second.Id);
+
+        var pausedResponse = await client.GetAsync(listUrl, ct);
+        Assert.Equal(HttpStatusCode.OK, pausedResponse.StatusCode);
+        var paused = await pausedResponse.Content.ReadFromJsonAsync<ApiResponseDto<List<RecurringExpenseTemplateDto>>>(ct);
+        Assert.Equal(2, paused!.Data!.Count);
+
+        await ResumeTemplateAsync(client, group.Id, first.Id, "skip");
+        await ResumeTemplateAsync(client, group.Id, second.Id, "skip");
+
+        var resumedResponse = await client.GetAsync(listUrl, ct);
+        Assert.Equal(HttpStatusCode.OK, resumedResponse.StatusCode);
+        var resumed = await resumedResponse.Content.ReadFromJsonAsync<ApiResponseDto<List<RecurringExpenseTemplateDto>>>(ct);
+        Assert.Equal(2, resumed!.Data!.Count);
+    }
 }

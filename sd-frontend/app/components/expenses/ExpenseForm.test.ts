@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { ref, reactive, readonly, nextTick } from 'vue'
 import ExpenseForm from './ExpenseForm.vue'
 import { apiMock } from '~/composables/api/base.mock'
@@ -176,9 +176,9 @@ const mockGroup = { id: 'g1', name: 'Test Group', createdByUserId: 'u1', memberC
 
 // Mount form with members loaded + amount set. Returns wrapper.
 // defineModel state is passed via modelValue prop; interactions via DOM.
-async function mountWithMembers(amount = '100') {
+async function mountWithMembers(amount = '100', model: object = reactive({ groupId: 'g1', amount, splits: [] })) {
   fetchGroupMembersMock.mockResolvedValue(mockMembers)
-  currentGroupRef.value = mockGroup as never
+  currentGroupRef.value ??= mockGroup as never
 
   const wrapper = mount(ExpenseForm, {
     props: {
@@ -187,7 +187,7 @@ async function mountWithMembers(amount = '100') {
       preSelectedGroupId: 'g1',
       // The form edits its model in place, so it needs the deep reactivity
       // that callers provide by binding a ref with v-model.
-      modelValue: reactive({ groupId: 'g1', amount, splits: [] }),
+      modelValue: model,
     },
     global: {
       mocks: { $t: (key: string) => key },
@@ -491,5 +491,102 @@ describe('ExpenseForm — percentage mode', () => {
 
     // The input should show "50", not the stale pre-typing value
     expect((pctInputs[0]!.element as HTMLInputElement).value).toBe('50')
+  })
+})
+
+// ─── Saving a percentage split ──────────────────────────────────────────────
+
+describe('ExpenseForm — saving a percentage split', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    currentGroupRef.value = null
+    fetchGroupsMock.mockResolvedValue(undefined)
+    fetchGroupMock.mockResolvedValue(undefined)
+    aliasesRef.value = []
+  })
+
+  interface Share { splitAmount: number }
+  interface SubmittedPayload { expenseData: { splits?: Share[], aliasSplits?: Share[] } }
+
+  async function mountFilled() {
+    const model = reactive({
+      groupId: 'g1', title: 'Dinner', amount: '100', paidByUserId: 'u1',
+      categoryId: 1, paymentModeId: 1, splits: [], aliasSplits: [],
+    })
+    const wrapper = await mountWithMembers('100', model)
+    await flushPromises()
+    return { wrapper, model }
+  }
+
+  async function submit(wrapper: ReturnType<typeof mount>) {
+    await wrapper.find('form').trigger('submit.prevent')
+    await flushPromises()
+    return wrapper.emitted('submit')?.[0]?.[0] as SubmittedPayload | undefined
+  }
+
+  const totalMillis = (shares: Share[] = []) =>
+    shares.reduce((sum, share) => sum + Math.round(share.splitAmount * 1000), 0)
+
+  async function typeExactAmounts(wrapper: ReturnType<typeof mount>, value: string) {
+    const inputs = wrapper.findAll('input[inputmode="decimal"]')
+      .filter(i => (i.element as HTMLInputElement).placeholder === '')
+    await inputs[0]!.setValue(value)
+    await inputs[0]!.trigger('blur')
+  }
+
+  it('saves after the amount changes, with shares adding up to the new amount', async () => {
+    const { wrapper, model } = await mountFilled()
+    await switchMode(wrapper, 'percentage')
+    model.amount = '150.01'
+    await flushPromises()
+
+    const payload = await submit(wrapper)
+
+    expect(totalMillis(payload?.expenseData.splits)).toBe(150010)
+  })
+
+  it('saves after switching from exact amounts that did not add up', async () => {
+    const { wrapper } = await mountFilled()
+    await typeExactAmounts(wrapper, '1')
+    await switchMode(wrapper, 'percentage')
+
+    const payload = await submit(wrapper)
+
+    expect(totalMillis(payload?.expenseData.splits)).toBe(100000)
+  })
+
+  it('saves a subgroup split after the amount changes', async () => {
+    currentGroupRef.value = { ...mockGroup, useAliases: true, aliasSetupFinalized: true } as never
+    // Aliases arrive after the form is set up, as they do from the API
+    fetchAliasesMock.mockImplementationOnce(async () => {
+      aliasesRef.value = [
+        { id: 'a1', name: 'One', members: [] },
+        { id: 'a2', name: 'Two', members: [] },
+      ] as never
+    })
+    const { wrapper, model } = await mountFilled()
+    await switchMode(wrapper, 'percentage')
+    model.amount = '150.01'
+    await flushPromises()
+
+    const payload = await submit(wrapper)
+
+    expect(payload?.expenseData.aliasSplits).toHaveLength(2)
+    expect(totalMillis(payload?.expenseData.aliasSplits)).toBe(150010)
+  })
+
+  it('refuses percentages that do not add up to 100', async () => {
+    const { wrapper } = await mountFilled()
+    await switchMode(wrapper, 'percentage')
+    await wrapper.findAll('input[placeholder="%"]')[0]!.setValue('10')
+
+    expect(await submit(wrapper)).toBeUndefined()
+  })
+
+  it('refuses exact amounts that do not add up', async () => {
+    const { wrapper } = await mountFilled()
+    await typeExactAmounts(wrapper, '1')
+
+    expect(await submit(wrapper)).toBeUndefined()
   })
 })

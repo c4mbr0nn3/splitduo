@@ -47,6 +47,53 @@ public class AliasesTests : IntegrationTest
 
     #endregion
 
+    #region SubgroupSetup
+
+    private static async Task<List<AliasDto>> ListAliasesAsync(HttpClient client, string groupId)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var body = await client.GetFromJsonAsync<ApiResponseDto<List<AliasDto>>>(
+            $"/api/v1/groups/{groupId}/aliases", ct);
+        return body!.Data!;
+    }
+
+    [Fact]
+    public async Task AssignMember_FromSingletonAliases_AllowsSetupUntilFinalized()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (adminClient, groupId, adminId, user2Id, _) = await SetupAliasGroupWithTwoMembersAsync();
+        var coupleId = await CreateAliasAsync(adminClient, groupId, "Couple");
+
+        foreach (var userId in new[] { adminId, user2Id })
+        {
+            var assigned = await adminClient.PostAsJsonAsync($"/api/v1/aliases/{coupleId}/members", new { userId }, ct);
+            Assert.Equal(HttpStatusCode.OK, assigned.StatusCode);
+        }
+
+        var couple = Assert.Single(await ListAliasesAsync(adminClient, groupId));
+        Assert.Equal(2, couple.Members.Count);
+
+        var finalized = await adminClient.PostAsJsonAsync($"/api/v1/groups/{groupId}/aliases/finalize", new { }, ct);
+        finalized.EnsureSuccessStatusCode();
+        await adminClient.CreateAliasExpenseAsync(groupId, adminId, amount: 100m,
+            aliasSplits: new[] { new { aliasId = coupleId, splitAmount = 100m } });
+
+        // Someone who joins afterwards gets a one-person subgroup they cannot leave
+        var lateEmail = await TestDbSeeder.SeedUserAsync(Factory.Services, "late@localhost", "changeme123", "Late", "User");
+        await adminClient.PostAsJsonAsync($"/api/v1/groups/{groupId}/members", new { userEmail = lateEmail, role = "member" }, ct);
+        var lateClient = await CreateAuthenticatedClientAsync(lateEmail, "changeme123");
+        var late = await lateClient.GetCurrentUserAsync();
+
+        var refused = await adminClient.PostAsJsonAsync($"/api/v1/aliases/{coupleId}/members", new { userId = late.Id }, ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var body = await refused.Content.ReadFromJsonAsync<ApiResponseDto<AliasDto>>(ct);
+        Assert.Equal("People can only leave their one-person subgroup before setup is finalized", body!.Error!.Message);
+        Assert.Equal(2, (await ListAliasesAsync(adminClient, groupId)).Count);
+    }
+
+    #endregion
+
     #region ListAliases
 
     [Fact]

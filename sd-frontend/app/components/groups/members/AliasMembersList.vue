@@ -154,7 +154,7 @@
         </ul>
 
         <UFormField
-          v-if="isGroupAdmin && availableMembers.length"
+          v-if="isGroupAdmin && availableMembers[alias.id]?.length"
           class="border-t border-default px-4 py-4 sm:px-6"
           :label="$t('groups.addMember')"
           :name="`assign-${alias.id}`"
@@ -162,7 +162,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <USelect
               :model-value="selectedAssignee[alias.id]"
-              :items="availableMembers"
+              :items="availableMembers[alias.id]"
               value-key="value"
               label-key="label"
               :placeholder="$t('groups.selectMember')"
@@ -379,7 +379,19 @@ const assignedIds = computed(() => {
 
 const unassignedMembers = computed(() => props.members.filter(m => !assignedIds.value.has(m.id)))
 
-const availableMembers = computed(() => unassignedMembers.value.map(m => ({ value: m.id, label: memberName(m) })))
+// Everyone starts alone in a one-person subgroup, so until setup is finalized those people can be
+// moved too. Afterwards that subgroup may carry expenses, and only unassigned people are offered.
+const availableMembers = computed(() => Object.fromEntries(props.aliases.map((alias: Alias) => {
+  const movableIds = new Set(props.group?.aliasSetupFinalized
+    ? []
+    : props.aliases
+        .filter(other => other.isSingleton && other.id !== alias.id)
+        .flatMap(other => other.members?.map(m => m.id) || []))
+  const options = props.members
+    .filter(m => !assignedIds.value.has(m.id) || movableIds.has(m.id))
+    .map(m => ({ value: m.id, label: memberName(m) }))
+  return [alias.id, options]
+})))
 
 const onAssign = (alias: Alias) => {
   const userId = selectedAssignee[alias.id]

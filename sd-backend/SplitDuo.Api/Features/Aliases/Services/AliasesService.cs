@@ -309,6 +309,25 @@ public class AliasesService(
         if (groupMember == null)
             return Result<AliasDto>.NotFound(loc["UserNotMemberOfGroup"]);
 
+        var leftSingleton = await unitOfWork.Aliases
+            .FirstOrDefaultAsync(a => a.Id == groupMember.AliasId && a.Id != alias.Id &&
+                                      a.IsSingleton == true && a.DeletedAt == null);
+
+        if (leftSingleton != null)
+        {
+            // Once setup is finalized a one-person alias may carry expenses, and leaving it would
+            // strand their balances
+            if (alias.Group.AliasSetupFinalized)
+                return Result<AliasDto>.Conflict(loc["SingletonLockedAfterSetup"]);
+
+            // The mover is excluded by id: the reassignment is not saved yet, so the database still counts them
+            var hasOtherMembers = await unitOfWork.GroupMembers
+                .AnyAsync(gm => gm.AliasId == leftSingleton.Id && gm.Id != groupMember.Id && gm.DeletedAt == null);
+
+            if (!hasOtherMembers)
+                leftSingleton.DeletedAt = timeProvider.GetUtcNow().ToUnixTimeSeconds();
+        }
+
         // Set the member's AliasId to this alias
         groupMember.AliasId = alias.Id;
 

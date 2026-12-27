@@ -289,8 +289,10 @@ public class UsersProfileTests : IntegrationTest
 
         await adminClient.PostAsJsonAsync(
             $"/api/v1/aliases/{aliasId}/members", new { userId = admin.Id }, ct);
+        // A third person completes "Couple", so user2 keeps a one-person alias to split with
+        var (_, partnerId, _) = await SeedSecondMemberAsync(adminClient, group.Id, "partner@localhost");
         await adminClient.PostAsJsonAsync(
-            $"/api/v1/aliases/{aliasId}/members", new { userId = user2.Id }, ct);
+            $"/api/v1/aliases/{aliasId}/members", new { userId = partnerId }, ct);
 
         // Finalize so expenses can be created
         var finalize = await adminClient.PostAsJsonAsync(
