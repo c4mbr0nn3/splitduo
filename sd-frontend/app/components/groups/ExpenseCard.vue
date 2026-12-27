@@ -176,9 +176,10 @@ const categoryName = computed(() => {
 })
 
 // "Other" says nothing about how it was paid, and repeats next to the category "Other"
+const OTHER_PAYMENT_MODE_ID = 1
 const paymentModeName = computed(() => {
-  const name = getPaymentModeName(Number(props.expense.paymentModeId))
-  return name.toLowerCase() === 'other' ? '' : name
+  const paymentModeId = Number(props.expense.paymentModeId)
+  return paymentModeId === OTHER_PAYMENT_MODE_ID ? '' : getPaymentModeName(paymentModeId)
 })
 
 const isSettlement = computed(() => Number(props.expense.expenseTypeId) === 1)
@@ -198,20 +199,21 @@ const formattedDate = computed(() => {
   return formatDateString(props.expense.expenseDate)
 })
 
-const CATEGORY_ICONS: Record<string, string> = {
-  groceries: 'i-lucide-shopping-basket',
-  transportation: 'i-lucide-car',
-  utilities: 'i-lucide-plug',
-  entertainment: 'i-lucide-ticket',
-  health: 'i-lucide-heart-pulse',
-  education: 'i-lucide-graduation-cap',
-  travel: 'i-lucide-plane',
-  shopping: 'i-lucide-shopping-bag',
-  housing: 'i-lucide-house',
-  dining: 'i-lucide-utensils',
+// By category id, because names are translated
+const CATEGORY_ICONS: Record<number, string> = {
+  2: 'i-lucide-shopping-basket', // groceries
+  3: 'i-lucide-car', // transportation
+  4: 'i-lucide-plug', // utilities
+  5: 'i-lucide-ticket', // entertainment
+  6: 'i-lucide-heart-pulse', // health
+  7: 'i-lucide-graduation-cap', // education
+  8: 'i-lucide-plane', // travel
+  9: 'i-lucide-shopping-bag', // shopping
+  10: 'i-lucide-house', // housing
+  11: 'i-lucide-utensils', // dining
 }
 
-const categoryIcon = computed(() => CATEGORY_ICONS[categoryName.value.toLowerCase()] ?? 'i-lucide-tag')
+const categoryIcon = computed(() => CATEGORY_ICONS[Number(props.expense.categoryId)] ?? 'i-lucide-tag')
 
 const payer = computed(() => ({ ...props.expense.paidByUser, id: props.expense.paidByUserId }))
 

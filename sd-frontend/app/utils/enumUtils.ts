@@ -61,7 +61,7 @@ export function createEnum<T extends EnumDefinition>(enumDefinition: T): EnumRes
     // Enum values (e.g., UserRole.BASE_USER)
     ...values,
 
-    // Labels object (e.g., UserRoleLabels[1] = 'User')
+    // Labels object (e.g., UserRole.Labels[1])
     Labels: labels,
 
     // All entries with metadata

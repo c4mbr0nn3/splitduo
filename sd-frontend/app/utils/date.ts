@@ -47,7 +47,8 @@ export function formatDuration(durationMs: number): string {
   const seconds = durationMs / 1000
   if (seconds < 60) {
     // Show up to 1 decimal for sub-minute durations
-    return `${parseFloat(seconds.toFixed(seconds < 10 ? 2 : 1))}s`
+    const { $i18n } = useNuxtApp()
+    return `${seconds.toLocaleString($i18n.locale.value, { maximumFractionDigits: seconds < 10 ? 2 : 1 })}s`
   }
   const mins = Math.floor(seconds / 60)
   const secs = Math.floor(seconds % 60)

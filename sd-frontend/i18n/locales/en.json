@@ -20,6 +20,7 @@
     "selectDate": "Select date",
     "required": "is required",
     "refresh": "Refresh",
+    "unknown": "Unknown",
     "actions": "Actions"
   },
   "auth": {
@@ -801,6 +802,12 @@
     "failedMessage": "Failed to change password"
   },
   "toasts": {
+    "titles": {
+      "success": "Success",
+      "error": "Error",
+      "warning": "Warning",
+      "info": "Info"
+    },
     "errors": {
       "default": "An error occurred",
       "validationError": "{field}: {message}",
@@ -1020,5 +1027,27 @@
     "settled": "Settled up",
     "aliasOwed": "{name} is owed",
     "aliasOwes": "{name} owes"
+  },
+  "categories": {
+    "1": "Other",
+    "2": "Groceries",
+    "3": "Transportation",
+    "4": "Utilities",
+    "5": "Entertainment",
+    "6": "Health",
+    "7": "Education",
+    "8": "Travel",
+    "9": "Shopping",
+    "10": "Housing",
+    "11": "Dining",
+    "12": "Settlement"
+  },
+  "paymentModes": {
+    "1": "Other",
+    "2": "Card",
+    "3": "Cash",
+    "4": "Transfer",
+    "5": "Online Services",
+    "6": "Ticket Restaurant"
   }
 }

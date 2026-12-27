@@ -93,7 +93,10 @@ const emit = defineEmits<{
 // So enlarged text is not cut off on a phone
 const WRAPPING_SELECT = { value: 'overflow-visible text-start whitespace-normal' }
 
-const roleOptions = UserRole.getSelectOptions()
+const { t } = useI18n()
+
+const roleOptions = computed(() =>
+  UserRole.getSelectOptions().map(({ value, label }) => ({ value, label: t(label) })))
 
 const form = ref({ ...props.initialData })
 

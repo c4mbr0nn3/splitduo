@@ -4,7 +4,9 @@ import { apiMock } from '~/composables/api/base.mock'
 import type { Category } from '~/types/domain'
 
 // --- Hoisted mocks (referenced by the vi.mock factories below) ---
-const tMock = vi.hoisted(() => vi.fn((key: string) => key))
+type Translate = (key: string, fallback: string) => string
+// By default nothing is translated: a message with a fallback shows it, any other shows its key
+const translate = vi.hoisted((): { current: Translate } => ({ current: (key, fallback) => fallback ?? key }))
 const notificationsMock = vi.hoisted(() => ({
   showError: vi.fn(),
   showSuccess: vi.fn(),
@@ -15,7 +17,10 @@ const notificationsMock = vi.hoisted(() => ({
 // useI18n is auto-imported from 'vue-i18n'; mock the module so `t` is a
 // controllable passthrough that returns the message key.
 vi.mock('~/composables/api/base', () => ({ default: () => apiMock }))
-vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: tMock }) }))
+vi.mock('vue-i18n', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useI18n: () => ({ t: (key: string, fallback: string) => translate.current(key, fallback) }),
+}))
 vi.mock('~/composables/utils/useNotifications', () => ({ default: () => notificationsMock }))
 
 const categories: Category[] = [
@@ -37,6 +42,7 @@ describe('useCategories', () => {
   })
 
   beforeEach(() => {
+    translate.current = (key, fallback) => fallback ?? key
     vi.clearAllMocks()
     vi.resetModules()
   })
@@ -144,14 +150,56 @@ describe('useCategories', () => {
       expect(uc.getCategoryName(1)).toBe('Food')
       expect(uc.getCategoryName(2)).toBe('Transport')
     })
+  })
 
-    it('returns \'Unknown\' for an invalid id', async () => {
-      apiMock.get.mockResolvedValue({ success: true, data: categories })
+  describe('translation', () => {
+    const apiItems = [
+      { id: 2, name: 'Groceries' },
+      { id: 10, name: 'Housing' },
+      { id: 99, name: 'Added later' },
+    ]
+
+    const load = async () => {
+      apiMock.get.mockResolvedValue({ success: true, data: apiItems })
+      const { i18n } = await import('~/tests/i18n')
+      translate.current = i18n.global.t
       const { default: useCategories } = await import('./useCategories')
-      const uc = useCategories()
-      await uc.fetchCategories()
+      const resource = useCategories()
+      await resource.fetchCategories()
+      return { resource, i18n }
+    }
 
-      expect(uc.getCategoryName(999)).toBe('Unknown')
+    it('names every item in the app language', async () => {
+      const { resource } = await load()
+
+      expect(resource.categories.value.map(item => item.name)).toEqual(['Alimentari', 'Casa', 'Added later'])
+    })
+
+    it('follows a language switch without a reload', async () => {
+      const { resource, i18n } = await load()
+
+      i18n.global.locale.value = 'en'
+
+      expect(resource.categories.value.map(item => item.name)).toEqual(['Groceries', 'Housing', 'Added later'])
+      expect(resource.getCategoryName(2)).toBe('Groceries')
+    })
+
+    it('looks up a translated name by id', async () => {
+      const { resource } = await load()
+
+      expect(resource.getCategoryName(10)).toBe('Casa')
+    })
+
+    it('keeps the API name for an id without a translation', async () => {
+      const { resource } = await load()
+
+      expect(resource.getCategoryName(99)).toBe('Added later')
+    })
+
+    it('says an id is unknown in the app language', async () => {
+      const { resource } = await load()
+
+      expect(resource.getCategoryName(1234)).toBe('Sconosciuto')
     })
   })
 
