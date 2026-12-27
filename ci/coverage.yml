@@ -18,7 +18,7 @@ stages:
 aggregate-coverage:
   stage: coverage
   tags:
-    - homelab
+    - saas-linux-small-amd64
   image: mcr.microsoft.com/dotnet/sdk:10.0
   needs:
     - job: unit-tests

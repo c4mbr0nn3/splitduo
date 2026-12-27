@@ -21,7 +21,7 @@ stages:
 lint:
   stage: verify
   tags:
-    - homelab
+    - saas-linux-small-amd64
   interruptible: true
   image: node:26-alpine
   before_script:
@@ -41,7 +41,7 @@ lint:
 typecheck:
   stage: verify
   tags:
-    - homelab
+    - saas-linux-small-amd64
   interruptible: true
   image: node:26-alpine
   before_script:
@@ -61,7 +61,7 @@ typecheck:
 frontend-unit-tests:
   stage: test
   tags:
-    - homelab
+    - saas-linux-small-amd64
   interruptible: true
   image: node:26-alpine
   before_script:
@@ -86,7 +86,7 @@ frontend-unit-tests:
 frontend-contract:
   stage: test
   tags:
-    - homelab
+    - saas-linux-small-amd64
   interruptible: true
   image: node:26-alpine
   before_script:
@@ -106,7 +106,7 @@ frontend-contract:
 unit-tests:
   stage: test
   tags:
-    - homelab
+    - saas-linux-small-amd64
   interruptible: true
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:

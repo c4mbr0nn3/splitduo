@@ -18,9 +18,8 @@ stages:
 
 integration-tests:
   stage: test
-  # GitLab-hosted because dind pulls the Postgres image and writes test
-  # databases, which the homelab runner's small shared disk cannot reliably
-  # hold: it surfaces as Postgres error 53100 deep inside a test run.
+  # Needs GBs of disk: dind pulls the Postgres image and writes test databases.
+  # Without enough space it fails deep inside a test run as Postgres error 53100.
   tags:
     - saas-linux-small-amd64
   image: mcr.microsoft.com/dotnet/sdk:10.0

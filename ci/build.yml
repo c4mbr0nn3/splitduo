@@ -75,7 +75,7 @@ build_arm64:
 merge_manifest:
   stage: build
   tags:
-    - homelab
+    - saas-linux-small-amd64
   needs:
     - build_amd64
     - build_arm64

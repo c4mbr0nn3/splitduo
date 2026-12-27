@@ -138,7 +138,7 @@ Stage ordering (`verify` → `build`) already enforces that the build jobs wait 
 
 ## CI quota considerations
 
-GitLab shared runners have monthly minute quotas. The current design minimizes quota usage:
+All jobs currently run on GitLab shared runners, which have monthly minute quotas. The current design minimizes quota usage:
 
 - **Main pushes**: `verify` + `test` + `coverage` (no Docker).
 - **MRs**: automatic lint, typecheck, frontend test, and unit test jobs. Security, integration, and coverage jobs are manual.

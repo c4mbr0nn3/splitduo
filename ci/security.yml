@@ -37,9 +37,8 @@ stages:
 
 security:trivy:
   stage: verify
-  # GitLab-hosted because the vulnerability DB needs ~1.6 GB at peak (a ~150 MB
-  # artifact plus the ~1.4 GB sqlite it unpacks into). The homelab runner's
-  # small shared disk repeatedly ran out of space during that write.
+  # Needs ~1.6 GB of disk at peak: a ~150 MB vulnerability DB artifact plus the
+  # ~1.4 GB sqlite it unpacks into. Do not move it to a runner with a small disk.
   tags:
     - saas-linux-small-amd64
   interruptible: true
@@ -61,7 +60,7 @@ security:trivy:
 security:trufflehog:
   stage: verify
   tags:
-    - homelab
+    - saas-linux-small-amd64
   interruptible: true
   image:
     name: docker.io/trufflesecurity/trufflehog:3.101.0@sha256:690ced359cf0dbb746e191ec3e418e0624aeb7af919944128137ce5220e0bdbf
