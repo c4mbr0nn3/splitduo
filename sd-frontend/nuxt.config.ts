@@ -10,6 +10,9 @@ export default defineNuxtConfig({
     // @ts-expect-error spaLoadingTemplate is a valid Nuxt 4 app option but missing from @nuxt/schema types
     spaLoadingTemplate: true,
     head: {
+      // Before app.vue sets the active language, and on Nuxt's own error page, which
+      // replaces app.vue and is always in English
+      htmlAttrs: { lang: 'en' },
       title: 'SplitDuo',
       titleTemplate: '%s | SplitDuo',
       link: [

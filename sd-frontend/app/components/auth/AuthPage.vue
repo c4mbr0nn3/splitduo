@@ -1,8 +1,7 @@
 <template>
   <!-- Button labels wrap here instead of being cut, so enlarged text still says what each action does.
-       A single Italian word can be wider than the button, hence the breaks inside words; browsers need `lang` to place a hyphen there. -->
+       A single Italian word can be wider than the button, hence the breaks inside words. -->
   <div
-    :lang="locale"
     class="**:data-[slot=label]:text-clip **:data-[slot=label]:min-w-0 **:data-[slot=label]:hyphens-auto **:data-[slot=label]:whitespace-normal **:data-[slot=label]:wrap-anywhere mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center pt-8 pb-[max(2rem,env(safe-area-inset-bottom))]"
   >
     <NuxtLink
@@ -40,8 +39,6 @@
 </template>
 
 <script setup lang="ts">
-const { locale } = useI18n()
-
 interface Props {
   title: string
   subtitle?: string | null

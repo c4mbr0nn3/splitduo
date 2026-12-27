@@ -10,6 +10,11 @@ const uiLocale = computed(() => uiLocales[locale.value] ?? en)
 const colorMode = useColorMode()
 const browserBarColor = computed(() => colorMode.value === 'dark' ? '#08201d' : '#f2f8f6')
 useHead({
+  // Screen readers pick their voice, and browsers their hyphenation, from this
+  htmlAttrs: {
+    lang: () => uiLocale.value.code,
+    dir: () => uiLocale.value.dir,
+  },
   meta: [
     { key: 'theme-color-light', name: 'theme-color', content: browserBarColor, media: '(prefers-color-scheme: light)' },
     { key: 'theme-color-dark', name: 'theme-color', content: browserBarColor, media: '(prefers-color-scheme: dark)' },
