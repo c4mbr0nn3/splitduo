@@ -106,12 +106,12 @@ public class SplitDuoAliasImportsTests : IntegrationTest
     }
 
     /// <summary>
-    /// Creates an alias-mode group with two members, a multi-person alias containing both,
+    /// Creates an alias-mode group with a multi-person alias holding the admin,
     /// and finalizes alias setup. Returns the admin client, group id, admin/user2 ids, and
-    /// the ids of the "Couple" alias and both members' singleton aliases.
+    /// the ids of user2's singleton alias and the "Couple" alias.
     /// </summary>
     private async Task<(HttpClient adminClient, string groupId, string adminId, string user2Id,
-        string adminSingletonAliasId, string user2SingletonAliasId, string coupleAliasId)>
+        string user2SingletonAliasId, string coupleAliasId)>
         SetupFinalizedAliasGroupAsync()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -126,15 +126,12 @@ public class SplitDuoAliasImportsTests : IntegrationTest
         var user2Client = await CreateAuthenticatedClientAsync(memberEmail, "changeme123");
         var user2 = await user2Client.GetCurrentUserAsync();
 
-        // Capture the singleton alias ids while they still have members (they become
-        // empty once both members are reassigned to the multi-person alias below).
+        // Capture user2's singleton alias id
         var list = await adminClient.GetAsync($"/api/v1/groups/{group.Id}/aliases", ct);
         var listBody = await list.Content.ReadFromJsonAsync<ApiResponseDto<List<AliasDto>>>(ct);
-        var adminSingletonId = listBody!.Data!.Single(a => a.IsSingleton && a.Members.Any(m => m.Id == admin.Id)).Id;
-        Assert.NotNull(listBody.Data);
-        var user2SingletonId = listBody.Data.Single(a => a.IsSingleton && a.Members.Any(m => m.Id == user2.Id)).Id;
+        var user2SingletonId = listBody!.Data!.Single(a => a.IsSingleton && a.Members.Any(m => m.Id == user2.Id)).Id;
 
-        // Create a multi-person alias and assign both members
+        // Create a multi-person alias holding the admin
         var aliasResponse = await adminClient.PostAsJsonAsync(
             $"/api/v1/groups/{group.Id}/aliases", new { name = "Couple" }, ct);
         aliasResponse.EnsureSuccessStatusCode();
@@ -143,15 +140,17 @@ public class SplitDuoAliasImportsTests : IntegrationTest
 
         await adminClient.PostAsJsonAsync(
             $"/api/v1/aliases/{coupleAliasId}/members", new { userId = admin.Id }, ct);
+        // A third person completes "Couple", so user2 keeps a one-person alias to split with
+        var (_, partnerId, _) = await SeedSecondMemberAsync(adminClient, group.Id, "partner@localhost");
         await adminClient.PostAsJsonAsync(
-            $"/api/v1/aliases/{coupleAliasId}/members", new { userId = user2.Id }, ct);
+            $"/api/v1/aliases/{coupleAliasId}/members", new { userId = partnerId }, ct);
 
         // Finalize alias setup (required before expenses can be created)
         var finalizeResponse = await adminClient.PostAsJsonAsync(
             $"/api/v1/groups/{group.Id}/aliases/finalize", new { }, ct);
         finalizeResponse.EnsureSuccessStatusCode();
 
-        return (adminClient, group.Id, admin.Id, user2.Id, adminSingletonId, user2SingletonId, coupleAliasId);
+        return (adminClient, group.Id, admin.Id, user2.Id, user2SingletonId, coupleAliasId);
     }
 
     /// <summary>
@@ -235,11 +234,11 @@ public class SplitDuoAliasImportsTests : IntegrationTest
     public async Task Process_SplitDuoAliasCsv_CreatesExpensesWithAliasSplits()
     {
         var ct = TestContext.Current.CancellationToken;
-        var (adminClient, groupId, adminId, user2Id, adminSingletonAliasId, user2SingletonAliasId, _) =
+        var (adminClient, groupId, adminId, user2Id, user2SingletonAliasId, coupleAliasId) =
             await SetupFinalizedAliasGroupAsync();
 
         var importId = await AnalyzeAndMapAsync(adminClient, groupId, SplitDuoAliasCsv,
-            CreateMapping(adminId, user2Id, adminSingletonAliasId, user2SingletonAliasId));
+            CreateMapping(adminId, user2Id, coupleAliasId, user2SingletonAliasId));
 
         var import = await RunJobAndGetStatusAsync(adminClient, groupId, importId);
 
@@ -316,11 +315,11 @@ public class SplitDuoAliasImportsTests : IntegrationTest
     public async Task Process_SplitSumMismatch_SkipsExpense()
     {
         var ct = TestContext.Current.CancellationToken;
-        var (adminClient, groupId, adminId, user2Id, adminSingletonAliasId, user2SingletonAliasId, _) =
+        var (adminClient, groupId, adminId, user2Id, user2SingletonAliasId, coupleAliasId) =
             await SetupFinalizedAliasGroupAsync();
 
         var importId = await AnalyzeAndMapAsync(adminClient, groupId, SplitDuoAliasCsvSplitMismatch,
-            CreateMapping(adminId, user2Id, adminSingletonAliasId, user2SingletonAliasId));
+            CreateMapping(adminId, user2Id, coupleAliasId, user2SingletonAliasId));
 
         var import = await RunJobAndGetStatusAsync(adminClient, groupId, importId);
 
@@ -333,11 +332,11 @@ public class SplitDuoAliasImportsTests : IntegrationTest
     public async Task Process_AliasNotInMapping_SkipsExpense()
     {
         var ct = TestContext.Current.CancellationToken;
-        var (adminClient, groupId, adminId, user2Id, adminSingletonAliasId, user2SingletonAliasId, _) =
+        var (adminClient, groupId, adminId, user2Id, user2SingletonAliasId, coupleAliasId) =
             await SetupFinalizedAliasGroupAsync();
 
         var importId = await AnalyzeAndMapAsync(adminClient, groupId, SplitDuoAliasCsvUnknownAlias,
-            CreateMapping(adminId, user2Id, adminSingletonAliasId, user2SingletonAliasId));
+            CreateMapping(adminId, user2Id, coupleAliasId, user2SingletonAliasId));
 
         var import = await RunJobAndGetStatusAsync(adminClient, groupId, importId);
 

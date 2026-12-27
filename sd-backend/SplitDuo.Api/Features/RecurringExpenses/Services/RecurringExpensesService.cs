@@ -91,9 +91,10 @@ public class RecurringExpensesService(
             .Select(g => new { TemplateId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.TemplateId, x => x.Count);
 
-        var dtos = (await Task.WhenAll(templates
-                .Select(t => MapTemplate(t, pendingCountByTemplate.GetValueOrDefault(t.Id)))))
-            .ToList();
+        // One at a time: MapTemplate can query the shared DbContext, which rejects concurrent queries.
+        var dtos = new List<RecurringExpenseTemplateDto>(templates.Count);
+        foreach (var template in templates)
+            dtos.Add(await MapTemplate(template, pendingCountByTemplate.GetValueOrDefault(template.Id)));
 
         return Result<List<RecurringExpenseTemplateDto>>.Success(dtos);
     }

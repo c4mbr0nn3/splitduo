@@ -90,7 +90,7 @@ Before modifying these areas, read the corresponding guide:
 
 ### GitLab MCP
 
-- The `gitlab` MCP server (`@zereight/mcp-gitlab`) is configured in `opencode.json` and authenticated via the `GITLAB_PERSONAL_ACCESS_TOKEN` env var (project access token, `api` scope)
+- The `gitlab` MCP server (`@zereight/mcp-gitlab`) is configured in `opencode.json` (OpenCode) and `.mcp.json` (Claude Code) — keep both in sync — and authenticated via the `GITLAB_PERSONAL_ACCESS_TOKEN` and `GITLAB_API_URL` env vars (project access token, `api` scope)
 - Use GitLab MCP tools for issues, MRs, pipelines, branches, files, labels — not the CLI
 - **Issue → branch → MR workflow**: create the issue first, then branch out (`type/scope-#<iid>`), then create the MR (`Closes #<iid>` in description, squash-on-merge, remove source branch). Assign to the user who will review.
 
