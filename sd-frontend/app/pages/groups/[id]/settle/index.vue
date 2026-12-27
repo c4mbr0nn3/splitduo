@@ -292,13 +292,11 @@ const removeSettlement = async (s: Settlement) => {
   }
 }
 
-// The summary lists every current member, which is what stable colors need
 watch(balanceSummary, (summary) => {
   if (!summary?.balances) return
-  const memberIds = isAliasMode.value
-    ? (summary.balances as AliasBalance[]).flatMap(b => (b.members as UserBasicInfo[]).map(member => member.id))
-    : (summary.balances as NormalBalance[]).map(b => b.userId)
-  registerPeople(memberIds)
+  registerPeople(isAliasMode.value
+    ? (summary.balances as AliasBalance[]).flatMap(b => b.members)
+    : (summary.balances as NormalBalance[]).map(b => b.user))
 })
 
 const retryLoad = async () => {

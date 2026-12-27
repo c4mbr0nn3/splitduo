@@ -33,7 +33,8 @@ public class AliasDto
         {
             Id = m.User.Guid.ToString(),
             FirstName = m.User.FirstName,
-            LastName = m.User.LastName
+            LastName = m.User.LastName,
+            PersonSlot = m.PersonSlot
         }).ToList() ?? new List<UserBasicInfoDto>();
     }
 }

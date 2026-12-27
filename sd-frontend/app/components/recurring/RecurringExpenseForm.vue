@@ -733,7 +733,11 @@ const trackEdited = (id: string): void =>
   isAliasMode.value ? trackAlias(id) : trackUser(id)
 
 const { registerPeople, personSlot } = useGroupPeople(() => props.groupId)
-watch(groupMembers, members => registerPeople(members.map(member => member.userId)))
+// Subgroups also list members whose account was deleted, which the member list leaves out
+watch([groupMembers, aliases], () => registerPeople([
+  ...(isAliasMode.value ? aliases.value.flatMap(alias => alias.members ?? []) : []),
+  ...groupMembers.value,
+]))
 
 const memberPeople = computed(() => groupMembers.value.map(member => ({
   ...member.user,

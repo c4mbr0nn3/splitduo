@@ -8409,6 +8409,13 @@ components:
           - integer
           - string
           format: int64
+        personSlot:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - 'null'
+          - integer
+          - string
+          format: int32
     GroupStatsDto:
       type: object
       properties:
@@ -9560,6 +9567,13 @@ components:
           - string
         hasAvatar:
           type: boolean
+        personSlot:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - 'null'
+          - integer
+          - string
+          format: int32
     UserDto:
       type: object
       properties:

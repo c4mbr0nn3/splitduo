@@ -105,12 +105,11 @@ const loadData = async () => {
     await fetchGroup(groupId)
     if (isAliasMode.value) {
       await fetchAliases(groupId)
-      // A settlement needs finished subgroups, and those cover every member
-      registerPeople(aliases.value.flatMap(alias => alias.members ?? []).flatMap(member => member.id ?? []))
+      registerPeople(aliases.value.flatMap(alias => alias.members ?? []))
     }
     else {
       members.value = (await fetchGroupMembers(groupId)) ?? []
-      registerPeople(members.value.map(member => member.userId))
+      registerPeople(members.value)
     }
   }
   catch {

@@ -239,7 +239,8 @@ public class GroupsService(
         var creatorMember = new GroupMember
         {
             UserId = user.Id,
-            Role = GroupRole.Admin
+            Role = GroupRole.Admin,
+            PersonSlot = PersonSlotHelper.FirstSlot
         };
 
         group.GroupMembers.Add(creatorMember);
@@ -560,7 +561,8 @@ public class GroupsService(
                 HasAvatar = avatarUserIds.Contains(member.User.Id)
             },
             Role = member.Role.ToString().ToLowerInvariant(),
-            JoinedAt = member.CreatedAt
+            JoinedAt = member.CreatedAt,
+            PersonSlot = member.PersonSlot
         }).ToList();
 
         return Result<List<GroupMemberDto>>.Success(memberDtos);
@@ -620,7 +622,8 @@ public class GroupsService(
         {
             GroupId = group.Id,
             UserId = userToAdd.Id,
-            Role = role
+            Role = role,
+            PersonSlot = await PersonSlotHelper.GetLowestFreeSlotAsync(unitOfWork, group.Id)
         };
 
         unitOfWork.GroupMembers.Add(groupMember);
@@ -660,7 +663,8 @@ public class GroupsService(
                 HasAvatar = hasAvatar
             },
             Role = role.ToString().ToLowerInvariant(),
-            JoinedAt = groupMember.CreatedAt
+            JoinedAt = groupMember.CreatedAt,
+            PersonSlot = groupMember.PersonSlot
         };
 
         return Result<GroupMemberDto>.Success(memberDto);
@@ -852,7 +856,8 @@ public class GroupsService(
                 HasAvatar = hasAvatar
             },
             Role = newRole.ToString().ToLowerInvariant(),
-            JoinedAt = targetMember.CreatedAt
+            JoinedAt = targetMember.CreatedAt,
+            PersonSlot = targetMember.PersonSlot
         };
 
         return Result<GroupMemberDto>.Success(memberDto);
