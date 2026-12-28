@@ -2,8 +2,8 @@
 // production limiter is active (the shared fixture's rate limiter is disabled —
 // see the C1 block in SplitDuoApiFactory). They must never share a host with
 // LockoutTests/AuthTests sequences. Health requests are rate-limited by the
-// named "health" policy (60/min per IP); only the per-account GlobalLimiter
-// stays a no-op for requests without an email.
+// named "health" policy (60/min per IP); the limit per account only applies to
+// auth actions that take an email.
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SplitDuo.Api.Extensions;
+using SplitDuo.Api.Features.Authentication.Filters;
 
 namespace SplitDuo.Tests.Integration;
 
@@ -33,6 +34,9 @@ public class RateLimitingTests : IntegrationTest
             foreach (var d in services.Where(x => x.ServiceType == typeof(IConfigureOptions<RateLimiterOptions>)).ToList())
                 services.Remove(d);
             services.AddRateLimiter(o => o.AddRateLimitingPolicies());
+            // Removing the fixture's bypass leaves the limiter that the app registers itself
+            foreach (var bypass in services.Where(x => x.ServiceType == typeof(AccountRateLimiter) && x.ImplementationInstance != null).ToList())
+                services.Remove(bypass);
             services.Configure<ForwardedHeadersOptions>(o => o.ForwardedHeaders = ForwardedHeaders.XForwardedFor);
         }));
     }
@@ -44,7 +48,7 @@ public class RateLimitingTests : IntegrationTest
         return c;
     }
 
-    // The email extraction middleware binds these to the per-account bucket;
+    // These count for the per-account bucket too;
     // nonexistent emails keep tests DB-clean (401s, no lockout writes).
     [Fact]
     public async Task Login_EleventhFromSameIp_Returns429()
@@ -99,6 +103,21 @@ public class RateLimitingTests : IntegrationTest
     }
 
     [Fact]
+    public async Task Login_RejectedPerIp_DoesNotUseUpTheAccountLimit()
+    {
+        const string email = "rl-order@nonexistent.test";
+        using var noisy = ClientFor("198.51.103.1");
+        for (var i = 0; i < 20; i++)
+            await SendLoginAsync(noisy, email);
+
+        // Only the 10 that passed the limit per IP counted, so 5 of 15 are left
+        for (var i = 0; i < 5; i++)
+            AssertLoginNot429(await SendLoginAsync(ClientFor($"198.51.103.1{i}"), email));
+        var sixteenth = await SendLoginAsync(ClientFor("198.51.103.20"), email);
+        Assert.Equal(HttpStatusCode.TooManyRequests, sixteenth.StatusCode);
+    }
+
+    [Fact]
     public async Task Login_ManyIpsDistinctEmails_NoRateLimit()
     {
         for (var i = 0; i < 12; i++)
@@ -122,21 +141,96 @@ public class RateLimitingTests : IntegrationTest
         Assert.Equal(HttpStatusCode.TooManyRequests, sixteenth.StatusCode);
     }
 
-    // Model binding ignores the case of property names and keeps the last duplicate,
-    // so the limiter has to find the same address
+    // Whatever the API accepts as a login has to count for the address
     [Theory]
-    [InlineData("""{"Email":"EMAIL","password":"wrong-password"}""")]
-    [InlineData("""{"email":"decoy@nonexistent.test","Email":"EMAIL","password":"wrong-password"}""")]
-    public async Task Login_EmailPropertyWrittenDifferently_CountsForTheSameAccount(string bodyTemplate)
+    [InlineData("text/json")]
+    [InlineData("application/problem+json")]
+    [InlineData("UTF-16")]
+    [InlineData("over 16 KB")]
+    [InlineData("no Content-Length")]
+    [InlineData("Email property")]
+    [InlineData("duplicate property")]
+    public async Task Login_WrittenDifferently_CountsForTheSameAccount(string format)
     {
         var ct = TestContext.Current.CancellationToken;
-        var email = $"rl-property-{Guid.NewGuid():N}@nonexistent.test";
+        var email = $"rl-format-{Guid.NewGuid():N}@nonexistent.test";
         for (var i = 0; i < 15; i++)
             AssertLoginNot429(await SendLoginAsync(ClientFor($"198.51.101.{i}"), email));
 
-        using var body = new StringContent(bodyTemplate.Replace("EMAIL", email), Encoding.UTF8, "application/json");
-        var sixteenth = await ClientFor("198.51.101.99").PostAsync("/api/v1/auth/login", body, ct);
+        // The same request for another address works, so the API accepts this format
+        using var otherBody = LoginBody(format, $"other-{email}");
+        var other = await ClientFor("198.51.101.98").PostAsync("/api/v1/auth/login", otherBody, ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, other.StatusCode);
+
+        using var body = LoginBody(format, email);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/login") { Content = body };
+        request.Headers.TransferEncodingChunked = format == "no Content-Length";
+        var sixteenth = await ClientFor("198.51.101.99").SendAsync(request, ct);
         Assert.Equal(HttpStatusCode.TooManyRequests, sixteenth.StatusCode);
+        Assert.Equal("60", sixteenth.Headers.RetryAfter?.ToString());
+        Assert.Empty(await sixteenth.Content.ReadAsByteArrayAsync(ct));
+    }
+
+    private static HttpContent LoginBody(string format, string email)
+    {
+        var json = $$"""{"email":"{{email}}","password":"wrong-password"}""";
+        return format switch
+        {
+            "text/json" or "application/problem+json" => new StringContent(json, Encoding.UTF8, format),
+            "UTF-16" => new StringContent(json, Encoding.Unicode, "application/json"),
+            "over 16 KB" => new StringContent(json + new string(' ', 17_000), Encoding.UTF8, "application/json"),
+            "no Content-Length" => new JsonWithoutLength(json),
+            "Email property" => new StringContent(
+                json.Replace("\"email\"", "\"Email\""), Encoding.UTF8, "application/json"),
+            "duplicate property" => new StringContent(
+                json.Replace("{", "{\"email\":\"decoy@nonexistent.test\","), Encoding.UTF8, "application/json"),
+            _ => throw new ArgumentOutOfRangeException(nameof(format), format, null),
+        };
+    }
+
+    private sealed class JsonWithoutLength : HttpContent
+    {
+        private readonly byte[] _json;
+
+        public JsonWithoutLength(string json)
+        {
+            _json = Encoding.UTF8.GetBytes(json);
+            Headers.ContentType = new("application/json");
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) =>
+            stream.WriteAsync(_json).AsTask();
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+    }
+
+    [Fact]
+    public async Task EndpointsThatTakeAnEmail_ShareOneLimitPerAccount()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string email = "rl-shared@nonexistent.test";
+        const string token = "0000000000000000000000000000000000000000000000000000000000000000";
+        Func<HttpClient, Task<HttpResponseMessage>>[] endpoints =
+        [
+            c => SendLoginAsync(c, email),
+            c => c.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email }, ct),
+            c => c.GetAsync($"/api/v1/auth/validate-reset-token?email={email}&token={token}", ct),
+            c => c.PostAsJsonAsync("/api/v1/auth/reset-password",
+                new { email, token, newPassword = "StrongPass1!", confirmPassword = "StrongPass1!" }, ct),
+        ];
+
+        for (var i = 0; i < 15; i++)
+            AssertLoginNot429(await endpoints[i % endpoints.Length](ClientFor($"198.51.102.{i}")));
+
+        for (var i = 0; i < endpoints.Length; i++)
+        {
+            var response = await endpoints[i](ClientFor($"198.51.102.{100 + i}"));
+            Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        }
     }
 
     [Fact]

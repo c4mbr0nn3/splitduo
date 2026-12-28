@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using SplitDuo.Api.Features.Authentication.Dto;
+using SplitDuo.Api.Features.Authentication.Filters;
 using SplitDuo.Api.Features.Authentication.Services;
 using SplitDuo.Api.Features.Common.Controllers;
 using SplitDuo.Api.Features.Common.Dto;
@@ -22,6 +23,7 @@ public class AuthController(
     IUnitOfWork unitOfWork) : BaseApiController
 {
     [EnableRateLimiting("auth")]
+    [ServiceFilter<AccountRateLimitFilter>]
     [HttpPost("login")]
     [ProducesResponseType(typeof(ApiResponseDto<AuthResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -162,6 +164,7 @@ public class AuthController(
 
     [EnableRateLimiting(AuthRateLimiting.AuthPolicyName)]
     [AllowAnonymous]
+    [ServiceFilter<AccountRateLimitFilter>]
     [HttpPost("forgot-password")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -184,6 +187,7 @@ public class AuthController(
 
     [EnableRateLimiting(AuthRateLimiting.AuthPolicyName)]
     [AllowAnonymous]
+    [ServiceFilter<AccountRateLimitFilter>]
     [HttpGet("validate-reset-token")]
     [ProducesResponseType(typeof(ApiResponseDto<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -205,6 +209,7 @@ public class AuthController(
 
     [EnableRateLimiting(AuthRateLimiting.AuthPolicyName)]
     [AllowAnonymous]
+    [ServiceFilter<AccountRateLimitFilter>]
     [HttpPost("reset-password")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

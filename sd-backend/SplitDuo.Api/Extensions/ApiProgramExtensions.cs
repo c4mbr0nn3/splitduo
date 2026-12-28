@@ -15,6 +15,7 @@ using System.ClientModel;
 using OpenAI.Chat;
 using SplitDuo.Api.Features.Ai.Filters;
 using SplitDuo.Api.Features.Ai.Services;
+using SplitDuo.Api.Features.Authentication.Filters;
 using SplitDuo.Api.Features.Authentication.Services;
 using SplitDuo.Api.Features.Receipts.Services;
 using SplitDuo.Api.Features.Common.Services;
@@ -136,6 +137,8 @@ public static class ApiProgramExtensions
 
         builder.Services.AddSplitDuoForwardedHeaders();
         builder.Services.AddRateLimiter(opts => opts.AddRateLimitingPolicies());
+        builder.Services.AddSingleton(_ => AccountRateLimiter.Create());
+        builder.Services.AddSingleton<AccountRateLimitFilter>();
     }
 
     public static void ConfigureServices(this WebApplication app)
@@ -206,7 +209,6 @@ public static class ApiProgramExtensions
 
         app.UseRequestLocalization();
         app.UseAuthentication();
-        app.UseAuthEmailExtraction();
         app.UseRateLimiter();
         app.UseAuthorization();
         app.MapControllers();

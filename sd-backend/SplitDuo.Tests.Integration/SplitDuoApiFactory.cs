@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Hosting;
+using SplitDuo.Api.Features.Authentication.Filters;
 using SplitDuo.Tests.Integration.Support;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -156,6 +157,9 @@ public class SplitDuoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                     QueueLimit = 0,
                 }));
             });
+
+            services.AddSingleton(new AccountRateLimiter(
+                PartitionedRateLimiter.Create<string, string>(_ => RateLimitPartition.GetNoLimiter("test-bypass"))));
 
             // --- C2: Remove Quartz hosted service to avoid background job side effects ---
             var quartzHosted = services

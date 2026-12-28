@@ -23,7 +23,7 @@ resistance against that token space.
 ## Decision
 - Both reset endpoints resolve the token by `TokenHash` alone, then load the
   owning user through the token. The submitted email is accepted for
-  backward-compatible links and for the global rate limiter's per-account
+  backward-compatible links and for the rate limiter's per-account
   partition, but it is never compared, never used for lookup, and never used
   for authorization.
 - Every token failure returns the same `400` body with the
@@ -58,7 +58,7 @@ resistance against that token space.
   differs; the token already identifies the owner.
 - A prefetched or repeatedly opened link keeps working until the reset submit
   or the one-hour expiry.
-- The existing per-IP `auth` policy and the global per-account limiter still
+- The existing per-IP `auth` policy and the per-account limiter still
   apply because clients keep sending `email`.
 - Single-use is enforced by `UsedAt` inside the lookup predicate. Concurrent
   double-submit of the same token remains a pre-existing check-then-set race:

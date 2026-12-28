@@ -3,10 +3,10 @@ using SplitDuo.Api.Features.Users.Validation;
 
 namespace SplitDuo.Api.Features.Authentication.Dto;
 
-public class ResetPasswordRequestDto
+public class ResetPasswordRequestDto : IAccountRequest
 {
-    // Required for the existing API contract and for the global rate limiter's
-    // per-account partition. The reset token is the sole authority; the service
+    // Required for the existing API contract and for the rate limit
+    // per account. The reset token is the sole authority; the service
     // never compares this value to account state.
     [Required] [EmailAddress] public string Email { get; set; } = "";
 

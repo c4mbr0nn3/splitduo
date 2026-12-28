@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SplitDuo.Api.Features.Authentication.Dto;
 
-public class LoginRequestDto
+public class LoginRequestDto : IAccountRequest
 {
     [Required] [EmailAddress] public string Email { get; set; } = "";
 

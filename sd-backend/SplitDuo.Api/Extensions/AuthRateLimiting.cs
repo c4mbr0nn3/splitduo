@@ -1,7 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -10,18 +9,14 @@ using Microsoft.Extensions.Options;
 
 namespace SplitDuo.Api.Extensions;
 
-// SEC-02: two-dimensional rate limiting for auth endpoints.
-// Named policies key on client IP; the GlobalLimiter keys on the (normalized)
-// account email extracted by UseAuthEmailExtraction. /health and /health/details
-// carry the named "health" policy; /health/live is unlimited. Requests without
-// an extracted email get NoLimiter from the global limiter, so for non-auth,
-// static, and health requests only the per-IP dimension applies.
+// SEC-02: two-dimensional rate limiting for auth endpoints. The policies here key on
+// the client IP; AccountRateLimitFilter keys on the account email, after model binding.
+// /health and /health/details carry the named "health" policy; /health/live is unlimited.
 public static class AuthRateLimiting
 {
     public const string AuthPolicyName = "auth";
     public const string AuthRefreshPolicyName = "auth-refresh";
     public const string HealthPolicyName = "health";
-    internal const string EmailItemsKey = "SplitDuo.AuthRateLimiting.Email";
 
     public static RateLimiterOptions AddRateLimitingPolicies(this RateLimiterOptions options)
     {
@@ -74,95 +69,23 @@ public static class AuthRateLimiting
                     QueueLimit = 0,
                 }));
 
-        options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
-        {
-            if (ctx.Items[EmailItemsKey] is not string accountKey)
-                return RateLimitPartition.GetNoLimiter("no-email");
-
-            // 15 per 15 minutes = 60/hour (NIST SP 800-63B §5.2.2 allows ≤ 100)
-            return RateLimitPartition.GetSlidingWindowLimiter(
-                "acct:" + accountKey,
-                _ => new SlidingWindowRateLimiterOptions
-                {
-                    PermitLimit = 15,
-                    Window = TimeSpan.FromMinutes(15),
-                    SegmentsPerWindow = 3,
-                    QueueLimit = 0,
-                });
-        });
-
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         // RFC 6585 §4: Retry-After hints when to retry; RFC 9110 §10.2.3 for field semantics.
         // Status code is set explicitly here (OnRejected bypasses RejectionStatusCode).
         options.OnRejected = (ctx, _) =>
         {
-            ctx.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            ctx.HttpContext.Response.Headers.RetryAfter = "60";
+            WriteTooManyRequests(ctx.HttpContext.Response);
             return ValueTask.CompletedTask;
         };
 
         return options;
     }
 
-    /// <summary>
-    /// Extracts the account email from the request (JSON body for POST, query for
-    /// GET) and stores the normalized key in HttpContext.Items so the auth
-    /// GlobalLimiter can partition per account. Any failure leaves no key — the
-    /// per-IP dimension still applies.
-    /// </summary>
-    public static IApplicationBuilder UseAuthEmailExtraction(this IApplicationBuilder app) =>
-        app.Use(async (ctx, next) =>
-        {
-            var buffered = false;
-            try
-            {
-                if (ctx.Request.Path.StartsWithSegments("/api/v1/auth"))
-                {
-                    if (HttpMethods.IsGet(ctx.Request.Method))
-                    {
-                        var email = ctx.Request.Query["email"];
-                        if (email.Count > 0)
-                            ctx.Items[EmailItemsKey] = NormalizeAccountKey(email.ToString());
-                    }
-                    else if (HttpMethods.IsPost(ctx.Request.Method)
-                             && ctx.Request.ContentLength is > 0 and <= 16384
-                             && IsJsonContentType(ctx.Request.ContentType))
-                    {
-                        ctx.Request.EnableBuffering();
-                        buffered = true;
-                        using var reader = new StreamReader(
-                            ctx.Request.Body, Encoding.UTF8,
-                            detectEncodingFromByteOrderMarks: false,
-                            bufferSize: 1024, leaveOpen: true);
-                        var body = await reader.ReadToEndAsync();
-                        using var doc = JsonDocument.Parse(body);
-                        // Same rule as model binding: any case, and the last duplicate wins.
-                        // Otherwise "Email" would log in without counting for the account.
-                        var email = doc.RootElement.EnumerateObject()
-                            .LastOrDefault(p => p.Name.Equals("email", StringComparison.OrdinalIgnoreCase))
-                            .Value;
-                        if (email.ValueKind == JsonValueKind.String)
-                            ctx.Items[EmailItemsKey] = NormalizeAccountKey(email.GetString());
-                    }
-                }
-            }
-            catch
-            {
-                // Malformed body / oversized / parse failure: no account key —
-                // the per-IP dimension keeps the request bounded.
-                ctx.Items.Remove(EmailItemsKey);
-            }
-            finally
-            {
-                // MVC model binding must be able to re-read the body. Only seek
-                // when EnableBuffering wrapped the stream — the raw request body
-                // stream is not seekable.
-                if (buffered)
-                    ctx.Request.Body.Seek(0, SeekOrigin.Begin);
-            }
-
-            await next(ctx);
-        });
+    public static void WriteTooManyRequests(HttpResponse response)
+    {
+        response.StatusCode = StatusCodes.Status429TooManyRequests;
+        response.Headers.RetryAfter = "60";
+    }
 
     /// <summary>
     /// Builds a stable per-IP partition key: IPv4 is used as-is; IPv4-mapped
@@ -205,8 +128,4 @@ public static class AuthRateLimiting
 
         return normalized;
     }
-
-    private static bool IsJsonContentType(string? contentType) =>
-        contentType is not null
-        && contentType.Contains("application/json", StringComparison.OrdinalIgnoreCase);
 }

@@ -36,13 +36,10 @@ Forgot password has a smaller difference: about 3 ms more for a known email.
 
 ## Accepted risks
 - **Forgot-password timing, about 3 to 5 ms.** Known emails write a token and
-  queue an email. The difference is small next to network noise, and the limit of
-  10 requests a minute per IP leaves few samples to average it out. The limit of
-  15 per 15 minutes per email helps too, but only as best effort: a body over
-  16 KB, without a Content-Length, or with a JSON content type or encoding other
-  than UTF-8 `application/json` is counted per IP only. Moving the work to a
-  background job would add a queue and a new way to lose reset emails, which is
-  not worth it for this app.
+  queue an email. The difference is small next to network noise, and the limits of
+  10 requests a minute per IP and 15 per 15 minutes per email leave few samples to
+  average it out. Moving the work to a background job would add a queue and a new
+  way to lose reset emails, which is not worth it for this app.
 - **Failed-attempt counter, about 2 ms.** A wrong password on an account that is
   not locked saves the counter; unknown and locked do not. Measured locally with
   150 interleaved requests each: median 37.4 ms for unknown and locked, 39.7 ms for
