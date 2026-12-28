@@ -6083,7 +6083,11 @@ export interface paths {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["ApiResponseDtoOfConfirmEmailChangeResponseDto"];
+                        "application/json": components["schemas"]["ApiResponseDtoOfConfirmEmailChangeResponseDto"];
+                        "text/json": components["schemas"]["ApiResponseDtoOfConfirmEmailChangeResponseDto"];
+                    };
                 };
                 /** @description Bad Request */
                 400: {
@@ -7446,6 +7450,12 @@ export interface components {
             message?: null | string;
             error?: null | components["schemas"]["ApiErrorDto"];
         };
+        ApiResponseDtoOfConfirmEmailChangeResponseDto: {
+            success?: boolean;
+            data?: null | components["schemas"]["ConfirmEmailChangeResponseDto"];
+            message?: null | string;
+            error?: null | components["schemas"]["ApiErrorDto"];
+        };
         ApiResponseDtoOfEmptyDto: {
             success?: boolean;
             data?: null | components["schemas"]["EmptyDto"];
@@ -7714,6 +7724,9 @@ export interface components {
         };
         ConfirmEmailChangeRequestDto: {
             token: string;
+        };
+        ConfirmEmailChangeResponseDto: {
+            userId?: string;
         };
         CreateAliasRequestDto: {
             name: string;

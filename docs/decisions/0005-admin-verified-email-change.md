@@ -34,6 +34,10 @@ verified change action.
 - Applying a change sets `Email` to the pending address, clears the pending
   fields, rotates `SecurityStamp`, revokes all refresh tokens, marks unused
   `password_reset` tokens used, and emails the old address.
+- The answer names the account that changed (added 2026-12-28). The link works in
+  any browser, so another account may be signed in there: only the changed account
+  is signed out, and the page offers to log out of the other one. Only someone
+  holding the token gets the id.
 - A second request silently overwrites the previous pending change; there is
   no explicit cancel endpoint.
 - Email addresses are trimmed and lowercased by `EmailNormalizer` on every
@@ -130,6 +134,8 @@ verified change action.
 - ASP.NET Core Identity `SetEmailAsync`, `GenerateChangeEmailTokenAsync` and
   `ChangeEmailAsync` (change email only after the token is confirmed; rotate
   the security stamp).
+- OWASP, Changing a User's Registered Email Address (sign out the user whose
+  address changed).
 - Okta MyAccount email challenge and Firebase `verifyBeforeUpdateEmail`
   (confirm the new address before it becomes the login identity).
 - Auth0 admin Management API (applies immediately and marks the address

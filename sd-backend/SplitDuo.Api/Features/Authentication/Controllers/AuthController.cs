@@ -235,9 +235,10 @@ public class AuthController(
     [EnableRateLimiting(AuthRateLimiting.AuthPolicyName)]
     [AllowAnonymous]
     [HttpPost("confirm-email-change")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponseDto<ConfirmEmailChangeResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult> ConfirmEmailChange([FromBody] ConfirmEmailChangeRequestDto request)
+    public async Task<ActionResult<ApiResponseDto<ConfirmEmailChangeResponseDto>>> ConfirmEmailChange(
+        [FromBody] ConfirmEmailChangeRequestDto request)
     {
         // Public and token-only: the token already identifies the account. The same
         // generic error covers missing, unknown, expired, used, soft-deleted target,

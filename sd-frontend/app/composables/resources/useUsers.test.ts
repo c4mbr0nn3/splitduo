@@ -284,11 +284,11 @@ describe('useUsers', () => {
   })
 
   describe('confirmEmailChange', () => {
-    it('posts the token to the public confirmation endpoint', async () => {
-      apiMock.post.mockResolvedValue({ success: true, data: null })
+    it('posts the token to the public endpoint and returns the account that changed', async () => {
+      apiMock.post.mockResolvedValue({ success: true, data: { userId: 'user-2' } })
       const users = useUsers()
 
-      await users.confirmEmailChange('raw-token')
+      expect(await users.confirmEmailChange('raw-token')).toBe('user-2')
 
       expect(apiMock.post).toHaveBeenCalledWith('/auth/confirm-email-change', { token: 'raw-token' })
     })

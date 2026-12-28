@@ -1021,6 +1021,7 @@
     "description": "Click the button below to finish changing your SplitDuo email address.",
     "confirm": "Confirm email change",
     "success": "Email updated. Please log in again with your new address.",
+    "successOtherAccount": "Email updated. You're still signed in as {current}. To use the account with the new address, log out and log in with that address.",
     "error": "This link is invalid or has expired. Ask an administrator to send a new one.",
     "login": "Go to login"
   },

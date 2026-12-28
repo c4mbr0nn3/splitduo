@@ -5516,6 +5516,16 @@ paths:
       responses:
         '200':
           description: OK
+          content:
+            text/plain:
+              schema:
+                $ref: '#/components/schemas/ApiResponseDtoOfConfirmEmailChangeResponseDto'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseDtoOfConfirmEmailChangeResponseDto'
+            text/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseDtoOfConfirmEmailChangeResponseDto'
         '400':
           description: Bad Request
           content:
@@ -7075,6 +7085,23 @@ components:
           oneOf:
           - type: 'null'
           - $ref: '#/components/schemas/ApiErrorDto'
+    ApiResponseDtoOfConfirmEmailChangeResponseDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          oneOf:
+          - type: 'null'
+          - $ref: '#/components/schemas/ConfirmEmailChangeResponseDto'
+        message:
+          type:
+          - 'null'
+          - string
+        error:
+          oneOf:
+          - type: 'null'
+          - $ref: '#/components/schemas/ApiErrorDto'
     ApiResponseDtoOfEmptyDto:
       type: object
       properties:
@@ -7853,6 +7880,11 @@ components:
       type: object
       properties:
         token:
+          type: string
+    ConfirmEmailChangeResponseDto:
+      type: object
+      properties:
+        userId:
           type: string
     CreateAliasRequestDto:
       required:

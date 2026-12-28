@@ -151,9 +151,11 @@ export default function useUsers() {
     }
   }
 
-  // Confirm a pending email change from the public link
+  // Confirm a pending email change from the public link. Returns the id of the account that
+  // changed, which may not be the one signed in here.
   const confirmEmailChange = async (token: string) => {
-    await api.post('/auth/confirm-email-change', { token })
+    const response = await api.post<{ userId: string }>('/auth/confirm-email-change', { token })
+    return response.data?.userId
   }
 
   // Delete user (admin only)

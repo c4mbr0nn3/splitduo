@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SplitDuo.Api.Features.Authentication.Dto;
@@ -215,6 +216,22 @@ public class EmailChangeTests : IntegrationTest
         var newLogin = await Client.PostAsJsonAsync("/api/v1/auth/login",
             new { email = "new@localhost", password = "changeme123" }, ct);
         Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
+    }
+
+    [Fact]
+    public async Task ConfirmEmailChange_SaysWhichAccountChanged()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var admin = await CreateAuthenticatedClientAsync();
+        var (_, targetId) = await SeedTargetAsync();
+        var token = await RequestChangeAsync(admin, targetId, "new@localhost");
+
+        // Sent by someone signed in to another account
+        var confirm = await admin.PostAsJsonAsync("/api/v1/auth/confirm-email-change", new { token }, ct);
+
+        var answer = await confirm.Content.ReadFromJsonAsync<JsonElement>(ct);
+        Assert.Equal(targetId, answer.GetProperty("data").GetProperty("userId").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/v1/users/me", ct)).StatusCode);
     }
 
     [Fact]

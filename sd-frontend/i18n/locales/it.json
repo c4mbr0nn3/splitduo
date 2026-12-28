@@ -1021,6 +1021,7 @@
     "description": "Fai clic sul pulsante qui sotto per completare il cambio del tuo indirizzo email SplitDuo.",
     "confirm": "Conferma il cambio email",
     "success": "Email aggiornata. Accedi di nuovo con il tuo nuovo indirizzo.",
+    "successOtherAccount": "Email aggiornata. Sei ancora connesso come {current}. Per usare l'account con il nuovo indirizzo, esci e accedi con quell'indirizzo.",
     "error": "Questo link non è valido o è scaduto. Chiedi a un amministratore di inviarne uno nuovo.",
     "login": "Vai al login"
   },

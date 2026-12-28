@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
+using SplitDuo.Api.Features.Authentication.Dto;
 using SplitDuo.Api.Features.Authentication.Services;
 using SplitDuo.Api.Features.Users.Dto;
 using SplitDuo.Core.Common;
@@ -16,7 +17,7 @@ namespace SplitDuo.Api.Features.Users.Services;
 public interface IEmailChangeService
 {
     Task<Result> RequestChangeAsync(Guid targetUserId, Guid actingAdminId, ChangeEmailRequestDto request);
-    Task<Result> ConfirmChangeAsync(string token);
+    Task<Result<ConfirmEmailChangeResponseDto>> ConfirmChangeAsync(string token);
 }
 
 public class EmailChangeService(
@@ -93,10 +94,10 @@ public class EmailChangeService(
         return Result.Success(HttpStatusCode.Accepted);
     }
 
-    public async Task<Result> ConfirmChangeAsync(string token)
+    public async Task<Result<ConfirmEmailChangeResponseDto>> ConfirmChangeAsync(string token)
     {
         if (string.IsNullOrWhiteSpace(token))
-            return Result.BadRequest(loc["InvalidOrExpiredEmailChangeToken"]);
+            return Result<ConfirmEmailChangeResponseDto>.BadRequest(loc["InvalidOrExpiredEmailChangeToken"]);
 
         var hash = HashUtils.Sha256Base64(token);
         var now = timeProvider.GetUtcNow().ToUnixTimeSeconds();
@@ -111,7 +112,7 @@ public class EmailChangeService(
                 u.PendingEmailExpiresAt >= now);
 
         if (user == null)
-            return Result.BadRequest(loc["InvalidOrExpiredEmailChangeToken"]);
+            return Result<ConfirmEmailChangeResponseDto>.BadRequest(loc["InvalidOrExpiredEmailChangeToken"]);
 
         var oldEmail = user.Email;
         var newEmail = user.PendingEmail!;
@@ -124,7 +125,7 @@ public class EmailChangeService(
         if (taken)
         {
             ClearPendingChange(user);
-            return Result.BadRequest(loc["InvalidOrExpiredEmailChangeToken"]);
+            return Result<ConfirmEmailChangeResponseDto>.BadRequest(loc["InvalidOrExpiredEmailChangeToken"]);
         }
 
         user.Email = newEmail;
@@ -162,7 +163,8 @@ public class EmailChangeService(
             "Email change applied for user {UserId}: {OldEmail} -> {NewEmail}",
             user.Id, oldEmail, newEmail);
 
-        return Result.Success();
+        return Result<ConfirmEmailChangeResponseDto>.Success(
+            new ConfirmEmailChangeResponseDto { UserId = user.Guid.ToString() });
     }
 
     private static void ClearPendingChange(User user)

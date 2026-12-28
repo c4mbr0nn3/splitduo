@@ -2,7 +2,7 @@
 const { t } = useI18n()
 const route = useRoute()
 const { confirmEmailChange } = useUsers()
-const { clearSession } = useAuth()
+const { user, clearSession, logout, initialize } = useAuth()
 const { failureMessage } = useFailureMessage()
 
 const token = computed(() =>
@@ -11,8 +11,16 @@ const token = computed(() =>
 
 const state = ref<'idle' | 'loading' | 'done' | 'invalid' | 'incomplete'>(token.value ? 'idle' : 'incomplete')
 const formError = ref('')
+const changedUserId = ref<string>()
+const isLoggingOut = ref(false)
+
+// The link works for whoever has it, so another account may be signed in here
+const otherAccount = computed(() =>
+  state.value === 'done' && user.value?.id !== changedUserId.value ? user.value : null,
+)
 
 const finalMessage = computed(() => {
+  if (otherAccount.value) return t('confirmEmailChange.successOtherAccount', { current: otherAccount.value.email })
   if (state.value === 'done') return t('confirmEmailChange.success')
   if (state.value === 'invalid') return t('confirmEmailChange.error')
   if (state.value === 'incomplete') return t('auth.linkIncompleteHelp')
@@ -24,12 +32,14 @@ async function confirm() {
   state.value = 'loading'
 
   try {
-    await confirmEmailChange(token.value)
-    // The refresh token was revoked server-side; clear the local session too
-    // so the old address does not linger in the UI until the next API call.
+    // Another tab may have logged in or switched account since this page opened
+    await initialize()
+    changedUserId.value = await confirmEmailChange(token.value)
+    // The changed account's refresh tokens were revoked server-side; clear its local session
+    // too, so the old address does not linger in the UI until the next API call.
     // Do not call logout(): it navigates home and would hide the success copy. The auth
     // plugin leaves pages with the signed-out layout alone, so this one stays.
-    clearSession()
+    if (user.value?.id === changedUserId.value) clearSession()
     state.value = 'done'
   }
   catch (error: unknown) {
@@ -38,6 +48,11 @@ async function confirm() {
     if (!refused) formError.value = failureMessage(error, '')
   }
   void restoreLostFocus()
+}
+
+const switchAccount = async () => {
+  isLoggingOut.value = true
+  await logout()
 }
 
 useHead({
@@ -70,11 +85,20 @@ definePageMeta({
     >
       <p
         role="alert"
-        class="text-highlighted"
+        class="wrap-anywhere text-highlighted"
       >
         {{ finalMessage }}
       </p>
       <UButton
+        v-if="otherAccount"
+        size="lg"
+        block
+        :label="$t('auth.logOutAndLogIn')"
+        :loading="isLoggingOut"
+        @click="switchAccount"
+      />
+      <UButton
+        v-else
         to="/"
         size="lg"
         block
@@ -93,5 +117,17 @@ definePageMeta({
       :loading="state === 'loading'"
       @click="confirm"
     />
+
+    <template
+      v-if="otherAccount"
+      #footer
+    >
+      <UButton
+        to="/"
+        :label="$t('nav.dashboard')"
+        color="neutral"
+        variant="ghost"
+      />
+    </template>
   </AuthPage>
 </template>

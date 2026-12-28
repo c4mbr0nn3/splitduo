@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { ref } from 'vue'
 
 import ConfirmEmailChangePage from './confirm-email-change.vue'
 import pageSource from './confirm-email-change.vue?raw'
@@ -8,6 +9,10 @@ import { noConnection, refused, technical, tooManyAttempts } from '~/tests/apiFa
 import { i18n } from '~/tests/i18n'
 
 const showSuccess = vi.hoisted(() => vi.fn())
+const user = ref<{ id: string, email: string } | null>(null)
+const clearSession = vi.hoisted(() => vi.fn())
+const logout = vi.hoisted(() => vi.fn())
+const initialize = vi.hoisted(() => vi.fn())
 
 vi.mock('~/composables/api/base', () => ({ default: () => apiMock }))
 vi.mock('vue-i18n', async importOriginal => ({
@@ -17,6 +22,7 @@ vi.mock('vue-i18n', async importOriginal => ({
 vi.mock('~/composables/utils/useNotifications', () => ({
   default: () => ({ showError: vi.fn(), showSuccess }),
 }))
+vi.mock('~/composables/auth/useAuth', () => ({ default: () => ({ user, clearSession, logout, initialize }) }))
 vi.mock('#app/composables/head', () => ({ useHead: vi.fn() }))
 
 const route = vi.hoisted(() => ({ path: '/', params: {}, meta: {}, query: {} as Record<string, string> }))
@@ -49,6 +55,7 @@ describe('confirm email change page', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     i18n.global.locale.value = 'en'
+    user.value = null
   })
   afterEach(() => page?.unmount())
 
@@ -65,6 +72,60 @@ describe('confirm email change page', () => {
   // Nuxt removes definePageMeta while compiling, so only the source shows the layout.
   it('uses the layout that keeps the page open after the session ends', () => {
     expect(pageSource).toMatch(/definePageMeta\(\{\s*layout: 'auth'/)
+  })
+
+  describe('when signed in', () => {
+    const changed = { success: true, data: { userId: 'u1' } }
+
+    it('ends the session of the account that changed', async () => {
+      user.value = { id: 'u1', email: 'old@example.com' }
+      apiMock.post.mockResolvedValue(changed)
+      await openLink()
+      await confirm()
+
+      expect(clearSession).toHaveBeenCalledTimes(1)
+      expect(alertText()).toContain('Email updated. Please log in again')
+    })
+
+    it('keeps another account signed in until a click on log out', async () => {
+      user.value = { id: 'u2', email: 'admin@example.com' }
+      apiMock.post.mockResolvedValue(changed)
+      await openLink()
+      await confirm()
+
+      expect(clearSession).not.toHaveBeenCalled()
+      expect(logout).not.toHaveBeenCalled()
+      expect(alertText()).toContain('still signed in as admin@example.com')
+      expect(page.text()).toContain('Dashboard')
+
+      await page.findAll('button').find(b => b.text() === 'Log out and go to login')!.trigger('click')
+      expect(logout).toHaveBeenCalledTimes(1)
+    })
+
+    // This tab learns about a login in another tab only when it loads the account again
+    it('keeps the account that another tab switched to', async () => {
+      user.value = { id: 'u1', email: 'old@example.com' }
+      apiMock.post.mockResolvedValue(changed)
+      await openLink()
+      initialize.mockImplementation(async () => {
+        user.value = { id: 'u2', email: 'admin@example.com' }
+      })
+      await confirm()
+
+      expect(clearSession).not.toHaveBeenCalled()
+      expect(alertText()).toContain('still signed in as admin@example.com')
+    })
+
+    it('ends the session when another tab logged in to the changed account', async () => {
+      apiMock.post.mockResolvedValue(changed)
+      await openLink()
+      initialize.mockImplementation(async () => {
+        user.value = { id: 'u1', email: 'old@example.com' }
+      })
+      await confirm()
+
+      expect(clearSession).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('calls the link invalid when the backend says so', async () => {
