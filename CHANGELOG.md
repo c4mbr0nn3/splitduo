@@ -4,6 +4,46 @@ All notable changes to SplitDuo will be documented in this file.
 
 Generated with [git-cliff](https://git-cliff.org) from Conventional Commits.
 
+## [1.18.0] - 2026-12-28
+
+### Bug Fixes
+
+- *(push)* Post-review fixes
+- *(deps)* Bump node-forge to 1.4.2
+- *(api)* Remove redundant https redirect and port override warnings
+- *(pwa)* Accept workbox-window skip-waiting message object
+- *(ci)* Serialize GB-scale jobs against runner disk exhaustion
+- *(deps)* Patch trivy CVEs and bump packages within major
+- *(auth)* Default blank JWT issuer and audience to SplitDuo
+- *(app)* Unblock subgroups, percentage splits and recurring
+- *(app)* Translate category and payment mode names
+- *(groups)* Load the expenses tab once and refresh totals on delete
+- *(app)* Set the page language for screen readers
+- *(expenses)* Show errors and reset the form on add and add more
+- *(recurring)* Include everyone by default only in new templates
+- *(auth)* Stop login from revealing which accounts exist
+- *(auth)* Say what went wrong in sign-in and email link flows
+- *(auth)* Count every request format in the limit per email
+- *(users)* Sign out only the account whose email changed
+
+### Build System
+
+- *(runners)* Move disk-heavy jobs to GitLab-hosted runner
+- *(runners)* Move all jobs to GitLab shared runners
+
+### Features
+
+- *(profile)* Rework page into cohesive sections
+- *(members)* Mark current user row with a You badge
+- *(frontend)* PWA push notifications
+- *(users)* Verified admin-initiated email change
+- *(groups)* Add group archive alongside soft delete
+- *(ui)* Add new visual identity across the app
+- *(groups)* Keep each person's colour stable within a group
+
+### Performance
+
+- *(backend)* Split recurring expense collection queries
 ## [1.17.0] - 2026-10-26
 
 ### Bug Fixes
